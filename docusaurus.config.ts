@@ -49,6 +49,8 @@ const config: Config = {
 
   onBrokenLinks: 'throw',
 
+
+
   themes: [
     [
       require.resolve('@easyops-cn/docusaurus-search-local'),
@@ -107,7 +109,7 @@ const config: Config = {
       },
       items: [
         {
-          to: '/docs/intro',
+          to: '/docs/c-lang/intro',
           label: '笔记',
           position: 'left',
           activeBaseRegex: '^/docs/(?!exam)',
@@ -119,6 +121,10 @@ const config: Config = {
           activeBaseRegex: '^/docs/exam/',
         },
         {to: '/about', label: '关于', position: 'left'},
+        {
+          type: 'custom-gitVersion',
+          position: 'right',
+        },
       ],
     },
     footer: {
