@@ -1,78 +1,82 @@
-# 序记® (Notes) - 专升本备考笔记与学习知识库系统
+<div align="center">
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Docusaurus-v3.10-3ECC5F?style=for-the-badge&logo=docusaurus&logoColor=white" alt="Docusaurus" />
-  <img src="https://img.shields.io/badge/React-v19.0-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React" />
-  <img src="https://img.shields.io/badge/TypeScript-v6.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/License-CC%20BY--NC--ND%204.0-0284c7?style=for-the-badge" alt="License" />
-</p>
+# NOTES // 序记
 
-**序记®** 是一个基于 [Docusaurus](https://docusaurus.io/) 驱动构建的高颜值、响应式备考笔记与极简学习知识库系统。集成专升本考试动态倒计时中枢、现代化移动端侧栏与沉浸式浅深色暗黑模式。
+**Docusaurus 驱动的备考笔记与学习知识库**<br>
+*A structured, searchable study notebook.*
 
----
+[![Docusaurus](https://img.shields.io/badge/Docusaurus-3.10-3ECC5F?style=for-the-badge&logo=docusaurus&logoColor=white)](https://docusaurus.io)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=111111)](https://react.dev)
+[![pnpm](https://img.shields.io/badge/pnpm-11-F69220?style=for-the-badge&logo=pnpm&logoColor=white)](https://pnpm.io)
+[![License](https://img.shields.io/badge/License-CC%20BY--NC--ND%204.0-555555?style=for-the-badge)](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hans)
 
-## ✨ 核心特性
-
-- 🕒 **备考倒计时中枢**：首页实时动态倒计时，精准对齐备考目标节点。
-- 📱 **移动端排版优化**：针对全尺寸移动视口深度重构，内置防透光全屏抽屉导航与微卡片排版。
-- 🌓 **浅/暗色模式原生适配**：采用无框极简质感设计与自定义主题调色盘，护眼易读。
-- ⚡ **高性能与 CI/CD**：基于 pnpm 依赖锁与 Edge 边缘网络加速分发。
+</div>
 
 ---
 
-## 📁 目录结构
+## 01. THE PURPOSE // 项目本源
 
-```text
-.
-├── blog/                # 博客与备考资讯文章
-├── docs/                # 知识库笔记与分类教程文档
-├── src/
-│   ├── css/custom.css   # 全局样式系统与响应式主题变量
-│   ├── pages/           # 首页与自定义页面组件
-│   └── theme/           # Docusaurus 主题 Swizzle 扩展组件
-├── docusaurus.config.ts # 站点核心配置文件
-├── pnpm-lock.yaml       # pnpm 锁定依赖清单
-└── package.json         # 项目依赖与运行脚本
-```
+序记是一个面向专升本备考的响应式知识库，包含 docs 笔记、blog 文章、倒计时和移动端阅读体验。
 
----
+[Repository](https://github.com/kerntau/notes)
 
-## 🛠️ 本地开发指南
+## 02. CORE ARCHITECTURE // 核心架构
 
-### 1. 克隆仓库与安装依赖
+~~~mermaid
+graph LR
+  D[docs and blog Markdown/MDX] --> DC[Docusaurus build]
+  DC --> S[Static HTML + search]
+  S --> R[GitHub Pages or static host]
+  Studio[Optional studio] -.-> D
+~~~
 
-```bash
+Docusaurus 负责文档路由、主题和静态构建；studio/ 是可选的内容管理实验工具，不是线上运行时依赖。
+
+## 03. TECHNICAL MATRIX // 技术矩阵
+
+| 模块 | 技术 | 说明 |
+| --- | --- | --- |
+| Site | Docusaurus 3.10 | docs/blog 路由与构建 |
+| UI | React 19、主题 swizzle | 页面和移动端导航 |
+| Search | 本地搜索插件 | 离线索引 |
+| Tooling | pnpm、TypeScript | 依赖与类型检查 |
+| Optional | studio/ | 内容工作台实验 |
+
+## 04. REPOSITORY TOPOLOGY // 源码拓扑
+
+~~~text
+docs/                 # 知识库笔记
+blog/                 # 博客和备考资讯
+src/css/              # 主题变量与全局样式
+src/pages/            # 自定义页面
+src/theme/            # Docusaurus 主题扩展
+docusaurus.config.ts  # 站点配置
+studio/               # 可选 CMS 工具
+~~~
+
+## 05. CLONE & QUICK START // 极速开始
+
+需要 Node.js 20+ 与 pnpm。
+
+~~~bash
 git clone https://github.com/kerntau/notes.git
 cd notes
 pnpm install
-```
-
-### 2. 启动开发服务器
-
-```bash
 pnpm start
-```
+~~~
 
-本地服务默认启动于 `http://localhost:3000/`，支持热更新（HMR）。
+开发服务器默认 http://localhost:3000。类型检查和构建：
 
----
-
-## 🚀 构建与部署
-
-### 生产环境构建
-
-```bash
+~~~bash
+pnpm typecheck
 pnpm build
-```
+pnpm serve
+~~~
 
-构建产物将输出至 `build/` 目录，可直接部署至 EdgeOne Pages、GitHub Pages 或 Cloudflare Pages 等静态托管平台。
+## 06. DEPLOYMENT & VERIFICATION // 部署与验证
 
----
+build/ 可部署到 GitHub Pages、EdgeOne Pages 或其他静态托管。发布前验证文档路由、搜索索引、移动端抽屉和明暗主题。
 
-## 📄 版权与使用协议
+## 07. LICENSE // 许可证
 
-本项目包含的所有笔记、教程与备考资料遵循 [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hans) 知识共享许可协议。
-
-- **署名 (BY)**：使用或参考必须保留原作者署名及本站点链接。
-- **非商业性使用 (NC)**：未经授权，禁止任何形式的商业盈利行为。
-- **禁止演绎 (ND)**：禁止任何二次开发、二次打包或公开发布转载。
+笔记和资料默认遵循 CC BY-NC-ND 4.0；代码部分请以仓库声明为准。
