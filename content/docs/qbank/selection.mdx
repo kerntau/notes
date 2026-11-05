@@ -1,0 +1,414 @@
+---
+title: 选择结构
+description: 选择结构编程题，含 if/switch 分支、成绩等级、分段函数
+---
+
+# 选择结构
+
+```c
+//判断闰年
+/*#include <stdio.h>
+void main()
+{
+    int year;
+    scanf("%d",&year);
+    if(year%4==0&&year%100!=0||year%400==0)
+        printf("YES\n");
+    else printf("NO\n");
+}*/
+```
+```c
+//是否是三位的递增数
+/*#include <stdio.h>
+void main()
+{
+    int m,i,j,k;
+    scanf("%d",&m);
+    if(m>=100&&m<=999)
+    {
+        i=m%10;
+        j=m/10%10;
+        k=m/100;
+        if(i>j&&j>k)
+            printf("Yes\n");
+        else printf("No\n");
+    }
+    else printf("Error\n");
+}*/
+```
+```c
+//判断输入数的位数
+/*#include <stdio.h>
+void main()
+{
+    int m;
+    scanf("%d",&m);
+    if(m>0&&m<10)
+        printf("一位数");
+    else if(m<100)
+        printf("两位数");
+    else if(m<1000)
+        printf("三位数");
+    else if(m<10000)
+        printf("四位数");
+    else printf("ERROR\n");}*/
+```
+```c
+//猜随机数游戏
+/*#include <stdio.h>
+#include <stdlib.h>
+int main()
+{
+    int magic,guess;
+    magic=rand()%100+1;
+    scanf("%d",&guess);
+    if(guess>magic)
+        printf("错误，太大了\n");
+    else if(guess<magic)
+        printf("错误，太小了\n");
+    else printf("猜对了\n");
+    return 0;
+}*/
+```
+```c
+//判断闰年
+/*#include <stdio.h>
+int main()
+{
+    int year;
+    scanf("%d",&year);
+    if(year%4==0&&year%100!=0||year%400==0)
+        printf("Yes\n");
+    else printf("No\n");
+    return 0;
+}*/
+```
+```c
+//水仙花数:153=1*1*1+5*5*5+3*3*3
+/*#include <stdio.h>
+int main()
+{
+    int m,a,b,c;
+    printf("请输入一个三位数:");
+    scanf("%d",&m);
+    if(m>=100&&m<=999)
+    {
+        a=m%10;
+        b=m/10%10;
+        c=m/100;
+        if(m==a*a*a+b*b*b+c*c*c)
+            printf("Yes\n");else printf("No\n");
+    }
+    else printf("Error\n");
+    return 0;
+}*/
+```
+```c
+//回文:1221 121 33
+/*#include <stdio.h>
+int main()
+{
+    int m,g,b;
+    printf("请输入一个三位正整数：");
+    scanf("%d",&m);
+    g=m%10;
+    b=m/100;
+    if(g==b)
+        printf("Yes\n");
+    else printf("No\n");
+    return 0;
+}*/
+```
+```c
+/*#include <stdio.h>
+int main()
+{
+    int m,g,s,b;
+    scanf("%d",&m);
+    g=m%10;
+    s=m/10%10;
+    b=m/100;
+    if(g*100+s*10+b==m)  //m%10*100+m/10%10*10+m/100==m
+        printf("Yes\n");
+    else printf("No\n");
+    return 0;
+}*/
+```
+```c
+//是否是三位的递增数
+/*#include <stdio.h>
+int main()
+{
+    int m,g,s,b;
+    scanf("%d",&m);
+    if(m>=100&&m<=999)
+    {
+        g=m%10;s=m/10%10;
+        b=m/100;
+        if(g>s&&s>b)
+            printf("Yes\n");
+        else printf("No\n");
+    }
+    else printf("No\n");
+    return 0;
+}*/
+```
+```c
+//冒泡排序：a<b<c
+/*#include <stdio.h>
+int main()
+{
+    int a,b,c,t;
+    scanf("%d%d%d",&a,&b,&c);
+    if(a>b)
+    {t=a;a=b;b=t;}
+    if(b>c)
+    {t=b;b=c;c=t;}
+    if(a>b)
+    {t=a;a=b;b=t;}
+    printf("%d<%d<%d\n",a,b,c);
+    return 0;
+}*/
+```
+```c
+//判断三角形的类型
+/*#include <stdio.h>
+int main()
+{
+    double a,b,c;
+    scanf("%lf%lf%lf",&a,&b,&c);
+    if(a+b>c&&a+c>b&&b+c>a)
+    {
+        if(a==b&&b==c)
+            printf("等边三角形\n");
+        else if(a==b||b==c||a==c)
+            printf("等腰三角形\n");
+        else if(a*a+b*b==c*c||a*a+c*c==b*b||b*b+c*c==a*a)
+            printf("直角三角形\n");
+        else printf("普通三角形\n");
+    }
+    else printf("不能组成三角形\n");
+    return 0;}*/
+```
+```c
+//成绩转换：五级转百分制
+/*#include <stdio.h>
+int main()
+{
+    char ch;
+    ch=getchar();
+    if(ch=='A')
+        printf("90 以上\n");
+    else if(ch=='B')
+        printf("[80,90)");
+    else if(ch=='C')
+        printf("[70,80)");
+    else if(ch=='D')
+        printf("[60,70)");
+    else if(ch=='E')
+        printf("[0,60)");
+    else printf("error\n");
+    return 0;
+}*/
+```
+```c
+/*#include <stdio.h>
+int main()
+{
+    char ch;
+    ch=getchar();
+    switch(ch)
+    {
+        case 'A':printf("[90,100]");break;
+        case 'B':printf("[80,90)");break;
+        case 'C':printf("[70,80)");break;
+        case 'D':printf("[60,70)");break;
+        case 'E':printf("[0,60)");break;
+        default:printf("Error");
+    }
+    return 0;
+}*/
+```
+```c
+//输入年月日，计算是今年的第多少天
+/*#include <stdio.h>
+int main()
+{
+    int y,m,d;scanf("%d-%d-%d",&y,&m,&d);
+    switch(m)
+    {
+        case 12:d+=30;
+        case 11:d+=31;
+        case 10:d+=30;
+        case 9:d+=31;
+        case 8:d+=31;
+        case 7:d+=30;
+        case 6:d+=31;
+        case 5:d+=30;
+        case 4:d+=31;
+        case 3:if(y%4==0&&y%100!=0||y%400==0)
+d+=29;
+        else d+=28;
+        case 2:d+=31;
+    }
+    printf("是当年的第%d 天\n",d);
+    return 0;
+}*/
+```
+```c
+//输入当前年月日和出生日期，计算年龄
+/*#include <stdio.h>
+int main()
+{
+    int age,y,m,d,yt,mt,dt;
+    scanf("%d-%d-%d",&y,&m,&d);
+    scanf("%d-%d-%d",&yt,&mt,&dt);
+    if(mt>m)
+        age=yt-y;
+    else if(mt==m)
+    {
+        if(dt>=d)
+            age=yt-y;
+        else age=yt-y-1;
+    }
+    else age=yt-y-1;
+    printf("%d\n",age);
+    return 0;
+}*/
+```
+```c
+//一个不超过 4 位的整数，输出它的位数
+/*#include <stdio.h>
+int main(){
+    int m;
+    scanf("%d",&m);
+    if(m>0&&m<=9999)
+    {
+        if(m<10)
+            printf("1 位\n");
+        else if(m<100)
+            printf("2 位\n");
+        else if(m<1000)
+            printf("3 位\n");
+        else printf("4 位\n");
+    }
+    else printf("Error\n");
+    return 0;
+}*/
+```
+```c
+//4 个数求最值
+/*#include <stdio.h>
+int main()
+{
+    int a,b,c,d,t;
+    scanf("%d%d%d%d",&a,&b,&c,&d);
+    if(b>a) {t=a;a=b;b=t;}
+    if(c>a) {t=a;a=c;c=t;}
+    if(d>a) {t=a;a=d;d=t;}
+    if(c<b) {t=b;b=c;c=t;}
+    if(d<b) {t=b;b=d;d=t;}
+    printf("max:%d,min:%d\n",a,b);
+    return 0;
+}*/
+```
+```c
+//空气污染指数
+/*#include <stdio.h>
+int main()
+{
+    int api;
+    scanf("%d",&api);
+    if(api>=0&&api<=50)
+        putchar('A');
+    else if(api<100)
+        putchar('B');
+    else if(api<200)
+        putchar('C');else if(api<300)
+    putchar('D');
+    else putchar('E');
+    return 0;
+}*/
+```
+```c
+//摄氏温度与华氏温度转换
+/*#include <stdio.h>
+int main()
+{
+    float tmp;
+    char ch;
+    scanf("%f%c",&tmp,&ch);
+    switch(ch)
+    {
+        case 'c':case 'C':tmp=tmp*1.8+32;printf("%fF",tmp);break;
+        case 'f':case 'F':tmp=(tmp-32)/1.8;printf("%fC",tmp);break;
+        default:printf("Error\n");
+    }
+    return 0;
+}*/
+```
+```c
+//付款金额按区间打折
+/*#include <stdio.h>
+void main()
+{
+    float price,pay;
+    scanf("%f",&price);
+    if(price<0)
+        pay=0;
+    else if(price<100)
+        pay=price;
+    else if(price<200)
+        pay=price*0.95;
+    else if(price<500)
+        pay=price*0.9;
+    else if(price<1000)
+        pay=price*0.85;
+    else pay=price*0.8;
+    printf("You must pay:%.2f\n",pay);
+}*/
+```
+```c
+//销售额 1 万以内的无提成，超过 1 万不足 2 万的提成 5%
+/*#include <stdio.h>void main()
+{
+    double sale,earn,per;
+    printf("请输入销售额:");
+    scanf("%lf",&sale);
+    if(sale<=10000)
+        per=0;
+    else if(sale<=20000)
+        per=(sale-10000)*0.05;
+    else if(sale<=50000)
+        per=(sale-20000)*0.06+500;
+    else if(sale<=100000)
+        per=(sale-50000)*0.07+500+1800;
+    else per=(sale-100000)*0.08+500+1800+3500;
+    printf("%.2f",1000+per);
+}*/
+```
+```c
+//采购衣服 66/件、裤子 48/条，成套超过 100 的，88/套，未超过的 98/套
+/*#include <stdio.h>
+void main()
+{
+    int shirt,pants,pay=0;
+    printf("Input shirt and pants:");
+    scanf("%d%d",&shirt,&pants);
+    if(shirt>pants)
+    {
+        pay=(shirt-pants)*66;
+        if(pants<100)
+            pay+=pants*98;
+        else pay+=pants*88;
+    }
+    else
+    {
+        pay=(pants-shirt)*48;
+        if(shirt<100)
+            pay+=shirt*98;
+        else pay+=shirt*88;
+    }
+    printf("%d\n",pay);
+}*/
+```
