@@ -7,6 +7,10 @@
 next-env.d.ts
 *.tsbuildinfo
 
+# Generated BI publish layer and worker
+/public/data/
+/public/workers/
+
 # Fumadocs generated content
 .source
 

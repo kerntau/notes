@@ -6,20 +6,33 @@
     "dev": "next dev",
     "build": "next build",
     "start": "serve out",
-    "types:check": "next typegen && tsc --noEmit"
+    "types:check": "next typegen && tsc --noEmit",
+    "postbuild": "node scripts/postbuild-static.mjs",
+    "data:build": "node scripts/build-warehouse.mjs",
+    "worker:build": "node scripts/build-worker.mjs",
+    "prebuild": "node scripts/build-warehouse.mjs && node scripts/build-worker.mjs",
+    "predev": "node scripts/build-warehouse.mjs && node scripts/build-worker.mjs",
+    "pretest": "node scripts/build-warehouse.mjs",
+    "test": "vitest run",
+    "verify:static": "node scripts/verify-static.mjs"
   },
   "engines": {
-    "node": ">=20.0"
+    "node": ">=22.12"
   },
   "dependencies": {
-    "cn": "^0.5.0",
-    "fumadocs-core": "16.17.10",
-    "fumadocs-mdx": "15.4.10",
-    "fumadocs-ui": "npm:@fumadocs/base-ui@16.17.10",
+    "@mantine/core": "^8.3.18",
+    "@mantine/hooks": "^8.3.18",
+    "@mantine/notifications": "^8.3.18",
+    "ag-grid-community": "^36.3.0",
+    "ag-grid-react": "^36.3.0",
+    "arquero": "^8.0.3",
+    "echarts": "^6.1.0",
     "lucide-react": "^1.61.0",
-    "next": "16.4.2",
+    "next": "16.4.6",
+    "next-mdx-remote": "^5.0.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
@@ -27,9 +40,11 @@
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
     "postcss": "^8.5.31",
     "serve": "^14.2.6",
     "tailwindcss": "^4.3.3",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

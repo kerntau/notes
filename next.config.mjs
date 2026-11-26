@@ -1,11 +1,16 @@
-import { createMDX } from 'fumadocs-mdx/next';
-
-const withMDX = createMDX();
-
 /** @type {import('next').NextConfig} */
+const rawBase = process.env.NEXT_PUBLIC_BASE_PATH || '';
+const basePath = rawBase && rawBase !== '/' ? `/${rawBase.replace(/^\/+|\/+$/g, '')}` : '';
+
 const config = {
   output: 'export',
   reactStrictMode: true,
+  trailingSlash: true,
+  basePath: basePath || undefined,
+  env: { NEXT_PUBLIC_BASE_PATH: basePath },
+  experimental: {
+    agentUpgrade: 'security',
+  },
 };
 
-export default withMDX(config);
+export default config;
