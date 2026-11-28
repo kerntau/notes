@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Tag } from 'antd';
-import { Mail } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { withBase } from '@/lib/zsb/base-path';
 import { SponsorTrigger } from './sponsor-modal';
 
@@ -42,14 +42,9 @@ export function SiteFooter() {
             全站院校、专业、计划、考试科目与分数线信息均整理自湖北省教育厅、各招生高校公开简章及全网公开渠道，仅供备考检索参考；数据量较大，如有个别遗漏或统计偏差敬请见谅，最终报考请以当年官方公布为准。
           </p>
           <p className="flex flex-wrap items-center gap-1.5 text-[var(--c-fg-sub)]">
-            <Mail size={13} strokeWidth={1.9} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
+            <MessageCircle size={13} strokeWidth={1.9} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
             <span>数据纠错、建议反馈或交流联系：</span>
-            <a
-              href="mailto:kerntau@outlook.com"
-              className="font-mono font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]"
-            >
-              kerntau@outlook.com
-            </a>
+            <span className="font-mono font-medium text-[var(--c-accent)]">微信：COTWIKI</span>
           </p>
         </div>
       </div>

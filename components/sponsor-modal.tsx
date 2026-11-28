@@ -100,12 +100,7 @@ export function SponsorTrigger({
             </p>
             <p className="text-[var(--c-fg-sub)]">
               数据纠错或联系作者：
-              <a
-                href="mailto:kerntau@outlook.com"
-                className="font-mono font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]"
-              >
-                kerntau@outlook.com
-              </a>
+              <span className="font-mono font-medium text-[var(--c-accent)]">微信：COTWIKI</span>
             </p>
           </div>
         </div>

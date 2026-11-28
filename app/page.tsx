@@ -177,12 +177,7 @@ export default function HomePage() {
                 </p>
                 <p className="text-pretty text-[var(--c-muted-fg)]">
                   信息整理自全网公开招考渠道，如有偏差敬请见谅。纠错联系：
-                  <a
-                    href="mailto:kerntau@outlook.com"
-                    className="font-mono font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]"
-                  >
-                    kerntau@outlook.com
-                  </a>
+                  <span className="font-mono font-medium text-[var(--c-accent)]">微信：COTWIKI</span>
                 </p>
                 <SponsorTrigger label="赞赏支持 · 请作者喝杯咖啡" size="middle" block />
               </div>
