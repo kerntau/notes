@@ -23,7 +23,11 @@ export default async function MajorDetailPage({ params }: { params: Promise<{ id
   const plansByYear = readMajorPlansByYears(entity.id, entity.years);
 
   return (
-    <PageShell fluid title={entity.name}>
+    <PageShell
+      fluid
+      title={entity.name}
+      breadcrumb={[{ href: '/majors', label: '专业库' }, { label: entity.name }]}
+    >
       <MajorDetail entity={entity} latestYear={latestYear} plansByYear={plansByYear} />
     </PageShell>
   );

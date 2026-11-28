@@ -41,7 +41,13 @@ export type PlanRow = {
   planSkillNum?: number | null;
   applicantsNum?: number | null;
   admittedNum?: number | null;
+  specialAdmittedNum?: number | null;
   minScoreNum?: number | null;
+  minEnglishNum?: number | null;
+  minMajorCourseNum?: number | null;
+  specialMinScoreNum?: number | null;
+  veteranMinScoreNum?: number | null;
+  suppMinScoreNum?: number | null;
   planRatePct?: number | null;
   applyRatio?: number | null;
   tuition?: string | null;
@@ -57,6 +63,8 @@ export type PlanRow = {
   examTotalScoreNum?: number | null;
   examQuestionLimit?: string | null;
   examLine?: string | null;
+  scoreNote?: string | null;
+  scoreSourceUrl?: string | null;
   history?: PlanHistoryPoint[];
 };
 

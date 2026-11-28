@@ -1,100 +1,9 @@
 'use client';
 
-// 真实高校校徽组件 + 203 个本科专业精细语义图标（45+ 细分专业群）+ 19 个高职大类专属图标。
+// 真实高校校徽组件 + 无外框双色实面（Duotone Filled）学科与专业定制 SVG 图标。
+// 脱离 Lucide 单线框 + 淡彩方框的模板感，采用国内一线工具站常见的双色实面几何叠层风格。
 
 import { useState } from 'react';
-import {
-  Activity,
-  Atom,
-  Award,
-  Baby,
-  BarChart3,
-  BookOpen,
-  BookOpenText,
-  Bot,
-  Boxes,
-  Brain,
-  BrainCircuit,
-  Briefcase,
-  Building2,
-  Calculator,
-  Camera,
-  Car,
-  Clapperboard,
-  ClipboardList,
-  Cog,
-  Coins,
-  Compass,
-  Cpu,
-  Database,
-  Dna,
-  Droplets,
-  Dumbbell,
-  Eye,
-  Feather,
-  Film,
-  Flame,
-  FlaskConical,
-  FlaskRound,
-  Gem,
-  Globe,
-  Globe2,
-  GraduationCap,
-  Handshake,
-  HardHat,
-  HeartHandshake,
-  HeartPulse,
-  Hotel,
-  Landmark,
-  Languages,
-  Laptop,
-  Leaf,
-  Luggage,
-  Map as MapIcon,
-  Megaphone,
-  Mic,
-  Microscope,
-  MonitorPlay,
-  Music,
-  Network,
-  Newspaper,
-  Palette,
-  PenTool,
-  Pill,
-  Plane,
-  Printer,
-  Radio,
-  Receipt,
-  ReceiptText,
-  Rocket,
-  Ruler,
-  Scale,
-  Scan,
-  School,
-  Scissors,
-  ScrollText,
-  Shield,
-  ShieldCheck,
-  ShieldPlus,
-  Shirt,
-  ShoppingBag,
-  Sigma,
-  Sparkles,
-  Sprout,
-  Stethoscope,
-  Terminal,
-  Trees,
-  TrendingUp,
-  Trophy,
-  Truck,
-  Users,
-  Utensils,
-  Waves,
-  Wifi,
-  Wrench,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
 import { withBase } from '@/lib/zsb/base-path';
 import { cn } from './cn';
 
@@ -131,19 +40,19 @@ export function SchoolEmblem({
       : size === 'sm' ? 'h-8 w-8'
         : size === 'lg' ? 'h-12 w-12'
           : size === 'xl' ? 'h-16 w-16'
-            : 'h-10 w-10';
+            : 'h-9 w-9';
 
   const pad =
     size === 'xs' ? 'p-[1px]'
       : size === 'sm' ? 'p-[2px]'
         : size === 'xl' ? 'p-1'
-          : 'p-[2.5px]';
+          : 'p-[2px]';
 
   if (src && !failed) {
     return (
       <span
         className={cn(
-          'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-black/10 shadow-[0_1px_2px_rgba(15,23,42,0.06)] select-none',
+          'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--c-border)] bg-[var(--c-card)] select-none',
           box,
           pad,
           className,
@@ -166,160 +75,277 @@ export function SchoolEmblem({
     <span
       aria-hidden
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full border font-bold tracking-tight select-none',
+        'inline-flex shrink-0 items-center justify-center rounded-full border font-semibold tracking-tight select-none',
         box,
         size === 'xs' ? 'text-[9px]' : size === 'xl' ? 'text-sm' : 'text-[11px]',
+        isPublic
+          ? 'border-[var(--c-emerald)]/30 bg-[var(--c-emerald-soft)] text-[var(--c-emerald)]'
+          : 'border-[var(--c-border-strong)] bg-[var(--c-surface)] text-[var(--c-fg-sub)]',
         className,
       )}
-      style={{
-        backgroundColor: isPublic ? '#ecfdf5' : '#eef2ff',
-        borderColor: isPublic ? '#a7f3d0' : '#c7d2fe',
-        color: isPublic ? '#047857' : '#4338ca',
-      }}
     >
       {fallbackAbbr(name)}
     </span>
   );
 }
 
-export type CategoryStyle = {
-  icon: LucideIcon;
-  fg: string;
-  bg: string;
-  border: string;
+type DuotoneGlyphId =
+  | 'code'
+  | 'chip'
+  | 'gear'
+  | 'build'
+  | 'med'
+  | 'heart'
+  | 'finance'
+  | 'briefcase'
+  | 'chart'
+  | 'book'
+  | 'edu'
+  | 'art'
+  | 'law'
+  | 'science'
+  | 'leaf'
+  | 'media';
+
+type DuotoneSpec = {
+  glyph: DuotoneGlyphId;
+  primary: string;
+  secondary: string;
 };
 
-const CATEGORY_MAP: Record<string, CategoryStyle> = {
-  工学: { icon: Cpu, fg: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
-  医学: { icon: Stethoscope, fg: '#e11d48', bg: '#fff1f2', border: '#fecdd3' },
-  管理学: { icon: Briefcase, fg: '#b45309', bg: '#fffbeb', border: '#fde68a' },
-  文学: { icon: Feather, fg: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' },
-  教育学: { icon: GraduationCap, fg: '#047857', bg: '#ecfdf5', border: '#a7f3d0' },
-  艺术学: { icon: Palette, fg: '#be185d', bg: '#fdf2f8', border: '#fbcfe8' },
-  经济学: { icon: TrendingUp, fg: '#0f766e', bg: '#f0fdfa', border: '#99f6e4' },
-  法学: { icon: Scale, fg: '#4338ca', bg: '#eef2ff', border: '#c7d2fe' },
-  理学: { icon: Atom, fg: '#0369a1', bg: '#f0f9ff', border: '#bae6fd' },
-  农学: { icon: Sprout, fg: '#15803d', bg: '#f0fdf4', border: '#bbf7d0' },
-  历史学: { icon: ScrollText, fg: '#92400e', bg: '#fef3c7', border: '#fcd34d' },
-  哲学: { icon: Compass, fg: '#475569', bg: '#f1f5f9', border: '#cbd5e1' },
-  军事学: { icon: Shield, fg: '#4d7c0f', bg: '#f7fee7', border: '#d9f99d' },
-  交叉学科: { icon: Sparkles, fg: '#9333ea', bg: '#faf5ff', border: '#e9d5ff' },
+const P = {
+  blue: { primary: '#1c5bd6', secondary: '#bfd6ff' },
+  cyan: { primary: '#0e7490', secondary: '#b9e8f2' },
+  emerald: { primary: '#0f8564', secondary: '#b8eadb' },
+  rose: { primary: '#d13b5c', secondary: '#fccbd6' },
+  amber: { primary: '#d46b17', secondary: '#fde0be' },
+  indigo: { primary: '#4e54c8', secondary: '#cfd3fb' },
+  slate: { primary: '#3b4a63', secondary: '#cbd5e4' },
+} as const;
+
+const CATEGORY_SPEC: Record<string, DuotoneSpec> = {
+  工学: { glyph: 'chip', ...P.blue },
+  医学: { glyph: 'med', ...P.rose },
+  管理学: { glyph: 'briefcase', ...P.amber },
+  文学: { glyph: 'book', ...P.indigo },
+  教育学: { glyph: 'edu', ...P.emerald },
+  艺术学: { glyph: 'art', ...P.rose },
+  经济学: { glyph: 'chart', ...P.cyan },
+  法学: { glyph: 'law', ...P.indigo },
+  理学: { glyph: 'science', ...P.blue },
+  农学: { glyph: 'leaf', ...P.emerald },
+  历史学: { glyph: 'book', ...P.amber },
+  哲学: { glyph: 'book', ...P.slate },
+  军事学: { glyph: 'law', ...P.slate },
+  交叉学科: { glyph: 'chip', ...P.indigo },
 };
 
-const DEFAULT_CAT: CategoryStyle = {
-  icon: BookOpen,
-  fg: '#334155',
-  bg: '#f1f5f9',
-  border: '#e2e8f0',
-};
+const DEFAULT_SPEC: DuotoneSpec = { glyph: 'book', ...P.slate };
 
-/** 48 组精细专业图标规则：按本科专业名称精准匹配专属语义图标与协调配色，彻底告别同门类千篇一律。 */
-const MAJOR_ICON_RULES: { test: RegExp; style: CategoryStyle }[] = [
-  // 计算机 / 软件 / 信息安全 / 数据 / AI / 网络
-  { test: /(人工智能|智能科学与技术)/, style: { icon: BrainCircuit, fg: '#4f46e5', bg: '#eef2ff', border: '#c7d2fe' } },
-  { test: /(信息安全)/, style: { icon: ShieldCheck, fg: '#0f766e', bg: '#f0fdfa', border: '#99f6e4' } },
-  { test: /(数据科学|大数据管理|数据计算)/, style: { icon: Database, fg: '#0284c7', bg: '#f0f9ff', border: '#bae6fd' } },
-  { test: /(网络工程|通信工程)/, style: { icon: Network, fg: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' } },
-  { test: /(物联网)/, style: { icon: Wifi, fg: '#0369a1', bg: '#f0f9ff', border: '#bae6fd' } },
-  { test: /(数字媒体技术)/, style: { icon: MonitorPlay, fg: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' } },
-  { test: /(计算机|软件工程)/, style: { icon: Terminal, fg: '#1652e0', bg: '#eff6ff', border: '#bfdbfe' } },
-  // 机械 / 汽车 / 机器人 / 航空 / 电气 / 电子
-  { test: /(飞行器)/, style: { icon: Plane, fg: '#0369a1', bg: '#f0f9ff', border: '#bae6fd' } },
-  { test: /(车辆|汽车)/, style: { icon: Car, fg: '#1e40af', bg: '#eff6ff', border: '#bfdbfe' } },
-  { test: /(机器人)/, style: { icon: Bot, fg: '#4338ca', bg: '#eef2ff', border: '#c7d2fe' } },
-  { test: /(电气|建筑电气)/, style: { icon: Zap, fg: '#b45309', bg: '#fffbeb', border: '#fde68a' } },
-  { test: /(电子信息|光电|测控|自动化)/, style: { icon: Cpu, fg: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' } },
-  { test: /(机械|智能制造|过程装备|焊接|材料成型|工业工程)/, style: { icon: Cog, fg: '#334155', bg: '#f1f5f9', border: '#cbd5e1' } },
-  // 土木 / 建筑 / 城乡 / 水利 / 环境 / 化工 / 材料 / 能源 / 食品 / 生物
-  { test: /(土木|智能建造|安全工程)/, style: { icon: HardHat, fg: '#c2410c', bg: '#fff7ed', border: '#fed7aa' } },
-  { test: /(建筑学|建筑环境|城乡规划)/, style: { icon: Building2, fg: '#0369a1', bg: '#f0f9ff', border: '#bae6fd' } },
-  { test: /(给排水|水利)/, style: { icon: Waves, fg: '#0284c7', bg: '#f0f9ff', border: '#bae6fd' } },
-  { test: /(测绘|地理信息|地理科学|人文地理|地质|勘查)/, style: { icon: MapIcon, fg: '#0f766e', bg: '#f0fdfa', border: '#99f6e4' } },
-  { test: /(石油)/, style: { icon: Flame, fg: '#b45309', bg: '#fffbeb', border: '#fde68a' } },
-  { test: /(宝石)/, style: { icon: Gem, fg: '#be185d', bg: '#fdf2f8', border: '#fbcfe8' } },
-  { test: /(化学|化工|材料|高分子|无机非金属)/, style: { icon: FlaskConical, fg: '#0e7490', bg: '#ecfeff', border: '#a5f3fc' } },
-  { test: /(生物医学|生物工程|生物科学|生物技术|生物制药)/, style: { icon: Dna, fg: '#059669', bg: '#ecfdf5', border: '#a7f3d0' } },
-  { test: /(食品|酿酒|烹饪)/, style: { icon: Utensils, fg: '#d97706', bg: '#fffbeb', border: '#fde68a' } },
-  { test: /(环境工程)/, style: { icon: Leaf, fg: '#15803d', bg: '#f0fdf4', border: '#bbf7d0' } },
-  { test: /(印刷)/, style: { icon: Printer, fg: '#475569', bg: '#f1f5f9', border: '#cbd5e1' } },
-  { test: /(纺织)/, style: { icon: Scissors, fg: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' } },
-  // 医学细分
-  { test: /(护理|助产)/, style: { icon: HeartPulse, fg: '#e11d48', bg: '#fff1f2', border: '#fecdd3' } },
-  { test: /(药学|中药|制药)/, style: { icon: Pill, fg: '#dc2626', bg: '#fef2f2', border: '#fecaca' } },
-  { test: /(眼视光)/, style: { icon: Eye, fg: '#0284c7', bg: '#f0f9ff', border: '#bae6fd' } },
-  { test: /(医学影像)/, style: { icon: Scan, fg: '#be123c', bg: '#fff1f2', border: '#fecdd3' } },
-  { test: /(医学检验)/, style: { icon: Microscope, fg: '#9f1239', bg: '#fff1f2', border: '#fecdd3' } },
-  { test: /(康复|运动康复)/, style: { icon: Activity, fg: '#059669', bg: '#ecfdf5', border: '#a7f3d0' } },
-  { test: /(预防医学)/, style: { icon: ShieldPlus, fg: '#e11d48', bg: '#fff1f2', border: '#fecdd3' } },
-  { test: /(临床|中医|针灸|口腔)/, style: { icon: Stethoscope, fg: '#e11d48', bg: '#fff1f2', border: '#fecdd3' } },
-  // 管理学细分
-  { test: /(会计|财务管理|财务会计)/, style: { icon: Calculator, fg: '#b45309', bg: '#fffbeb', border: '#fde68a' } },
-  { test: /(审计)/, style: { icon: Receipt, fg: '#92400e', bg: '#fef3c7', border: '#fcd34d' } },
-  { test: /(电子商务|零售)/, style: { icon: ShoppingBag, fg: '#ea580c', bg: '#fff7ed', border: '#fed7aa' } },
-  { test: /(物流)/, style: { icon: Truck, fg: '#c2410c', bg: '#fff7ed', border: '#fed7aa' } },
-  { test: /(酒店)/, style: { icon: Hotel, fg: '#0f766e', bg: '#f0fdfa', border: '#99f6e4' } },
-  { test: /(旅游|会展)/, style: { icon: Luggage, fg: '#0d9488', bg: '#f0fdfa', border: '#99f6e4' } },
-  { test: /(市场营销|广告)/, style: { icon: Megaphone, fg: '#d97706', bg: '#fffbeb', border: '#fde68a' } },
-  { test: /(创业管理)/, style: { icon: Rocket, fg: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' } },
-  { test: /(工程管理|工程造价)/, style: { icon: ClipboardList, fg: '#b45309', bg: '#fffbeb', border: '#fde68a' } },
-  { test: /(信息管理)/, style: { icon: BarChart3, fg: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' } },
-  { test: /(人力资源|行政管理|公共事业)/, style: { icon: Users, fg: '#4338ca', bg: '#eef2ff', border: '#c7d2fe' } },
-  { test: /(健康服务|养老服务)/, style: { icon: HeartHandshake, fg: '#e11d48', bg: '#fff1f2', border: '#fecdd3' } },
-  { test: /(工商管理|国际商务|文化产业|体育经济)/, style: { icon: Briefcase, fg: '#b45309', bg: '#fffbeb', border: '#fde68a' } },
-  // 经济学细分
-  { test: /(金融|投资)/, style: { icon: Coins, fg: '#0f766e', bg: '#f0fdfa', border: '#99f6e4' } },
-  { test: /(国际经济与贸易)/, style: { icon: Globe, fg: '#0d9488', bg: '#f0fdfa', border: '#99f6e4' } },
-  { test: /(财政|税收)/, style: { icon: ReceiptText, fg: '#0e7490', bg: '#ecfeff', border: '#a5f3fc' } },
-  { test: /(经济)/, style: { icon: TrendingUp, fg: '#0f766e', bg: '#f0fdfa', border: '#99f6e4' } },
-  // 文学与新闻传播
-  { test: /(英语|日语|法语|翻译)/, style: { icon: Languages, fg: '#6d28d9', bg: '#f5f3ff', border: '#ddd6fe' } },
-  { test: /(新闻|编辑出版|传播)/, style: { icon: Newspaper, fg: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' } },
-  { test: /(网络与新媒体|广播电视学)/, style: { icon: Radio, fg: '#9333ea', bg: '#faf5ff', border: '#e9d5ff' } },
-  { test: /(汉语言|汉语国际|秘书)/, style: { icon: BookOpenText, fg: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' } },
-  // 艺术学细分
-  { test: /(视觉传达|数字媒体艺术|工业设计)/, style: { icon: PenTool, fg: '#db2777', bg: '#fdf2f8', border: '#fbcfe8' } },
-  { test: /(环境设计|风景园林)/, style: { icon: Ruler, fg: '#be185d', bg: '#fdf2f8', border: '#fbcfe8' } },
-  { test: /(服装)/, style: { icon: Shirt, fg: '#c026d3', bg: '#fdf4ff', border: '#f5d0fe' } },
-  { test: /(产品设计|工艺美术)/, style: { icon: Boxes, fg: '#db2777', bg: '#fdf2f8', border: '#fbcfe8' } },
-  { test: /(音乐)/, style: { icon: Music, fg: '#9333ea', bg: '#faf5ff', border: '#e9d5ff' } },
-  { test: /(播音)/, style: { icon: Mic, fg: '#be185d', bg: '#fdf2f8', border: '#fbcfe8' } },
-  { test: /(摄影)/, style: { icon: Camera, fg: '#9f1239', bg: '#fff1f2', border: '#fecdd3' } },
-  { test: /(动画|广播电视编导|戏剧影视)/, style: { icon: Clapperboard, fg: '#a21caf', bg: '#fdf4ff', border: '#f5d0fe' } },
-  { test: /(舞蹈|表演)/, style: { icon: Sparkles, fg: '#db2777', bg: '#fdf2f8', border: '#fbcfe8' } },
-  { test: /(美术|绘画|设计学类)/, style: { icon: Palette, fg: '#be185d', bg: '#fdf2f8', border: '#fbcfe8' } },
-  // 教育学细分
-  { test: /(学前教育)/, style: { icon: Baby, fg: '#059669', bg: '#ecfdf5', border: '#a7f3d0' } },
-  { test: /(体育)/, style: { icon: Trophy, fg: '#16a34a', bg: '#f0fdf4', border: '#bbf7d0' } },
-  { test: /(教育技术)/, style: { icon: Laptop, fg: '#0d9488', bg: '#f0fdfa', border: '#99f6e4' } },
-  { test: /(小学教育|教育学|艺术教育)/, style: { icon: School, fg: '#047857', bg: '#ecfdf5', border: '#a7f3d0' } },
-  // 理学 / 法学 / 农学 / 历史学
-  { test: /(数学)/, style: { icon: Sigma, fg: '#0284c7', bg: '#f0f9ff', border: '#bae6fd' } },
-  { test: /(物理)/, style: { icon: Atom, fg: '#0369a1', bg: '#f0f9ff', border: '#bae6fd' } },
-  { test: /(心理)/, style: { icon: Brain, fg: '#4f46e5', bg: '#eef2ff', border: '#c7d2fe' } },
-  { test: /(知识产权)/, style: { icon: Award, fg: '#4338ca', bg: '#eef2ff', border: '#c7d2fe' } },
-  { test: /(社会工作)/, style: { icon: Handshake, fg: '#4f46e5', bg: '#eef2ff', border: '#c7d2fe' } },
-  { test: /(法学)/, style: { icon: Scale, fg: '#4338ca', bg: '#eef2ff', border: '#c7d2fe' } },
-  { test: /(园林|林学)/, style: { icon: Trees, fg: '#15803d', bg: '#f0fdf4', border: '#bbf7d0' } },
-  { test: /(园艺|植物)/, style: { icon: Sprout, fg: '#16a34a', bg: '#f0fdf4', border: '#bbf7d0' } },
-  { test: /(历史)/, style: { icon: ScrollText, fg: '#92400e', bg: '#fef3c7', border: '#fcd34d' } },
+const MAJOR_RULES: { test: RegExp; spec: DuotoneSpec }[] = [
+  { test: /(计算机|软件工程|人工智能|智能科学|数据科学|大数据|网络工程|物联网|信息安全|数字媒体技术)/, spec: { glyph: 'code', ...P.blue } },
+  { test: /(电子信息|通信|光电|测控|自动化|电气|机器人)/, spec: { glyph: 'chip', ...P.blue } },
+  { test: /(机械|车辆|汽车|智能制造|工业工程|飞行器|焊接|材料成型)/, spec: { glyph: 'gear', ...P.slate } },
+  { test: /(土木|建筑|城乡规划|智能建造|工程管理|工程造价|给排水|水利|安全工程|测绘)/, spec: { glyph: 'build', ...P.amber } },
+  { test: /(护理|助产|康复|健康服务|养老服务)/, spec: { glyph: 'heart', ...P.rose } },
+  { test: /(药学|中药|制药|临床|中医|口腔|医学|眼视光|预防医学)/, spec: { glyph: 'med', ...P.rose } },
+  { test: /(会计|财务|审计|税收|财政|金融|投资)/, spec: { glyph: 'finance', ...P.amber } },
+  { test: /(经济|国际经济|国际商务|市场营销|电子商务|物流|工商管理|旅游|酒店|人力资源|行政管理)/, spec: { glyph: 'chart', ...P.cyan } },
+  { test: /(新闻|传播|广告|广播|网络与新媒体|播音|摄影|动画|影视)/, spec: { glyph: 'media', ...P.indigo } },
+  { test: /(视觉传达|环境设计|产品设计|服装|美术|绘画|设计|音乐|舞蹈|表演|数字媒体艺术)/, spec: { glyph: 'art', ...P.rose } },
+  { test: /(学前教育|小学教育|教育|体育)/, spec: { glyph: 'edu', ...P.emerald } },
+  { test: /(法学|知识产权|社会工作)/, spec: { glyph: 'law', ...P.indigo } },
+  { test: /(化学|化工|材料|生物|环境工程|食品|农|园艺|园林|林学)/, spec: { glyph: 'leaf', ...P.emerald } },
+  { test: /(数学|物理|心理|地理)/, spec: { glyph: 'science', ...P.blue } },
+  { test: /(汉语言|英语|日语|法语|翻译|秘书|历史)/, spec: { glyph: 'book', ...P.indigo } },
 ];
 
-export function getCategoryStyle(category: string | null | undefined): CategoryStyle {
-  if (!category) return DEFAULT_CAT;
-  return CATEGORY_MAP[category] ?? DEFAULT_CAT;
-}
-
-/** 按具体本科专业名匹配精细图标，未命中时回落至所属学科门类图标。 */
-export function getMajorVisual(name?: string | null, category?: string | null): CategoryStyle {
+function resolveSpec(name?: string | null, category?: string | null): DuotoneSpec {
   if (name) {
-    for (const rule of MAJOR_ICON_RULES) {
-      if (rule.test.test(name)) return rule.style;
+    for (const r of MAJOR_RULES) {
+      if (r.test.test(name)) return r.spec;
     }
   }
-  return getCategoryStyle(category);
+  if (category && CATEGORY_SPEC[category]) return CATEGORY_SPEC[category];
+  return DEFAULT_SPEC;
 }
 
-/** 专业专属彩色图标方块（优先按专业名精准匹配 48 组语义图标，兼容仅传 category）。 */
+/** 24x24 双色实面定制 SVG 图形（无外框，类似飞书 / 阿里云 / 支付宝图标工艺）。 */
+function DuotoneGlyph({
+  glyph,
+  primary,
+  secondary,
+  size,
+  className,
+}: {
+  glyph: DuotoneGlyphId;
+  primary: string;
+  secondary: string;
+  size: number;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden
+      className={cn('shrink-0', className)}
+    >
+      {glyph === 'code' && (
+        <>
+          <rect x="2.5" y="4" width="19" height="16" rx="3" fill={secondary} />
+          <path d="M2.5 7A3 3 0 0 1 5.5 4h13a3 3 0 0 1 3 3v2H2.5V7Z" fill={primary} />
+          <path d="M8.5 12.2L6.2 14.5l2.3 2.3M15.5 12.2l2.3 2.3-2.3 2.3M13 11.8l-2 5.4" stroke={primary} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+      {glyph === 'chip' && (
+        <>
+          <rect x="5.5" y="5.5" width="13" height="13" rx="2.5" fill={secondary} />
+          <rect x="9" y="9" width="6" height="6" rx="1.2" fill={primary} />
+          <path d="M9 2.5v3M15 2.5v3M9 18.5v3M15 18.5v3M2.5 9h3M2.5 15h3M18.5 9h3M18.5 15h3" stroke={primary} strokeWidth="2" strokeLinecap="round" />
+        </>
+      )}
+      {glyph === 'gear' && (
+        <>
+          <rect x="10.2" y="2.5" width="3.6" height="19" rx="1" fill={secondary} />
+          <rect x="10.2" y="2.5" width="3.6" height="19" rx="1" transform="rotate(45 12 12)" fill={secondary} />
+          <rect x="10.2" y="2.5" width="3.6" height="19" rx="1" transform="rotate(90 12 12)" fill={secondary} />
+          <rect x="10.2" y="2.5" width="3.6" height="19" rx="1" transform="rotate(135 12 12)" fill={secondary} />
+          <circle cx="12" cy="12" r="7.2" fill={secondary} />
+          <circle cx="12" cy="12" r="4.2" fill={primary} />
+          <circle cx="12" cy="12" r="1.9" fill="#ffffff" />
+        </>
+      )}
+      {glyph === 'build' && (
+        <>
+          <rect x="3.5" y="9" width="8.5" height="11.5" rx="1.5" fill={secondary} />
+          <rect x="10.5" y="3.5" width="10" height="17" rx="1.5" fill={primary} />
+          <rect x="13" y="6.5" width="2" height="2" rx="0.5" fill="#ffffff" />
+          <rect x="16.5" y="6.5" width="2" height="2" rx="0.5" fill="#ffffff" />
+          <rect x="13" y="10.5" width="2" height="2" rx="0.5" fill="#ffffff" />
+          <rect x="16.5" y="10.5" width="2" height="2" rx="0.5" fill="#ffffff" />
+          <rect x="14.2" y="15.5" width="3" height="5" rx="0.5" fill={secondary} />
+        </>
+      )}
+      {glyph === 'med' && (
+        <>
+          <rect x="3" y="4.5" width="18" height="15" rx="3.5" fill={secondary} />
+          <path d="M10.5 7.5h3v3h3v3h-3v3h-3v-3h-3v-3h3v-3Z" fill={primary} />
+        </>
+      )}
+      {glyph === 'heart' && (
+        <>
+          <path d="M12 20.5s-8-4.9-8-10.7C4 6.8 6.4 4.5 9.2 4.5c1.7 0 2.8.9 2.8.9s1.1-.9 2.8-.9c2.8 0 5.2 2.3 5.2 5.3 0 5.8-8 10.7-8 10.7Z" fill={secondary} />
+          <path d="M7.2 12h2.2l1.3-2.6 2.2 5 1.3-2.4h2.6" stroke={primary} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+      {glyph === 'finance' && (
+        <>
+          <rect x="3.5" y="3" width="17" height="18" rx="3" fill={secondary} />
+          <rect x="6.5" y="6" width="11" height="3.5" rx="1" fill={primary} />
+          <circle cx="8" cy="13" r="1.2" fill={primary} />
+          <circle cx="12" cy="13" r="1.2" fill={primary} />
+          <circle cx="16" cy="13" r="1.2" fill={primary} />
+          <circle cx="8" cy="17" r="1.2" fill={primary} />
+          <rect x="11" y="15.8" width="6.2" height="2.4" rx="1" fill={primary} />
+        </>
+      )}
+      {glyph === 'briefcase' && (
+        <>
+          <path d="M9 6V4.8A1.8 1.8 0 0 1 10.8 3h2.4A1.8 1.8 0 0 1 15 4.8V6" stroke={primary} strokeWidth="2" />
+          <rect x="2.5" y="6" width="19" height="14" rx="3" fill={secondary} />
+          <path d="M2.5 9a3 3 0 0 1 3-3h13a3 3 0 0 1 3 3v3.5H2.5V9Z" fill={primary} />
+          <rect x="10.2" y="11" width="3.6" height="2.6" rx="0.8" fill="#ffffff" />
+        </>
+      )}
+      {glyph === 'chart' && (
+        <>
+          <rect x="3" y="13" width="4.5" height="7.5" rx="1.2" fill={secondary} />
+          <rect x="9.75" y="8.5" width="4.5" height="12" rx="1.2" fill={secondary} />
+          <rect x="16.5" y="4" width="4.5" height="16.5" rx="1.2" fill={primary} />
+          <path d="M4.5 9.5l5-4 4 2.2 5.5-4.2" stroke={primary} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+      {glyph === 'book' && (
+        <>
+          <path d="M3.5 5.5C3.5 4.4 4.4 3.5 5.5 3.5H12v16H5.5a2 2 0 0 1-2-2v-12Z" fill={primary} />
+          <path d="M20.5 5.5c0-1.1-.9-2-2-2H12v16h6.5a2 2 0 0 0 2-2v-12Z" fill={secondary} />
+          <path d="M6.5 7.5h3M6.5 11h3" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M14.5 7.5h3M14.5 11h3" stroke={primary} strokeWidth="1.6" strokeLinecap="round" />
+        </>
+      )}
+      {glyph === 'edu' && (
+        <>
+          <path d="M6 12.2v4.6c0 1.4 2.7 2.7 6 2.7s6-1.3 6-2.7v-4.6l-6 3-6-3Z" fill={secondary} />
+          <path d="M12 4L2 9l10 5 10-5-10-5Z" fill={primary} />
+          <path d="M20.5 10v5.5" stroke={primary} strokeWidth="2" strokeLinecap="round" />
+        </>
+      )}
+      {glyph === 'art' && (
+        <>
+          <path d="M12 3.2c-5 0-9 3.8-9 8.6 0 4.6 3.7 8.4 8.3 8.4 1.3 0 2.3-.9 2.3-2.1 0-.6-.2-1.1-.6-1.5-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6h1.9c2.8 0 5-2.1 5-4.8 0-3.3-4-5.9-9-5.9Z" fill={secondary} />
+          <circle cx="8" cy="10.5" r="1.4" fill={primary} />
+          <circle cx="11.5" cy="7.5" r="1.4" fill={primary} />
+          <circle cx="15.8" cy="8.5" r="1.4" fill={primary} />
+          <circle cx="8.8" cy="14.8" r="1.4" fill={primary} />
+        </>
+      )}
+      {glyph === 'law' && (
+        <>
+          <path d="M12 4v15M7.5 19.5h9" stroke={primary} strokeWidth="2.1" strokeLinecap="round" />
+          <path d="M5.5 7.5h13" stroke={primary} strokeWidth="2" strokeLinecap="round" />
+          <path d="M3 13.5a3 3 0 0 0 6 0l-3-5.5-3 5.5Z" fill={secondary} />
+          <path d="M15 13.5a3 3 0 0 0 6 0l-3-5.5-3 5.5Z" fill={secondary} />
+        </>
+      )}
+      {glyph === 'science' && (
+        <>
+          <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(30 12 12)" fill={secondary} />
+          <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-30 12 12)" stroke={primary} strokeWidth="1.6" />
+          <circle cx="12" cy="12" r="2.6" fill={primary} />
+        </>
+      )}
+      {glyph === 'leaf' && (
+        <>
+          <path d="M19.5 4.5C11.5 4.5 5 9 5 16.5c0 1.4.4 2.5.8 3h.7c7.5 0 13-5.5 13-15Z" fill={secondary} />
+          <path d="M6 18.5C9.5 15 13 11.5 18 7.5" stroke={primary} strokeWidth="2.1" strokeLinecap="round" />
+          <path d="M11 14v-3.5M14.5 11.5H11" stroke={primary} strokeWidth="1.8" strokeLinecap="round" />
+        </>
+      )}
+      {glyph === 'media' && (
+        <>
+          <rect x="2.5" y="5" width="19" height="14" rx="3.2" fill={secondary} />
+          <path d="M10 9.2l5.6 2.8L10 14.8V9.2Z" fill={primary} />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** 门类小图标（用于学科筛选标签，无外框）。 */
+export function CategoryGlyph({
+  category,
+  size = 14,
+  active = false,
+}: {
+  category: string;
+  size?: number;
+  active?: boolean;
+}) {
+  const spec = CATEGORY_SPEC[category] ?? DEFAULT_SPEC;
+  return (
+    <DuotoneGlyph
+      glyph={spec.glyph}
+      primary={active ? '#ffffff' : spec.primary}
+      secondary={active ? 'rgba(255,255,255,0.45)' : spec.secondary}
+      size={size}
+    />
+  );
+}
+
+/** 无外框双色实面专业图标：直接裸放于卡片或列表左侧，自然高级无 AI 塑料盒感。 */
 export function MajorCategoryBadge({
   name,
   category,
@@ -331,45 +357,15 @@ export function MajorCategoryBadge({
   size?: 'xs' | 'sm' | 'md' | 'lg';
   className?: string;
 }) {
-  const style = getMajorVisual(name, category);
-  const Icon = style.icon;
-  const box = size === 'xs' ? 'h-6 w-6' : size === 'sm' ? 'h-7 w-7' : size === 'lg' ? 'h-12 w-12' : 'h-9 w-9';
-  const iconSize = size === 'xs' ? 12 : size === 'sm' ? 14 : size === 'lg' ? 22 : 17;
-
+  const spec = resolveSpec(name, category);
+  const px = size === 'xs' ? 18 : size === 'sm' ? 22 : size === 'lg' ? 36 : 32;
   return (
-    <span
-      aria-hidden
-      className={cn('inline-flex shrink-0 items-center justify-center rounded-md border', box, className)}
-      style={{ backgroundColor: style.bg, borderColor: style.border, color: style.fg }}
-    >
-      <Icon size={iconSize} strokeWidth={1.85} />
-    </span>
+    <DuotoneGlyph
+      glyph={spec.glyph}
+      primary={spec.primary}
+      secondary={spec.secondary}
+      size={px}
+      className={className}
+    />
   );
-}
-
-/** 教育部 19 个高职（专科）专业大类专属图标与色系。 */
-const VOCATIONAL_CAT_MAP: Record<string, CategoryStyle> = {
-  '41': { icon: Sprout, fg: '#15803d', bg: '#f0fdf4', border: '#bbf7d0' },       // 农林牧渔大类
-  '42': { icon: ShieldCheck, fg: '#0f766e', bg: '#f0fdfa', border: '#99f6e4' },  // 资源环境与安全大类
-  '43': { icon: Zap, fg: '#b45309', bg: '#fffbeb', border: '#fde68a' },          // 能源动力与材料大类
-  '44': { icon: HardHat, fg: '#c2410c', bg: '#fff7ed', border: '#fed7aa' },      // 土木建筑大类
-  '45': { icon: Droplets, fg: '#0284c7', bg: '#f0f9ff', border: '#bae6fd' },     // 水利大类
-  '46': { icon: Wrench, fg: '#334155', bg: '#f1f5f9', border: '#cbd5e1' },       // 装备制造大类
-  '47': { icon: FlaskRound, fg: '#0e7490', bg: '#ecfeff', border: '#a5f3fc' },   // 生物与化工大类
-  '48': { icon: Scissors, fg: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' },     // 轻工纺织大类
-  '49': { icon: Utensils, fg: '#d97706', bg: '#fffbeb', border: '#fde68a' },     // 食品药品与粮食大类
-  '50': { icon: Truck, fg: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },        // 交通运输大类
-  '51': { icon: Terminal, fg: '#1652e0', bg: '#eff6ff', border: '#bfdbfe' },     // 电子与信息大类
-  '52': { icon: HeartPulse, fg: '#e11d48', bg: '#fff1f2', border: '#fecdd3' },   // 医药卫生大类
-  '53': { icon: Calculator, fg: '#b45309', bg: '#fffbeb', border: '#fde68a' },   // 财经商贸大类
-  '54': { icon: Luggage, fg: '#0d9488', bg: '#f0fdfa', border: '#99f6e4' },      // 旅游大类
-  '55': { icon: Palette, fg: '#be185d', bg: '#fdf2f8', border: '#fbcfe8' },      // 文化艺术大类
-  '56': { icon: Film, fg: '#9333ea', bg: '#faf5ff', border: '#e9d5ff' },         // 新闻传播大类
-  '57': { icon: GraduationCap, fg: '#047857', bg: '#ecfdf5', border: '#a7f3d0' },// 教育与体育大类
-  '58': { icon: Scale, fg: '#4338ca', bg: '#eef2ff', border: '#c7d2fe' },        // 公安与司法大类
-  '59': { icon: Users, fg: '#475569', bg: '#f1f5f9', border: '#cbd5e1' },        // 公共管理与服务大类
-};
-
-export function getVocationalCategoryStyle(categoryCode: string): CategoryStyle {
-  return VOCATIONAL_CAT_MAP[categoryCode] ?? DEFAULT_CAT;
 }

@@ -3,25 +3,18 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { Button } from '@heroui/react';
-import {
-  BookOpen,
-  Building2,
-  Clock,
-  FileCheck2,
-  Menu as MenuIcon,
-  TrendingUp,
-  X,
-} from 'lucide-react';
+import { Button, Drawer } from 'antd';
+import { Menu as MenuIcon } from 'lucide-react';
 import { cn } from '@/components/ui/cn';
 import { withBase } from '@/lib/zsb/base-path';
+import { SponsorTrigger } from './sponsor-modal';
 
 const NAV = [
-  { href: '/', label: '首页', icon: Clock },
-  { href: '/eligible', label: '查可报', icon: FileCheck2 },
-  { href: '/schools', label: '院校库', icon: Building2 },
-  { href: '/majors', label: '专业库', icon: BookOpen },
-  { href: '/trends', label: '政策与趋势', icon: TrendingUp },
+  { href: '/', label: '首页' },
+  { href: '/eligible', label: '查可报' },
+  { href: '/schools', label: '院校库' },
+  { href: '/majors', label: '专业库' },
+  { href: '/trends', label: '政策与趋势' },
 ];
 
 function isActive(pathname: string, href: string): boolean {
@@ -33,91 +26,118 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--c-border)] bg-[var(--c-card)]/95 backdrop-blur-md">
-      <div className="w-wide flex h-[var(--header-h)] items-center justify-between gap-4 px-5 sm:px-8">
-        <Link href="/" className="group flex items-center gap-2.5">
-          <img
-            src={withBase('/logo.svg')}
-            alt="2027 湖北专升本"
-            width={30}
-            height={30}
-            className="h-[30px] w-[30px] shrink-0 transition-transform duration-150 group-hover:scale-[1.04]"
-          />
-          <span className="flex items-center gap-1.5">
-            <span className="rounded-sm bg-[var(--c-accent-soft)] px-1.5 py-0.5 font-mono text-xs font-bold tracking-tight text-[var(--c-accent)]">
-              2027
+    <header className="sticky top-0 z-50 border-b border-[var(--c-border)] bg-[var(--c-card)]/96 backdrop-blur-md">
+      <div className="w-wide flex h-[var(--header-h)] items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="flex items-center gap-8">
+          <Link href="/" className="flex items-center gap-2.5">
+            <img
+              src={withBase('/logo.svg')}
+              alt=""
+              width={28}
+              height={28}
+              className="h-7 w-7 shrink-0"
+            />
+            <span className="flex items-baseline gap-1.5">
+              <span className="text-md font-bold tracking-tight text-[var(--c-fg)]">
+                湖北专升本
+              </span>
+              <span className="tnum text-xs font-semibold text-[var(--c-accent)]">
+                2027
+              </span>
             </span>
-            <span className="text-md font-bold tracking-tight text-[var(--c-fg)]">
-              湖北专升本
-            </span>
-          </span>
-        </Link>
+          </Link>
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="主导航">
-          {NAV.map((link) => {
-            const active = isActive(pathname, link.href);
-            const Icon = link.icon;
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-[background-color,color] duration-150',
-                  active
-                    ? 'bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]'
-                    : 'text-[var(--c-fg-sub)] hover:bg-[var(--c-muted)] hover:text-[var(--c-fg)]',
-                )}
-              >
-                <Icon
-                  size={14}
-                  strokeWidth={active ? 2 : 1.7}
-                  className={active ? 'text-[var(--c-accent)]' : 'text-[var(--c-muted-fg)]'}
-                  aria-hidden
-                />
-                <span>{link.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+          <nav className="hidden h-[var(--header-h)] items-center gap-1 md:flex" aria-label="主导航">
+            {NAV.map((link) => {
+              const active = isActive(pathname, link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'relative flex h-full items-center px-3.5 text-sm transition-[color] duration-150',
+                    active
+                      ? 'font-semibold text-[var(--c-accent)] after:absolute after:right-3.5 after:bottom-0 after:left-3.5 after:h-[2.5px] after:rounded-full after:bg-[var(--c-accent)]'
+                      : 'text-[var(--c-fg-sub)] hover:text-[var(--c-fg)]',
+                  )}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
 
-        <div className="md:hidden">
+        <div className="hidden items-center gap-2 md:flex">
+          <SponsorTrigger label="赞赏支持" size="small" variant="header" />
+          <Link href="/eligible">
+            <Button type="primary" ghost size="small">
+              专科专业核对入口
+            </Button>
+          </Link>
+        </div>
+
+        <div className="flex items-center gap-2 md:hidden">
+          <Link href="/eligible">
+            <Button type="primary" ghost size="small">
+              查可报
+            </Button>
+          </Link>
           <Button
-            isIconOnly
-            size="sm"
-            variant="ghost"
-            aria-label={open ? '关闭菜单' : '打开菜单'}
-            onPress={() => setOpen((v) => !v)}
-          >
-            {open ? <X size={18} strokeWidth={1.75} /> : <MenuIcon size={18} strokeWidth={1.75} />}
-          </Button>
+            type="text"
+            aria-label="打开导航菜单"
+            icon={<MenuIcon size={19} strokeWidth={1.8} />}
+            onClick={() => setOpen(true)}
+            className="flex h-9 w-9 items-center justify-center"
+          />
         </div>
       </div>
 
-      {open && (
-        <nav className="border-t border-[var(--c-border)] bg-[var(--c-card)] px-5 py-3 md:hidden" aria-label="移动端导航">
-          <div className="grid grid-cols-2 gap-1.5">
+      <Drawer
+        title={
+          <span className="flex items-center gap-2">
+            <img src={withBase('/logo.svg')} alt="" width={22} height={22} className="h-[22px] w-[22px] shrink-0" />
+            <span className="text-sm font-bold text-[var(--c-fg)]">2027 湖北专升本</span>
+          </span>
+        }
+        placement="right"
+        size={272}
+        open={open}
+        onClose={() => setOpen(false)}
+      >
+        <div className="flex h-full flex-col justify-between gap-6 pb-[env(safe-area-inset-bottom)]">
+          <nav className="flex flex-col gap-1" aria-label="移动端导航">
             {NAV.map((link) => {
               const active = isActive(pathname, link.href);
-              const Icon = link.icon;
               return (
                 <Link
                   key={link.href}
                   href={link.href}
                   onClick={() => setOpen(false)}
                   className={cn(
-                    'flex items-center gap-2 rounded-md px-3 py-2 text-sm',
-                    active ? 'bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]' : 'text-[var(--c-fg-sub)]',
+                    'flex min-h-[44px] items-center rounded-md px-3.5 text-sm transition-colors',
+                    active
+                      ? 'bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]'
+                      : 'text-[var(--c-fg-sub)] hover:bg-[var(--c-bg)] hover:text-[var(--c-fg)]',
                   )}
                 >
-                  <Icon size={14} strokeWidth={1.75} aria-hidden />
-                  <span>{link.label}</span>
+                  {link.label}
                 </Link>
               );
             })}
+          </nav>
+
+          <div className="space-y-2.5 border-t border-[var(--c-border)] pt-4">
+            <Link href="/eligible" onClick={() => setOpen(false)} className="block">
+              <Button type="primary" block size="large">
+                专科专业核对入口
+              </Button>
+            </Link>
+            <SponsorTrigger label="开源免费 · 赞赏支持" size="middle" block />
           </div>
-        </nav>
-      )}
+        </div>
+      </Drawer>
     </header>
   );
 }

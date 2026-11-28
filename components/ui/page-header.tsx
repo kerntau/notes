@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { Breadcrumb } from 'antd';
 import { cn } from './cn';
 
 export function PageHeader({
@@ -14,26 +17,23 @@ export function PageHeader({
   actions?: React.ReactNode;
   className?: string;
 }) {
+  const crumbItems = breadcrumb?.length
+    ? [
+        { title: <Link href="/">首页</Link> },
+        ...breadcrumb.map((item) => ({
+          title: item.href ? <Link href={item.href}>{item.label}</Link> : item.label,
+        })),
+      ]
+    : undefined;
+
   return (
-    <header className={cn('pb-2', className)}>
-      {breadcrumb && breadcrumb.length > 0 && (
-        <nav aria-label="面包屑" className="mb-2 flex flex-wrap items-center gap-1.5 text-xs text-[var(--c-muted-fg)]">
-          <Link href="/" className="transition-colors hover:text-[var(--c-accent)]">首页</Link>
-          {breadcrumb.map((item) => (
-            <span key={item.label} className="flex items-center gap-1.5">
-              <span aria-hidden className="opacity-50">/</span>
-              {item.href
-                ? <Link href={item.href} className="transition-colors hover:text-[var(--c-accent)]">{item.label}</Link>
-                : <span aria-current="page" className="text-[var(--c-fg)]">{item.label}</span>}
-            </span>
-          ))}
-        </nav>
-      )}
+    <header className={cn('pb-1', className)}>
+      {crumbItems && <Breadcrumb items={crumbItems} className="mb-2" />}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight text-[var(--c-fg)] sm:text-2xl">{title}</h1>
+          <h1 className="text-balance text-xl font-bold tracking-tight text-[var(--c-fg)] sm:text-2xl">{title}</h1>
           {description && (
-            <p className="mt-1.5 max-w-[68ch] text-sm text-[var(--c-muted-fg)]">{description}</p>
+            <p className="mt-1.5 max-w-[72ch] text-pretty text-sm leading-6 text-[var(--c-fg-sub)]">{description}</p>
           )}
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}

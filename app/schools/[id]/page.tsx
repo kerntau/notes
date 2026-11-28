@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation';
-import { PageShell } from '@/components/page-shell';
 import { SchoolDetail } from '@/components/schools/school-detail';
 import { findSchool, readSchoolPlansByYears, readSchools } from '@/lib/zsb/server';
 
@@ -22,9 +21,5 @@ export default async function SchoolDetailPage({ params }: { params: Promise<{ i
   const latestYear = entity.lastYear ?? 2026;
   const plansByYear = readSchoolPlansByYears(entity.id, entity.years);
 
-  return (
-    <PageShell fluid title={entity.name}>
-      <SchoolDetail entity={entity} latestYear={latestYear} plansByYear={plansByYear} />
-    </PageShell>
-  );
+  return <SchoolDetail entity={entity} latestYear={latestYear} plansByYear={plansByYear} />;
 }

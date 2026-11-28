@@ -38,6 +38,9 @@ export type SchoolEntity = {
   tuitionRange: [number, number] | null;
   latestTuitionText: string | null;
   latestLine: string | null;
+  scoreMinRange2026?: [number, number] | null;
+  scoreSourceUrl2026?: string | null;
+  scoreNote2026?: string | null;
   latestNote: string | null;
   planByYear: Record<string, number>;
   applicantsByYear: Record<string, number>;
@@ -132,6 +135,38 @@ export type TransitionRow = {
   detail: string;
 };
 
+export type PublishedMinScoreRow = {
+  schoolId: string;
+  school: string;
+  schoolBadge: string | null;
+  majorId: string;
+  major: string;
+  majorCategory: string | null;
+  totalScore: number | null;
+  minScore: number;
+  minEnglish: number | null;
+  minMajorCourse: number | null;
+  specialMinScore: number | null;
+  veteranMinScore: number | null;
+  planRegular: number | null;
+  applicants: number | null;
+  planRatePct: number | null;
+  singleCourseLine: string | null;
+  sourceUrl: string | null;
+};
+
+export type SchoolLineRow = {
+  schoolId: string;
+  school: string;
+  badge: string | null;
+  type: string | null;
+  location: string | null;
+  totalScoreText: string;
+  singleCourseLine: string;
+  minScoreRange: [number, number] | null;
+  sourceUrl: string | null;
+};
+
 export type SiteInsights = {
   timeline2027: { step: string; window: string; title: string; detail: string }[];
   policyNodes: { year: number; direction: string; title: string; detail: string }[];
@@ -148,6 +183,10 @@ export type SiteInsights = {
     publicPlan: number;
     privatePlan: number;
   }[];
+  scores2026?: {
+    publishedMinScores: PublishedMinScoreRow[];
+    schoolLines: SchoolLineRow[];
+  };
 };
 
 type Manifest = { version: string; years: number[] };

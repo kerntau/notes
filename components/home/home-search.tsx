@@ -1,16 +1,15 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Input } from '@heroui/react';
-import { ArrowUpRight, FileCheck2, Search } from 'lucide-react';
-import { loadMajors, loadPlans, loadSchools, loadVocationalIndex } from '@/lib/zsb/data';
-import { extractJuniorMajors } from '@/lib/zsb/query';
+import { AutoComplete, Button, Input, Segmented, Space } from 'antd';
+import { Search } from 'lucide-react';
+import { loadMajors, loadSchools, loadVocationalIndex } from '@/lib/zsb/data';
 import { useZsbPrefs } from '@/lib/zsb/store';
 import { MajorCategoryBadge, SchoolEmblem } from '@/components/ui/domain-badges';
 
+type SearchMode = 'eligible' | 'school' | 'major';
 type JuniorHit = { name: string; meta: string };
-
 type EntityHit = {
   id: string;
   name: string;
@@ -21,25 +20,52 @@ type EntityHit = {
   category?: string | null;
 };
 
-const HOT = ['护理', '计算机应用技术', '信息安全技术应用', '学前教育', '大数据与会计', '电子商务'];
+const MODES: Record<SearchMode, { label: string; placeholder: string; btn: string }> = {
+  eligible: {
+    label: '查可报专业',
+    placeholder: '输入专科专业，如：护理、计算机应用技术',
+    btn: '查可报院校',
+  },
+  school: {
+    label: '查招生院校',
+    placeholder: '输入湖北本科高校，如：湖北师范大学',
+    btn: '搜院校',
+  },
+  major: {
+    label: '查本科专业',
+    placeholder: '输入目标本科专业，如：护理学、财务管理',
+    btn: '搜专业',
+  },
+};
+
+const HOT_BY_MODE: Record<SearchMode, string[]> = {
+  eligible: ['护理', '计算机应用技术', '信息安全技术应用', '学前教育', '大数据与会计'],
+  school: ['湖北师范大学', '湖北文理学院', '湖北第二师范学院', '汉江师范学院', '武昌首义学院'],
+  major: ['计算机科学与技术', '护理学', '会计学', '汉语言文学', '财务管理'],
+};
 
 export function HomeSearch() {
   const router = useRouter();
   const { ready, prefs, setPrefs } = useZsbPrefs();
+  const [mode, setMode] = useState<SearchMode>('eligible');
   const [text, setText] = useState('');
-  const [open, setOpen] = useState(false);
   const [juniors, setJuniors] = useState<JuniorHit[]>([]);
   const [entities, setEntities] = useState<EntityHit[]>([]);
+  const loadedRef = useRef(false);
 
   useEffect(() => {
-    if (ready && prefs.juniorMajor) setText(prefs.juniorMajor);
-  }, [ready, prefs.juniorMajor]);
+    if (ready && prefs.juniorMajor && mode === 'eligible' && !text) {
+      setText(prefs.juniorMajor);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
 
-  useEffect(() => {
-    let alive = true;
-    Promise.all([loadSchools(), loadMajors(), loadPlans([2026]), loadVocationalIndex()])
-      .then(([schools, majors, plans2026, vocIdx]) => {
-        if (!alive) return;
+  /** 仅在用户聚焦或输入时按需载入轻量索引（不加载 1.3MB 计划明细），首屏零多余网络请求。 */
+  const ensureIndexLoaded = useCallback(() => {
+    if (loadedRef.current) return;
+    loadedRef.current = true;
+    Promise.all([loadSchools(), loadMajors(), loadVocationalIndex()])
+      .then(([schools, majors, vocIdx]) => {
         setEntities([
           ...schools.map((s) => ({
             id: s.id,
@@ -57,34 +83,17 @@ export function HomeSearch() {
             category: m.majorCategory,
           })),
         ]);
-        const seen = new Set<string>();
-        const jList: JuniorHit[] = [];
-        for (const it of vocIdx.items) {
-          seen.add(it.name);
-          jList.push({
+        setJuniors(
+          vocIdx.items.map((it) => ({
             name: it.name,
             meta: `${it.code} · ${it.majorClass}${it.aliases?.length ? ` · 含${it.aliases[0]}` : ''}`,
-          });
-        }
-        for (const x of extractJuniorMajors(plans2026)) {
-          if (seen.has(x.name)) continue;
-          seen.add(x.name);
-          jList.push({ name: x.name, meta: '简章常见专业' });
-        }
-        setJuniors(jList);
+          })),
+        );
       })
-      .catch(() => {});
-    return () => { alive = false; };
+      .catch(() => {
+        loadedRef.current = false;
+      });
   }, []);
-
-  const matches = useMemo(() => {
-    const q = text.trim().toLowerCase();
-    if (!q) return { junior: [] as JuniorHit[], entity: [] as EntityHit[] };
-    return {
-      junior: juniors.filter((n) => n.name.toLowerCase().includes(q) || n.meta.toLowerCase().includes(q)).slice(0, 6),
-      entity: entities.filter((e) => e.name.toLowerCase().includes(q)).slice(0, 5),
-    };
-  }, [text, juniors, entities]);
 
   function goEligible(term: string) {
     const cleaned = term.trim();
@@ -95,125 +104,169 @@ export function HomeSearch() {
     router.push(`/eligible/?${q.toString()}`);
   }
 
-  function submit() {
-    const q = text.trim();
-    if (!q) {
-      router.push('/eligible/');
+  function runHot(item: string) {
+    if (mode === 'eligible') {
+      goEligible(item);
       return;
     }
+    const target = entities.find((e) => e.kind === mode && e.name === item);
+    if (target) {
+      router.push(mode === 'school' ? `/schools/${target.id}` : `/majors/${target.id}`);
+      return;
+    }
+    router.push(mode === 'school' ? `/schools/?q=${encodeURIComponent(item)}` : `/majors/?q=${encodeURIComponent(item)}`);
+  }
+
+  function submit(value?: string) {
+    const q = (value ?? text).trim();
+    if (mode === 'school') {
+      const exact = entities.find((e) => e.kind === 'school' && e.name === q);
+      if (exact) { router.push(`/schools/${exact.id}`); return; }
+      router.push(q ? `/schools/?q=${encodeURIComponent(q)}` : '/schools/');
+      return;
+    }
+    if (mode === 'major') {
+      const exact = entities.find((e) => e.kind === 'major' && e.name === q);
+      if (exact) { router.push(`/majors/${exact.id}`); return; }
+      router.push(q ? `/majors/?q=${encodeURIComponent(q)}` : '/majors/');
+      return;
+    }
+    if (!q) { router.push('/eligible/'); return; }
     const exactSchool = entities.find((e) => e.kind === 'school' && e.name === q);
-    if (exactSchool) {
-      router.push(`/schools/${exactSchool.id}`);
-      return;
-    }
+    if (exactSchool) { router.push(`/schools/${exactSchool.id}`); return; }
     goEligible(q);
   }
 
-  const hasDropdown = open && (matches.junior.length > 0 || matches.entity.length > 0);
+  const options = useMemo(() => {
+    const q = text.trim().toLowerCase();
+    if (!q) return [];
+    const groups: { label: string; options: { value: string; label: React.ReactNode; route?: string; isJunior?: boolean }[] }[] = [];
+
+    if (mode === 'eligible') {
+      const jHits = juniors
+        .filter((n) => n.name.toLowerCase().includes(q) || n.meta.toLowerCase().includes(q))
+        .slice(0, 6);
+      if (jHits.length) {
+        groups.push({
+          label: '按专科专业查明确可报',
+          options: jHits.map((item) => ({
+            value: item.name,
+            isJunior: true,
+            label: (
+              <div className="flex items-center justify-between gap-3 py-0.5">
+                <span className="truncate font-medium text-[var(--c-fg)]">{item.name}</span>
+                <span className="tnum hidden shrink-0 text-xs text-[var(--c-muted-fg)] sm:inline">{item.meta}</span>
+              </div>
+            ),
+          })),
+        });
+      }
+    }
+
+    const eHits = entities
+      .filter((e) => {
+        if (mode === 'school' && e.kind !== 'school') return false;
+        if (mode === 'major' && e.kind !== 'major') return false;
+        return e.name.toLowerCase().includes(q);
+      })
+      .slice(0, 6);
+
+    if (eHits.length) {
+      groups.push({
+        label: mode === 'school' ? '直达招生院校主页' : mode === 'major' ? '直达本科专业档案' : '直达院校 / 本科专业档案',
+        options: eHits.map((e) => ({
+          value: `${e.kind}:${e.id}`,
+          route: e.kind === 'school' ? `/schools/${e.id}` : `/majors/${e.id}`,
+          label: (
+            <div className="flex items-center justify-between gap-3 py-0.5">
+              <span className="inline-flex min-w-0 items-center gap-2">
+                {e.kind === 'school' ? (
+                  <SchoolEmblem schoolId={e.id} badge={e.badge} name={e.name} type={e.type} size="xs" />
+                ) : (
+                  <MajorCategoryBadge name={e.name} category={e.category} size="xs" />
+                )}
+                <span className="truncate font-medium text-[var(--c-fg)]">{e.name}</span>
+              </span>
+              <span className="tnum hidden shrink-0 text-xs text-[var(--c-muted-fg)] sm:inline">{e.sub}</span>
+            </div>
+          ),
+        })),
+      });
+    }
+    return groups;
+  }, [text, mode, juniors, entities]);
+
+  const current = MODES[mode];
 
   return (
-    <div className="w-full max-w-[600px] space-y-3">
-      <div className="relative">
-        <form
-          role="search"
-          className="flex items-center gap-2 rounded-lg border border-[var(--c-border-strong)] bg-[var(--c-card)] p-1.5 shadow-sm transition-[border-color,box-shadow] duration-150 focus-within:border-[var(--c-accent)] focus-within:shadow-md"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setOpen(false);
-            submit();
-          }}
-        >
-          <div className="relative flex-1">
-            <Search
-              size={16}
-              strokeWidth={1.8}
-              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--c-muted-fg)]"
-              aria-hidden
-            />
-            <Input
-              fullWidth
-              value={text}
-              onFocus={() => setOpen(true)}
-              onBlur={() => setTimeout(() => setOpen(false), 160)}
-              onChange={(e) => { setText(e.target.value); setOpen(true); }}
-              placeholder="输入专科专业查明确可报，或搜院校 / 本科专业"
-              className="h-11 border-0 bg-transparent pr-3 pl-10 text-sm shadow-none focus:ring-0"
-              aria-label="搜索专科专业、院校或本科专业"
-            />
-          </div>
-          <Button
-            type="submit"
-            variant="primary"
-            className="h-11 shrink-0 rounded-md px-5 text-sm font-semibold transition-transform duration-150 active:scale-[0.98]"
-          >
-            查可报
-          </Button>
-        </form>
-
-        {hasDropdown && (
-          <div className="ui-elevated absolute right-0 left-0 z-30 mt-2 max-h-80 overflow-y-auto rounded-lg p-1.5 text-left">
-            {matches.junior.length > 0 && (
-              <div>
-                <p className="px-2.5 py-1 text-xs font-medium text-[var(--c-muted-fg)]">按专科专业查明确可报</p>
-                {matches.junior.map((item) => (
-                  <button
-                    key={item.name}
-                    type="button"
-                    onMouseDown={() => goEligible(item.name)}
-                    className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-sm transition-colors hover:bg-[var(--c-muted)]"
-                  >
-                    <span className="inline-flex min-w-0 items-center gap-2 font-medium text-[var(--c-fg)]">
-                      <FileCheck2 size={14} strokeWidth={1.8} className="shrink-0 text-[var(--c-emerald)]" aria-hidden />
-                      <span className="truncate">{item.name}</span>
-                    </span>
-                    <span className="tnum inline-flex shrink-0 items-center gap-1 text-xs text-[var(--c-muted-fg)]">
-                      <span>{item.meta}</span>
-                      <ArrowUpRight size={12} className="text-[var(--c-accent)]" aria-hidden />
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-            {matches.entity.length > 0 && (
-              <div className={matches.junior.length > 0 ? 'mt-1.5 border-t border-[var(--c-border)] pt-1.5' : undefined}>
-                <p className="px-2.5 py-1 text-xs font-medium text-[var(--c-muted-fg)]">直达院校 / 本科专业档案</p>
-                {matches.entity.map((e) => (
-                  <button
-                    key={`${e.kind}-${e.id}`}
-                    type="button"
-                    onMouseDown={() => router.push(e.kind === 'school' ? `/schools/${e.id}` : `/majors/${e.id}`)}
-                    className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors hover:bg-[var(--c-muted)]"
-                  >
-                    <span className="inline-flex min-w-0 items-center gap-2.5">
-                      {e.kind === 'school' ? (
-                        <SchoolEmblem schoolId={e.id} badge={e.badge} name={e.name} type={e.type} size="xs" />
-                      ) : (
-                        <MajorCategoryBadge name={e.name} category={e.category} size="xs" />
-                      )}
-                      <span className="truncate font-medium text-[var(--c-fg)]">{e.name}</span>
-                    </span>
-                    <span className="tnum shrink-0 text-xs text-[var(--c-muted-fg)]">{e.sub}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+    <div className="w-full max-w-[680px] space-y-2.5">
+      <div className="scroll-x-thin max-w-full">
+        <Segmented<SearchMode>
+          value={mode}
+          onChange={(v) => { setMode(v); setText(''); ensureIndexLoaded(); }}
+          options={[
+            { value: 'eligible', label: MODES.eligible.label },
+            { value: 'school', label: MODES.school.label },
+            { value: 'major', label: MODES.major.label },
+          ]}
+        />
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs">
-        <span className="mr-1 text-[var(--c-muted-fg)]">热门专科：</span>
-        {HOT.map((item) => (
+      <form
+        role="search"
+        className="flex flex-col gap-2 rounded-lg bg-white p-1.5 shadow-lg sm:flex-row sm:items-center"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <AutoComplete
+          value={text}
+          options={options}
+          onFocus={ensureIndexLoaded}
+          onChange={(v) => { ensureIndexLoaded(); setText(v); }}
+          onSelect={(val, opt) => {
+            const o = opt as { route?: string; isJunior?: boolean };
+            if (o.route) {
+              router.push(o.route);
+              return;
+            }
+            if (o.isJunior) {
+              goEligible(String(val));
+              return;
+            }
+            submit(String(val));
+          }}
+          className="w-full sm:flex-1"
+          popupMatchSelectWidth
+        >
+          <Input
+            size="large"
+            variant="borderless"
+            allowClear
+            prefix={<Search size={16} strokeWidth={1.8} className="text-[var(--c-muted-fg)]" aria-hidden />}
+            placeholder={current.placeholder}
+            aria-label={current.placeholder}
+          />
+        </AutoComplete>
+        <Button type="primary" size="large" htmlType="submit" className="w-full shrink-0 px-6 font-semibold sm:w-auto">
+          {current.btn}
+        </Button>
+      </form>
+
+      <Space size={[12, 6]} wrap className="text-xs text-white/80">
+        <span>热门：</span>
+        {HOT_BY_MODE[mode].map((item) => (
           <button
             key={item}
             type="button"
-            onClick={() => goEligible(item)}
-            className="rounded-full border border-[var(--c-border)] bg-[var(--c-card)] px-2.5 py-0.5 text-[var(--c-fg-sub)] transition-[border-color,color,background-color] duration-150 hover:border-[var(--c-accent)]/40 hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]"
+            onClick={() => runHot(item)}
+            className="text-white/95 transition-colors hover:text-[var(--c-banner-gold)]"
           >
             {item}
           </button>
         ))}
-      </div>
+      </Space>
     </div>
   );
 }

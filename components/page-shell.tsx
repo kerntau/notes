@@ -10,6 +10,7 @@ import { PageShell as Shell } from '@/components/ui/page-shell';
 export function PageShell({
   title,
   description,
+  breadcrumb,
   actions,
   fluid = false,
   children,
@@ -17,6 +18,7 @@ export function PageShell({
   title: string;
   description?: string;
   eyebrow?: string;
+  breadcrumb?: { href?: string; label: string }[];
   actions?: React.ReactNode;
   fluid?: boolean;
   children: React.ReactNode;
@@ -26,7 +28,7 @@ export function PageShell({
       <PageHeader
         title={title}
         description={description}
-        breadcrumb={[{ label: title }]}
+        breadcrumb={breadcrumb ?? [{ label: title }]}
         actions={actions}
       />
       {children}

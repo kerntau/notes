@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CalendarDays } from 'lucide-react';
 import examDates from '@/content/data/exam-dates.json';
 
 type Upcoming = { year: number; label: string; date: string; status: string };
@@ -14,9 +13,12 @@ const TARGET_2027 = (examDates.upcoming as Upcoming[]).find((i) => i.year === 20
   status: '预计',
 };
 const HISTORY = (examDates.history as History[]).slice(-3);
+const PREV_EXAM_DATE = HISTORY[HISTORY.length - 1]?.date ?? '2026-04-17';
+const START_MS = new Date(`${PREV_EXAM_DATE}T09:00:00+08:00`).getTime();
 const TARGET_MS = new Date(`${TARGET_2027.date}T09:00:00+08:00`).getTime();
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** 紧凑实时考期横条：自然融入门户实景横幅，不抢占大块版面。 */
 export function Countdown() {
   const [now, setNow] = useState<number | null>(null);
 
@@ -32,43 +34,33 @@ export function Countdown() {
   const minutes = diff === null ? '--' : pad(Math.floor((diff % 3600000) / 60000));
   const seconds = diff === null ? '--' : pad(Math.floor((diff % 60000) / 1000));
 
-  const units = [
-    { val: days, unit: '天', accent: true },
-    { val: hours, unit: '时', accent: false },
-    { val: minutes, unit: '分', accent: false },
-    { val: seconds, unit: '秒', accent: false },
-  ];
+  const elapsedPct =
+    now === null || TARGET_MS <= START_MS
+      ? null
+      : Math.min(100, Math.max(0, Math.round(((now - START_MS) / (TARGET_MS - START_MS)) * 100)));
 
   return (
-    <div className="flex flex-col items-center">
-      <div className="tnum inline-flex items-center gap-2 rounded-full border border-[var(--c-border)] bg-[var(--c-card)] px-3.5 py-1 text-xs text-[var(--c-fg-sub)] shadow-xs">
-        <CalendarDays size={13} strokeWidth={1.8} className="text-[var(--c-accent)]" aria-hidden />
-        <span>距离 2027 年考试（预计 {TARGET_2027.date}）</span>
-      </div>
-
-      <div className="mt-6 grid grid-cols-4 gap-2.5 sm:gap-4">
-        {units.map((u) => (
-          <div
-            key={u.unit}
-            className="countdown-tile flex min-w-[74px] flex-col items-center rounded-lg px-3 py-4 sm:min-w-[116px] sm:px-5 sm:py-5"
-          >
-            <span
-              className={
-                u.accent
-                  ? 'tnum text-3xl font-bold tracking-tight text-[var(--c-accent)] sm:text-5xl'
-                  : 'tnum text-3xl font-bold tracking-tight text-[var(--c-fg)] sm:text-5xl'
-              }
-            >
-              {u.val}
-            </span>
-            <span className="mt-1.5 text-xs font-medium text-[var(--c-muted-fg)]">{u.unit}</span>
-          </div>
-        ))}
-      </div>
-
-      <p className="tnum mt-5 text-xs text-[var(--c-muted-fg)]">
-        近三年全省统考日：{HISTORY.map((h) => h.date).join(' · ')}（按 4 月中旬规律预估，以省教育厅通知为准）
-      </p>
+    <div
+      role="timer"
+      aria-label="距离 2027 年湖北专升本预计考试日倒计时"
+      className="tnum inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-white/15 bg-white/10 px-3.5 py-2 text-xs text-white/90 backdrop-blur-md"
+    >
+      <span className="font-medium text-white/80">距 2027 统考（预计 {TARGET_2027.date}）</span>
+      <span className="inline-flex items-baseline gap-1 font-mono">
+        <strong className="text-lg font-bold leading-none text-[var(--c-banner-gold)]">{days}</strong>
+        <span className="text-white/75">天</span>
+        <strong className="ml-1 text-sm font-semibold text-white">{hours}</strong>
+        <span className="text-white/65">时</span>
+        <strong className="ml-0.5 text-sm font-semibold text-white">{minutes}</strong>
+        <span className="text-white/65">分</span>
+        <strong className="ml-0.5 text-sm font-semibold text-white/80">{seconds}</strong>
+        <span className="text-white/65">秒</span>
+      </span>
+      {elapsedPct !== null && (
+        <span className="hidden border-l border-white/20 pl-3 text-white/70 sm:inline">
+          备考周期已过 {elapsedPct}%
+        </span>
+      )}
     </div>
   );
 }

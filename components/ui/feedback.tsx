@@ -1,3 +1,6 @@
+'use client';
+
+import { Alert, Empty, Tag } from 'antd';
 import { cn } from './cn';
 
 export function EmptyState({
@@ -12,10 +15,20 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn('rounded-lg border border-dashed border-[var(--c-border-strong)] bg-[var(--c-card)] px-5 py-10 text-center', className)}>
-      <p className="text-base font-medium">{title}</p>
-      {description && <p className="mx-auto mt-1 max-w-[52ch] text-sm text-[var(--c-muted-fg)]">{description}</p>}
-      {action && <div className="mt-4 flex justify-center">{action}</div>}
+    <div className={cn('rounded-lg border border-[var(--c-border)] bg-[var(--c-card)] px-6 py-12 text-center', className)}>
+      <Empty
+        image={Empty.PRESENTED_IMAGE_SIMPLE}
+        description={
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-[var(--c-fg)]">{title}</p>
+            {description && (
+              <p className="mx-auto max-w-[56ch] text-xs leading-5 text-[var(--c-muted-fg)]">{description}</p>
+            )}
+          </div>
+        }
+      >
+        {action}
+      </Empty>
     </div>
   );
 }
@@ -32,21 +45,20 @@ export function ErrorState({
   className?: string;
 }) {
   return (
-    <div role="alert" className={cn('rounded-lg border border-[var(--c-danger)]/30 bg-[var(--c-warn-bg)] px-4 py-3', className)}>
-      <p className="text-sm font-semibold text-[var(--c-danger)]">{title}</p>
-      <p className="mt-1 text-sm text-[var(--c-warn-fg)]">{message}</p>
-      {action && <div className="mt-3 flex items-center gap-2">{action}</div>}
-    </div>
+    <Alert
+      type="error"
+      showIcon
+      title={title}
+      description={message}
+      action={action}
+      className={className}
+    />
   );
 }
 
 /** 口径徽标：任何计划类数字旁边都要有它，写清是哪种统计口径。 */
 export function CaliberTag({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <span className={cn('inline-flex items-center rounded-sm bg-[var(--c-muted)] px-1.5 py-0.5 text-xs font-medium text-[var(--c-muted-fg)]', className)}>
-      {children}
-    </span>
-  );
+  return <Tag className={cn('m-0 text-xs', className)}>{children}</Tag>;
 }
 
 export function Note({ children, className }: { children: React.ReactNode; className?: string }) {

@@ -125,6 +125,7 @@ const annualRaw = readJson('annual.json');
 const schoolsRaw = readJson('schools.json');
 const policiesRaw = readJsonOpt('policies.json', []);
 const majorApplicantsMap = readJsonOpt('major-applicants.json', {});
+const scores2026Raw = readJsonOpt('scores-2026.json', []);
 const plansRaw = meta.majorYears.flatMap((y) => readJson(`majors/${y}.json`));
 const examsRaw = meta.examYears.flatMap((y) => readJson(`exams/${y}.json`));
 
@@ -201,6 +202,40 @@ for (const e of examsRaw) {
   });
 }
 
+// 2026 分数线与单科控制线索引（按 year|normSchool|normMajor）
+const scoreByKey = new Map();
+const scoresBySchoolId = new Map();
+for (const s of scores2026Raw) {
+  const year = Number(s.year) || 2026;
+  const school = canonicalSchool(s.school);
+  const schoolId = schoolIdByName.get(school) ?? null;
+  const major = String(s.major ?? '').trim();
+  if (!school || !major) continue;
+  const rec = {
+    year,
+    school,
+    schoolId,
+    major,
+    totalScore: typeof s.totalScore === 'number' && Number.isFinite(s.totalScore) ? s.totalScore : null,
+    regularMinScore: typeof s.regularMinScore === 'number' && Number.isFinite(s.regularMinScore) ? s.regularMinScore : null,
+    regularMinEnglish: typeof s.regularMinEnglish === 'number' && Number.isFinite(s.regularMinEnglish) ? s.regularMinEnglish : null,
+    regularMinMajorCourse: typeof s.regularMinMajorCourse === 'number' && Number.isFinite(s.regularMinMajorCourse) ? s.regularMinMajorCourse : null,
+    regularAdmitted: typeof s.regularAdmitted === 'number' && Number.isFinite(s.regularAdmitted) ? s.regularAdmitted : null,
+    specialMinScore: typeof s.specialMinScore === 'number' && Number.isFinite(s.specialMinScore) ? s.specialMinScore : null,
+    specialAdmitted: typeof s.specialAdmitted === 'number' && Number.isFinite(s.specialAdmitted) ? s.specialAdmitted : null,
+    veteranMinScore: typeof s.veteranMinScore === 'number' && Number.isFinite(s.veteranMinScore) ? s.veteranMinScore : null,
+    suppMinScore: typeof s.suppMinScore === 'number' && Number.isFinite(s.suppMinScore) ? s.suppMinScore : null,
+    singleCourseLine: cleanText(s.singleCourseLine),
+    sourceUrl: cleanText(s.sourceUrl),
+    note: cleanText(s.note),
+  };
+  scoreByKey.set(`${year}|${normMatchKey(school)}|${normMatchKey(major)}`, rec);
+  if (schoolId) {
+    if (!scoresBySchoolId.has(schoolId)) scoresBySchoolId.set(schoolId, []);
+    scoresBySchoolId.get(schoolId).push(rec);
+  }
+}
+
 // 合并同校同专业同年的计划拆行，完整挂载科目、教材、单科线、题型限制、报名/录取与备注
 const addNum = (a, b) => {
   const ha = typeof a === 'number';
@@ -228,8 +263,9 @@ for (const r of plansRaw) {
   const rawApplicants = parseNum(r.applicants);
   const lookupApplicants = majorApplicantsMap[`${year}|${normMatchKey(school)}|${normMatchKey(major)}`] ?? null;
   const applicantsNum = rawApplicants ?? lookupApplicants;
-  const admittedNum = parseNum(r.admitted);
-  const minScoreNum = parseNum(r.minScore);
+  const sc = scoreByKey.get(`${year}|${normMatchKey(school)}|${normMatchKey(major)}`) ?? null;
+  const admittedNum = parseNum(r.admitted) ?? sc?.regularAdmitted ?? null;
+  const minScoreNum = parseNum(r.minScore) ?? sc?.regularMinScore ?? null;
 
   if (!prev) {
     const ex = examByKey.get(`${year}|${schoolId}|${major}`);
@@ -253,7 +289,13 @@ for (const r of plansRaw) {
       planSkillNum: skill,
       applicantsNum,
       admittedNum,
+      specialAdmittedNum: sc?.specialAdmitted ?? null,
       minScoreNum,
+      minEnglishNum: sc?.regularMinEnglish ?? null,
+      minMajorCourseNum: sc?.regularMinMajorCourse ?? null,
+      specialMinScoreNum: sc?.specialMinScore ?? null,
+      veteranMinScoreNum: sc?.veteranMinScore ?? null,
+      suppMinScoreNum: sc?.suppMinScore ?? null,
       tuition: cleanText(r.tuition),
       tuitionNum,
       scope: cleanText(r.scope),
@@ -264,9 +306,11 @@ for (const r of plansRaw) {
       examCourse1: cleanBookText(ex?.course1),
       examCourse2: cleanBookText(ex?.course2),
       examBooks: cleanBookText(ex?.books) ?? cleanBookText(r.books),
-      examTotalScoreNum: ex?.totalScoreNum ?? null,
+      examTotalScoreNum: ex?.totalScoreNum ?? sc?.totalScore ?? null,
       examQuestionLimit: ex?.questionLimit ?? null,
-      examLine: ex?.line ?? null,
+      examLine: sc?.singleCourseLine ?? ex?.line ?? null,
+      scoreNote: sc?.note ?? null,
+      scoreSourceUrl: sc?.sourceUrl ?? null,
     });
   } else {
     prev.planTotalNum = addNum(prev.planTotalNum, total);
@@ -277,6 +321,16 @@ for (const r of plansRaw) {
     if (prev.applicantsNum == null && applicantsNum != null) prev.applicantsNum = applicantsNum;
     if (prev.admittedNum == null && admittedNum != null) prev.admittedNum = admittedNum;
     if (prev.minScoreNum == null && minScoreNum != null) prev.minScoreNum = minScoreNum;
+    if (prev.specialAdmittedNum == null && sc?.specialAdmitted != null) prev.specialAdmittedNum = sc.specialAdmitted;
+    if (prev.minEnglishNum == null && sc?.regularMinEnglish != null) prev.minEnglishNum = sc.regularMinEnglish;
+    if (prev.minMajorCourseNum == null && sc?.regularMinMajorCourse != null) prev.minMajorCourseNum = sc.regularMinMajorCourse;
+    if (prev.specialMinScoreNum == null && sc?.specialMinScore != null) prev.specialMinScoreNum = sc.specialMinScore;
+    if (prev.veteranMinScoreNum == null && sc?.veteranMinScore != null) prev.veteranMinScoreNum = sc.veteranMinScore;
+    if (prev.suppMinScoreNum == null && sc?.suppMinScore != null) prev.suppMinScoreNum = sc.suppMinScore;
+    if (prev.examTotalScoreNum == null && sc?.totalScore != null) prev.examTotalScoreNum = sc.totalScore;
+    if (!prev.examLine && sc?.singleCourseLine) prev.examLine = sc.singleCourseLine;
+    if (!prev.scoreNote && sc?.note) prev.scoreNote = sc.note;
+    if (!prev.scoreSourceUrl && sc?.sourceUrl) prev.scoreSourceUrl = sc.sourceUrl;
     if (!prev.scope) prev.scope = cleanText(r.scope);
     if (!prev.sourceUrl) prev.sourceUrl = cleanText(r.sourceUrl);
     if (!prev.note) prev.note = cleanText(r.note);
@@ -449,6 +503,18 @@ const schools = [...schoolAgg.values()].map((e) => {
     latestApplyRatio = Math.round((latestApplicants / Math.max(1, latestPlan)) * 100) / 100;
   }
 
+  const schoolScoreList = scoresBySchoolId.get(e.id) ?? [];
+  const schoolMinScores = schoolScoreList.map((s) => s.regularMinScore).filter((n) => typeof n === 'number');
+  const scoreMinRange2026 = schoolMinScores.length ? [Math.min(...schoolMinScores), Math.max(...schoolMinScores)] : null;
+  const uniqueScoreLines = [...new Set(schoolScoreList.map((s) => s.singleCourseLine).filter(Boolean))];
+  const scoreLine2026 = uniqueScoreLines.length === 1
+    ? uniqueScoreLines[0]
+    : uniqueScoreLines.length > 1
+      ? `${uniqueScoreLines[0]}（部分专业按科目单独划线）`
+      : null;
+  const scoreSourceUrl2026 = schoolScoreList.find((s) => s.sourceUrl)?.sourceUrl ?? null;
+  const scoreNote2026 = schoolScoreList.find((s) => s.note)?.note ?? null;
+
   return {
     id: e.id,
     name: e.name,
@@ -476,7 +542,10 @@ const schools = [...schoolAgg.values()].map((e) => {
     admitRate2025: e.admitRateByYear[2025] ?? null,
     tuitionRange,
     latestTuitionText: syLatest?.tuition ?? null,
-    latestLine: syLatest?.line ?? null,
+    latestLine: scoreLine2026 ?? syLatest?.line ?? null,
+    scoreMinRange2026,
+    scoreSourceUrl2026,
+    scoreNote2026,
     latestNote: syLatest?.note ?? null,
     planByYear: e.planByYear,
     applicantsByYear: e.applicantsByYear,
@@ -685,6 +754,54 @@ const topMajors2026 = majors
     privatePlan: m.latestPrivatePlan ?? 0,
   }));
 
+const publishedMinScores2026 = allPlans
+  .filter((p) => p.year === 2026 && p.minScoreNum != null)
+  .sort((a, b) => (b.minScoreNum ?? 0) - (a.minScoreNum ?? 0) || a.major.localeCompare(b.major, 'zh-CN'))
+  .map((p) => ({
+    schoolId: p.schoolId,
+    school: p.school,
+    schoolBadge: p.schoolBadge,
+    majorId: p.majorId,
+    major: p.major,
+    majorCategory: p.majorCategory,
+    totalScore: p.examTotalScoreNum,
+    minScore: p.minScoreNum,
+    minEnglish: p.minEnglishNum,
+    minMajorCourse: p.minMajorCourseNum,
+    specialMinScore: p.specialMinScoreNum,
+    veteranMinScore: p.veteranMinScoreNum,
+    planRegular: p.planRegularNum,
+    applicants: p.applicantsNum,
+    planRatePct: p.planRatePct,
+    singleCourseLine: p.examLine,
+    sourceUrl: p.scoreSourceUrl,
+  }));
+
+const schoolLines2026 = schools
+  .filter((s) => s.isActive2026)
+  .map((s) => {
+    const sRows = scoresBySchoolId.get(s.id) ?? [];
+    const totals = [...new Set(sRows.map((x) => x.totalScore).filter((n) => typeof n === 'number'))].sort((a, b) => a - b);
+    return {
+      schoolId: s.id,
+      school: s.name,
+      badge: s.badge,
+      type: s.type,
+      location: s.location,
+      totalScoreText: totals.length ? `${totals.join(' / ')} 分` : '未标注',
+      singleCourseLine: s.latestLine ?? '英语≥30，专业课≥卷面30%',
+      minScoreRange: s.scoreMinRange2026,
+      sourceUrl: s.scoreSourceUrl2026,
+    };
+  })
+  .sort((a, b) => {
+    const aHas = a.minScoreRange ? 1 : 0;
+    const bHas = b.minScoreRange ? 1 : 0;
+    if (aHas !== bHas) return bHas - aHas;
+    if ((a.type === '公办') !== (b.type === '公办')) return a.type === '公办' ? -1 : 1;
+    return a.school.localeCompare(b.school, 'zh-CN');
+  });
+
 const insights = {
   timeline2027: [
     { step: '01', window: '1月下旬', title: '省教育厅发布工作通知', detail: '公布招生高校名单、报考资格、4类计划框架与考试日期（参照 2026-01-23 发布）' },
@@ -737,6 +854,10 @@ const insights = {
   ],
   csTrend,
   topMajors2026,
+  scores2026: {
+    publishedMinScores: publishedMinScores2026,
+    schoolLines: schoolLines2026,
+  },
 };
 
 // 写入 public/data/
