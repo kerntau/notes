@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+// 界面守卫：字号、圆角、版心宽度只允许走令牌。
+// 命中即失败，避免再次出现 text-[17px] / rounded-2xl / max-w-[1360px] 这类散落取值。
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+const ROOTS = ['app', 'components'];
+const SKIP_DIRS = new Set(['node_modules', '.next', 'out', 'ui']);
+
+/** 版心只允许三档令牌；表格单元格等窄列宽度不受限制。 */
+const wideMaxWidth = (line) => {
+  const match = line.match(/max-w-\[(\d+)px\]/);
+  return Boolean(match && Number(match[1]) >= 700);
+};
+
+const RULES = [
+  { name: '字号写死', test: /text-\[\d+px\]/ },
+  { name: '圆角越级', test: /rounded-(xl|2xl|3xl)\b/ },
+  { name: '版心写死', test: /max-w-\[\d+px\]/, when: wideMaxWidth },
+  { name: '旧组件库', test: /@\/components\/tremor/ },
+  { name: '硬编码色值', test: /(?:bg|text|border)-\[#[0-9a-fA-F]{3,8}\]/ },
+];
+
+function walk(dir) {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    if (name.startsWith('.') || SKIP_DIRS.has(name)) continue;
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) out.push(...walk(full));
+    else if (name.endsWith('.tsx')) out.push(full);
+  }
+  return out;
+}
+
+const hits = [];
+for (const root of ROOTS) {
+  for (const file of walk(root)) {
+    const lines = readFileSync(file, 'utf8').split(/\r?\n/);
+    lines.forEach((line, index) => {
+      for (const rule of RULES) {
+        if (!rule.test.test(line)) continue;
+        if (rule.when && !rule.when(line)) continue;
+        {
+          hits.push({ file: relative(process.cwd(), file), line: index + 1, rule: rule.name, text: line.trim().slice(0, 120) });
+        }
+      }
+    });
+  }
+}
+
+if (hits.length) {
+  console.error(`界面令牌检查未通过：${hits.length} 处`);
+  for (const hit of hits) console.error(`  ${hit.file}:${hit.line} [${hit.rule}] ${hit.text}`);
+  process.exit(1);
+}
+console.log('界面令牌检查通过');

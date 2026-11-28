@@ -1,0 +1,788 @@
+// 将 content/data 标准化层构建为站点静态 JSON（public/data/），完整保留报录比、补录、单科线、变迁与 2027 研判。
+// 用法：node scripts/build-site-data.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const DATA = path.join(ROOT, 'content/data');
+const OUT = path.join(ROOT, 'public/data');
+const BADGE_MANIFEST = path.join(ROOT, 'public/badges/manifest.json');
+
+const readJson = (file) => JSON.parse(fs.readFileSync(path.join(DATA, file), 'utf8'));
+const readJsonOpt = (file, fallback) => {
+  const full = path.join(DATA, file);
+  return fs.existsSync(full) ? JSON.parse(fs.readFileSync(full, 'utf8')) : fallback;
+};
+const ensureDir = (dir) => fs.mkdirSync(dir, { recursive: true });
+
+const cleanText = (v) => {
+  if (v === null || v === undefined) return null;
+  const s = String(v).trim();
+  return !s || /^(未公布|未采集|暂无|-|—|无)$/.test(s) ? null : s;
+};
+
+/** 清洗教材与科目中的双书名号（如《《C程序设计》（第五版）》→《C程序设计》（第五版））。 */
+const cleanBookText = (v) => {
+  const s = cleanText(v);
+  if (!s) return null;
+  return s
+    .replace(/《《([^》]+)》([^《》]*)》/g, '《$1》$2')
+    .replace(/《《/g, '《')
+    .replace(/》》/g, '》')
+    .trim();
+};
+
+/** 补全极少数原始数据缺失的专业国标代码并统一后缀字母大写（如 030101k → 030101K）。 */
+const FALLBACK_MAJOR_CODE = {
+  养老服务管理: '120414T',
+};
+const normalizeMajorCode = (code, majorName) => {
+  const raw = cleanText(code) ?? FALLBACK_MAJOR_CODE[majorName] ?? null;
+  if (!raw) return null;
+  return raw.replace(/([a-z])/g, (m) => m.toUpperCase());
+};
+
+function parseNum(v) {
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  const s = String(v).trim();
+  if (!s || /^(未公布|未采集|无|—|-)$/.test(s)) return null;
+  // 处理 "21.72%（原值0.2172）" 这类带括号原值的百分比
+  const head = s.split(/[（(]/)[0].trim();
+  const matches = head.match(/-?\d[\d,]*(?:\.\d+)?/g);
+  if (!matches || matches.length !== 1) return null;
+  const n = Number(matches[0].replace(/,/g, ''));
+  return Number.isFinite(n) ? n : null;
+}
+
+function fnv1a(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36).padStart(6, '0');
+}
+
+const usedIds = new Map();
+function stableId(prefix, key) {
+  const base = `${prefix}_${fnv1a(key)}`;
+  let id = base;
+  let i = 1;
+  while (usedIds.has(id) && usedIds.get(id) !== key) id = `${base}${i++}`;
+  usedIds.set(id, key);
+  return id;
+}
+
+const DISCIPLINES = {
+  '01': '哲学', '02': '经济学', '03': '法学', '04': '教育学', '05': '文学', '06': '历史学',
+  '07': '理学', '08': '工学', '09': '农学', '10': '医学', '11': '军事学', '12': '管理学',
+  '13': '艺术学', '14': '交叉学科',
+};
+function majorCategory(code) {
+  if (!code) return null;
+  const parts = String(code).split('/').map((s) => s.trim()).filter(Boolean);
+  const cats = parts.map((p) => DISCIPLINES[(p.length === 5 ? `0${p}` : p).slice(0, 2)]).filter(Boolean);
+  return cats.length ? cats[0] : null;
+}
+
+function cleanCourseShort(raw) {
+  if (!raw) return null;
+  const s = String(raw)
+    .replace(/[《》〈〉「」『』""'']/g, '')
+    .replace(/[（(][^）)]*[）)]/g, '')
+    .replace(/^(专业课[12一二]?|科目[12一二]?|考试科目)\s*[:：]?\s*/i, '')
+    .replace(/\d+(?:\.\d+)?\s*分(?:\s*[/／]\s*\d+\s*分钟)?/g, '')
+    .replace(/\d+\s*分钟/g, '')
+    .replace(/[/／\s\u3000]+$/g, '')
+    .replace(/[\s\u3000]+/g, '')
+    .trim();
+  if (!s || /^(未公布|无|-|—|暂无|不考|免试)$/.test(s)) return null;
+  return s;
+}
+
+const badgeManifest = fs.existsSync(BADGE_MANIFEST)
+  ? JSON.parse(fs.readFileSync(BADGE_MANIFEST, 'utf8'))
+  : {};
+
+const transitionsRaw = readJson('transitions.json');
+const aliasMap = new Map();
+for (const t of transitionsRaw) {
+  const m = String(t.school ?? '').match(/^(.+?)（原(.+?)）$/);
+  if (m && m[1].trim() && m[2].trim() && m[1].trim() !== m[2].trim()) {
+    aliasMap.set(m[2].trim(), m[1].trim());
+  }
+}
+function canonicalSchool(name) {
+  let cur = String(name ?? '').replace(/（原.+?）$/, '').trim();
+  for (let i = 0; i < 10 && aliasMap.has(cur); i++) cur = aliasMap.get(cur);
+  return cur;
+}
+
+const meta = readJson('meta.json');
+const annualRaw = readJson('annual.json');
+const schoolsRaw = readJson('schools.json');
+const policiesRaw = readJsonOpt('policies.json', []);
+const majorApplicantsMap = readJsonOpt('major-applicants.json', {});
+const plansRaw = meta.majorYears.flatMap((y) => readJson(`majors/${y}.json`));
+const examsRaw = meta.examYears.flatMap((y) => readJson(`exams/${y}.json`));
+
+const normMatchKey = (s) =>
+  String(s ?? '')
+    .replace(/[（()）\s\u3000]/g, '')
+    .replace(/（原.+?）$/, '')
+    .toLowerCase();
+
+const policyByYear = new Map(policiesRaw.map((p) => [Number(p.year), p]));
+
+const schoolNames = [...new Set([
+  ...schoolsRaw.map((r) => canonicalSchool(r.school)),
+  ...plansRaw.map((r) => canonicalSchool(r.school)),
+  ...examsRaw.map((r) => canonicalSchool(r.school)),
+])].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+const schoolIdByName = new Map(schoolNames.map((n) => [n, stableId('sch', n)]));
+
+const majorNames = [...new Set(plansRaw.map((r) => String(r.major ?? '').trim()).filter(Boolean))]
+  .sort((a, b) => a.localeCompare(b, 'zh-CN'));
+const majorIdByName = new Map(majorNames.map((n) => [n, stableId('maj', n)]));
+
+// 解析院校备注中的分项计划（如 "普通570+专项167+技能23+退役40=800人"）
+function parseSchoolNoteTracks(note) {
+  if (!note) return {};
+  const pick = (re) => {
+    const m = String(note).match(re);
+    return m ? Number(m[1]) : null;
+  };
+  return {
+    regular: pick(/普通(?:考生)?\s*(\d+)/),
+    special: pick(/专项(?:计划)?\s*(\d+)/),
+    veteran: pick(/退役(?:士兵)?\s*(\d+)/),
+    skill: pick(/技能(?:免试)?\s*(\d+)/),
+    applicantsRegular: pick(/普通考生报名\s*(\d+)/),
+    applicantsVeteran: pick(/退役士兵报名\s*(\d+)/),
+  };
+}
+
+const schoolYearInfo = new Map();
+for (const r of schoolsRaw) {
+  const canonical = canonicalSchool(r.school);
+  const id = schoolIdByName.get(canonical);
+  schoolYearInfo.set(`${r.year}|${id}`, {
+    type: cleanText(r.type),
+    location: cleanText(r.location),
+    authority: cleanText(r.authority),
+    majorsCount: parseNum(r.majorsCount),
+    planNum: parseNum(r.plan),
+    applicantsNum: parseNum(r.applicants),
+    admittedNum: parseNum(r.admitted),
+    admitRateNum: parseNum(r.admitRate),
+    line: cleanText(r.line),
+    tuition: cleanText(r.tuition),
+    note: cleanText(r.note),
+    rawName: String(r.school ?? '').trim(),
+  });
+}
+
+// 考试科目索引（按 year|schoolId|major）
+const examByKey = new Map();
+for (const e of examsRaw) {
+  const sid = schoolIdByName.get(canonicalSchool(e.school));
+  const major = String(e.major ?? '').trim();
+  if (!sid || !major) continue;
+  examByKey.set(`${Number(e.year)}|${sid}|${major}`, {
+    publicCourse: cleanText(e.publicCourse),
+    course1: cleanText(e.course1),
+    course2: cleanText(e.course2),
+    books: cleanText(e.books),
+    totalScoreNum: parseNum(e.totalScore),
+    questionLimit: cleanText(e.questionLimit),
+    line: cleanText(e.line),
+  });
+}
+
+// 合并同校同专业同年的计划拆行，完整挂载科目、教材、单科线、题型限制、报名/录取与备注
+const addNum = (a, b) => {
+  const ha = typeof a === 'number';
+  const hb = typeof b === 'number';
+  return !ha && !hb ? null : (ha ? a : 0) + (hb ? b : 0);
+};
+const mergedPlanMap = new Map();
+for (const r of plansRaw) {
+  const year = Number(r.year);
+  const school = canonicalSchool(r.school);
+  const schoolId = schoolIdByName.get(school);
+  const major = String(r.major ?? '').trim();
+  const majorId = majorIdByName.get(major);
+  if (!schoolId || !majorId) continue;
+
+  const sy = schoolYearInfo.get(`${year}|${schoolId}`);
+  const key = `${year}|${schoolId}|${majorId}`;
+  const prev = mergedPlanMap.get(key);
+  const total = parseNum(r.planTotal);
+  const reg = parseNum(r.planRegular);
+  const spec = parseNum(r.planSpecial);
+  const vet = parseNum(r.planVeteran);
+  const skill = parseNum(r.planSkill);
+  const tuitionNum = parseNum(r.tuition);
+  const rawApplicants = parseNum(r.applicants);
+  const lookupApplicants = majorApplicantsMap[`${year}|${normMatchKey(school)}|${normMatchKey(major)}`] ?? null;
+  const applicantsNum = rawApplicants ?? lookupApplicants;
+  const admittedNum = parseNum(r.admitted);
+  const minScoreNum = parseNum(r.minScore);
+
+  if (!prev) {
+    const ex = examByKey.get(`${year}|${schoolId}|${major}`);
+    const badgeFile = badgeManifest[schoolId] ?? null;
+    const normCode = normalizeMajorCode(r.code, major);
+    mergedPlanMap.set(key, {
+      year,
+      school,
+      schoolId,
+      schoolBadge: badgeFile ? `/badges/${badgeFile}` : null,
+      type: cleanText(r.type) ?? sy?.type ?? null,
+      location: sy?.location ?? null,
+      major,
+      majorId,
+      code: normCode,
+      majorCategory: majorCategory(normCode),
+      planTotalNum: total,
+      planRegularNum: reg,
+      planSpecialNum: spec,
+      planVeteranNum: vet,
+      planSkillNum: skill,
+      applicantsNum,
+      admittedNum,
+      minScoreNum,
+      tuition: cleanText(r.tuition),
+      tuitionNum,
+      scope: cleanText(r.scope),
+      sourceType: cleanText(r.sourceType),
+      sourceUrl: cleanText(r.sourceUrl),
+      note: cleanText(r.note),
+      examPublicCourse: ex?.publicCourse ?? null,
+      examCourse1: cleanBookText(ex?.course1),
+      examCourse2: cleanBookText(ex?.course2),
+      examBooks: cleanBookText(ex?.books) ?? cleanBookText(r.books),
+      examTotalScoreNum: ex?.totalScoreNum ?? null,
+      examQuestionLimit: ex?.questionLimit ?? null,
+      examLine: ex?.line ?? null,
+    });
+  } else {
+    prev.planTotalNum = addNum(prev.planTotalNum, total);
+    prev.planRegularNum = addNum(prev.planRegularNum, reg);
+    prev.planSpecialNum = addNum(prev.planSpecialNum, spec);
+    prev.planVeteranNum = addNum(prev.planVeteranNum, vet);
+    prev.planSkillNum = addNum(prev.planSkillNum, skill);
+    if (prev.applicantsNum == null && applicantsNum != null) prev.applicantsNum = applicantsNum;
+    if (prev.admittedNum == null && admittedNum != null) prev.admittedNum = admittedNum;
+    if (prev.minScoreNum == null && minScoreNum != null) prev.minScoreNum = minScoreNum;
+    if (!prev.scope) prev.scope = cleanText(r.scope);
+    if (!prev.sourceUrl) prev.sourceUrl = cleanText(r.sourceUrl);
+    if (!prev.note) prev.note = cleanText(r.note);
+    if (prev.tuitionNum == null && tuitionNum != null) {
+      prev.tuitionNum = tuitionNum;
+      prev.tuition = cleanText(r.tuition);
+    }
+  }
+}
+const allPlans = [...mergedPlanMap.values()];
+
+// 为每一条「院校 × 专业」构建完整历年人数序列（2016—2026 计划 / 普通 / 报名 / 录取 / 最低分）
+const pairHistoryMap = new Map();
+for (const p of allPlans) {
+  const k = `${p.schoolId}::${p.majorId}`;
+  if (!pairHistoryMap.has(k)) pairHistoryMap.set(k, []);
+  const entry = {
+    year: p.year,
+    total: p.planTotalNum,
+    regular: p.planRegularNum,
+  };
+  if (p.applicantsNum != null) entry.applicants = p.applicantsNum;
+  if (p.admittedNum != null) entry.admitted = p.admittedNum;
+  if (p.minScoreNum != null) entry.minScore = p.minScoreNum;
+  pairHistoryMap.get(k).push(entry);
+}
+for (const arr of pairHistoryMap.values()) {
+  arr.sort((a, b) => a.year - b.year);
+}
+for (const p of allPlans) {
+  const sy = schoolYearInfo.get(`${p.year}|${p.schoolId}`);
+  const noteTracks = parseSchoolNoteTracks(sy?.note);
+  p.history = pairHistoryMap.get(`${p.schoolId}::${p.majorId}`) ?? [];
+  // 计算本专业精确计划/报名比（优先使用普通计划÷普通报名，与全省公布口径完全对齐）
+  const basePlan = p.planRegularNum ?? p.planTotalNum;
+  if (basePlan != null && basePlan > 0 && p.applicantsNum != null && p.applicantsNum > 0) {
+    p.planRatePct = Math.round((basePlan / p.applicantsNum) * 1000) / 10;
+    p.applyRatio = Math.round((p.applicantsNum / basePlan) * 100) / 100;
+  } else {
+    p.planRatePct = null;
+    p.applyRatio = null;
+  }
+  // 附带同年校级计划/报名比作为补充参考
+  if (noteTracks.regular != null && noteTracks.applicantsRegular != null && noteTracks.applicantsRegular > 0) {
+    p.schoolPlanRate = Math.round((noteTracks.regular / noteTracks.applicantsRegular) * 1000) / 10;
+  } else if (sy?.planNum != null && sy?.applicantsNum != null && sy.applicantsNum > 0) {
+    p.schoolPlanRate = Math.round((sy.planNum / sy.applicantsNum) * 1000) / 10;
+  } else {
+    p.schoolPlanRate = null;
+  }
+}
+
+// 整理院校变迁并绑定 schoolId
+const transitions = transitionsRaw
+  .map((t, idx) => {
+    const canon = canonicalSchool(t.school);
+    const schoolId = schoolIdByName.get(canon) ?? null;
+    const badgeFile = schoolId ? (badgeManifest[schoolId] ?? null) : null;
+    return {
+      id: `tr_${idx + 1}`,
+      school: canon,
+      rawSchool: String(t.school ?? '').trim(),
+      schoolId,
+      schoolBadge: badgeFile ? `/badges/${badgeFile}` : null,
+      year: Number(t.year) || null,
+      event: cleanText(t.event) ?? '其他',
+      detail: cleanText(t.detail) ?? '',
+    };
+  })
+  .sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || a.school.localeCompare(b.school, 'zh-CN'));
+
+const transitionsBySchool = new Map();
+for (const tr of transitions) {
+  if (!tr.schoolId) continue;
+  if (!transitionsBySchool.has(tr.schoolId)) transitionsBySchool.set(tr.schoolId, []);
+  transitionsBySchool.get(tr.schoolId).push({ year: tr.year, event: tr.event, detail: tr.detail });
+}
+
+// 聚合院校实体（完整保留历年计划、报名、录取率、分项计划、学费区间与变迁）
+const schoolAgg = new Map();
+for (const name of schoolNames) {
+  const id = schoolIdByName.get(name);
+  const badgeFile = badgeManifest[id] ?? null;
+  schoolAgg.set(id, {
+    id,
+    name,
+    badge: badgeFile ? `/badges/${badgeFile}` : null,
+    aliases: new Set(),
+    years: new Set(),
+    majors: new Set(),
+    latestMajors: new Set(),
+    type: null,
+    location: null,
+    authority: null,
+    planByYear: {},
+    applicantsByYear: {},
+    admitRateByYear: {},
+    planTotal: 0,
+    tuitionsLatest: [],
+    latestTracksFromPlans: { regular: 0, special: 0, veteran: 0, skill: 0 },
+  });
+}
+
+for (const r of schoolsRaw) {
+  const canonical = canonicalSchool(r.school);
+  const id = schoolIdByName.get(canonical);
+  const e = schoolAgg.get(id);
+  if (!e) continue;
+  const raw = String(r.school ?? '').trim();
+  if (raw && raw !== canonical) e.aliases.add(raw);
+  const y = Number(r.year);
+  e.years.add(y);
+  if (cleanText(r.type)) e.type = cleanText(r.type);
+  if (cleanText(r.location)) e.location = cleanText(r.location);
+  if (cleanText(r.authority)) e.authority = cleanText(r.authority);
+  const p = parseNum(r.plan);
+  if (p !== null) {
+    e.planTotal += p;
+    e.planByYear[y] = (e.planByYear[y] ?? 0) + p;
+  }
+  const app = parseNum(r.applicants);
+  if (app !== null) e.applicantsByYear[y] = app;
+  const rate = parseNum(r.admitRate);
+  if (rate !== null) e.admitRateByYear[y] = rate;
+}
+
+for (const p of allPlans) {
+  const e = schoolAgg.get(p.schoolId);
+  if (!e) continue;
+  e.years.add(p.year);
+  e.majors.add(p.major);
+  if (!e.type && p.type) e.type = p.type;
+  if (!e.location && p.location) e.location = p.location;
+  if (e.planByYear[p.year] == null && p.planTotalNum != null) {
+    e.planByYear[p.year] = (e.planByYear[p.year] ?? 0) + p.planTotalNum;
+  }
+}
+
+const schools = [...schoolAgg.values()].map((e) => {
+  const years = [...e.years].sort((a, b) => a - b);
+  const lastYear = years[years.length - 1] ?? null;
+  const isActive2026 = lastYear === 2026;
+  const syLatest = lastYear ? schoolYearInfo.get(`${lastYear}|${e.id}`) : null;
+  const latestPlans = lastYear ? allPlans.filter((p) => p.schoolId === e.id && p.year === lastYear) : [];
+
+  const tuitions = latestPlans.map((p) => p.tuitionNum).filter((n) => typeof n === 'number' && n > 0);
+  const tuitionRange = tuitions.length ? [Math.min(...tuitions), Math.max(...tuitions)] : null;
+
+  const noteTracks = parseSchoolNoteTracks(syLatest?.note);
+  const sumField = (k) => {
+    const vals = latestPlans.map((p) => p[k]).filter((n) => typeof n === 'number');
+    return vals.length ? vals.reduce((a, b) => a + b, 0) : null;
+  };
+
+  const latestPlan = lastYear ? (e.planByYear[lastYear] ?? null) : null;
+  const latestApplicants = lastYear ? (e.applicantsByYear[lastYear] ?? null) : null;
+  const latestPlanRegular = noteTracks.regular ?? sumField('planRegularNum');
+  const latestPlanSpecial = noteTracks.special ?? sumField('planSpecialNum');
+  const latestPlanVeteran = noteTracks.veteran ?? sumField('planVeteranNum');
+  const latestPlanSkill = noteTracks.skill ?? sumField('planSkillNum');
+
+  // 2026 校级计划/报名比（优先使用口径一致的普通考生计划/普通考生报名，次选全口径计划/报名）
+  let latestPlanRate = null;
+  let latestApplyRatio = null;
+  if (noteTracks.regular != null && noteTracks.applicantsRegular != null && noteTracks.applicantsRegular > 0) {
+    latestPlanRate = Math.round((noteTracks.regular / noteTracks.applicantsRegular) * 1000) / 10;
+    latestApplyRatio = Math.round((noteTracks.applicantsRegular / Math.max(1, noteTracks.regular)) * 100) / 100;
+  } else if (latestPlan != null && latestApplicants != null && latestApplicants > 0) {
+    latestPlanRate = Math.round((latestPlan / latestApplicants) * 1000) / 10;
+    latestApplyRatio = Math.round((latestApplicants / Math.max(1, latestPlan)) * 100) / 100;
+  }
+
+  return {
+    id: e.id,
+    name: e.name,
+    badge: e.badge,
+    aliases: [...e.aliases].sort(),
+    years,
+    firstYear: years[0] ?? null,
+    lastYear,
+    isActive2026,
+    type: e.type,
+    location: e.location,
+    authority: e.authority,
+    majorCount: e.majors.size,
+    latestMajorCount: syLatest?.majorsCount ?? latestPlans.length,
+    planTotal: Math.round(e.planTotal),
+    latestPlan,
+    latestPlanRegular,
+    latestPlanSpecial,
+    latestPlanVeteran,
+    latestPlanSkill,
+    latestApplicants,
+    latestApplicantsRegular: noteTracks.applicantsRegular ?? null,
+    latestPlanRate,
+    latestApplyRatio,
+    admitRate2025: e.admitRateByYear[2025] ?? null,
+    tuitionRange,
+    latestTuitionText: syLatest?.tuition ?? null,
+    latestLine: syLatest?.line ?? null,
+    latestNote: syLatest?.note ?? null,
+    planByYear: e.planByYear,
+    applicantsByYear: e.applicantsByYear,
+    admitRateByYear: e.admitRateByYear,
+    transitions: transitionsBySchool.get(e.id) ?? [],
+    status: isActive2026 ? '2026在招' : (lastYear ? `已停招（最近${lastYear}年）` : '已停招'),
+  };
+});
+
+// 聚合专业实体（新增 2026 公办/民办拆分、学费区间、高频考试科目）
+const majorAgg = new Map();
+for (const p of allPlans) {
+  let e = majorAgg.get(p.majorId);
+  if (!e) {
+    e = {
+      id: p.majorId,
+      name: p.major,
+      code: p.code,
+      majorCategory: p.majorCategory,
+      years: new Set(),
+      schools: new Set(),
+      planByYear: {},
+      publicPlanByYear: {},
+      privatePlanByYear: {},
+      applicantsByYear: {},
+      planTotal: 0,
+    };
+    majorAgg.set(p.majorId, e);
+  }
+  e.years.add(p.year);
+  e.schools.add(p.schoolId);
+  if (!e.code && p.code) e.code = p.code;
+  if (!e.majorCategory && p.majorCategory) e.majorCategory = p.majorCategory;
+  if (p.planTotalNum != null) {
+    e.planTotal += p.planTotalNum;
+    e.planByYear[p.year] = (e.planByYear[p.year] ?? 0) + p.planTotalNum;
+    if (p.type === '公办') e.publicPlanByYear[p.year] = (e.publicPlanByYear[p.year] ?? 0) + p.planTotalNum;
+    else e.privatePlanByYear[p.year] = (e.privatePlanByYear[p.year] ?? 0) + p.planTotalNum;
+  }
+  if (p.applicantsNum != null) {
+    e.applicantsByYear[p.year] = (e.applicantsByYear[p.year] ?? 0) + p.applicantsNum;
+  }
+}
+
+const majors = [...majorAgg.values()].map((e) => {
+  const years = [...e.years].sort((a, b) => a - b);
+  const lastYear = years[years.length - 1] ?? null;
+  const isActive2026 = lastYear === 2026;
+  const latestRows = lastYear ? allPlans.filter((p) => p.majorId === e.id && p.year === lastYear) : [];
+  const pubRows = latestRows.filter((p) => p.type === '公办');
+  const priRows = latestRows.filter((p) => p.type !== '公办');
+
+  const sumPlan = (rows, k) => rows.reduce((s, r) => s + (typeof r[k] === 'number' ? r[k] : 0), 0);
+  const tuitions = latestRows.map((p) => p.tuitionNum).filter((n) => typeof n === 'number' && n > 0);
+  const tuitionRange = tuitions.length ? [Math.min(...tuitions), Math.max(...tuitions)] : null;
+
+  const latestAppRows = latestRows.filter((p) => typeof p.applicantsNum === 'number' && p.applicantsNum > 0);
+  const latestApplicants = latestAppRows.length ? sumPlan(latestAppRows, 'applicantsNum') : null;
+  const latestAppBasePlan = latestAppRows.length
+    ? latestAppRows.reduce((s, r) => s + (r.planRegularNum ?? r.planTotalNum ?? 0), 0)
+    : null;
+  const latestPlanRate =
+    latestApplicants && latestAppBasePlan && latestAppBasePlan > 0
+      ? Math.round((latestAppBasePlan / latestApplicants) * 1000) / 10
+      : null;
+
+  const courseFreq = new Map();
+  for (const r of latestRows) {
+    for (const raw of [r.examCourse1, r.examCourse2]) {
+      const c = cleanCourseShort(raw);
+      if (c) courseFreq.set(c, (courseFreq.get(c) ?? 0) + 1);
+    }
+  }
+  const topCourses = [...courseFreq.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
+    .slice(0, 3)
+    .map(([name]) => name);
+
+  return {
+    id: e.id,
+    name: e.name,
+    code: e.code,
+    majorCategory: e.majorCategory,
+    years,
+    firstYear: years[0] ?? null,
+    lastYear,
+    isActive2026,
+    yearCount: years.length,
+    schoolCount: e.schools.size,
+    latestSchoolCount: latestRows.length,
+    latestPublicSchools: pubRows.length,
+    latestPrivateSchools: priRows.length,
+    planTotal: Math.round(e.planTotal),
+    latestPlan: lastYear ? (e.planByYear[lastYear] ?? null) : null,
+    latestPlanRegular: latestRows.length ? sumPlan(latestRows, 'planRegularNum') : null,
+    latestPublicPlan: latestRows.length ? sumPlan(pubRows, 'planTotalNum') : null,
+    latestPrivatePlan: latestRows.length ? sumPlan(priRows, 'planTotalNum') : null,
+    latestApplicants,
+    latestPlanRate,
+    tuitionRange,
+    topCourses,
+    planByYear: e.planByYear,
+    publicPlanByYear: e.publicPlanByYear,
+    privatePlanByYear: e.privatePlanByYear,
+    applicantsByYear: e.applicantsByYear,
+  };
+});
+
+// 按年汇总公办/民办普通计划（与研究报告 G1 一致）
+const publicRegularByYear = {};
+const privateRegularByYear = {};
+for (const p of allPlans) {
+  const n = p.planRegularNum ?? p.planTotalNum ?? 0;
+  if (p.type === '公办') publicRegularByYear[p.year] = (publicRegularByYear[p.year] ?? 0) + n;
+  else privateRegularByYear[p.year] = (privateRegularByYear[p.year] ?? 0) + n;
+}
+
+const annual = annualRaw
+  .map((r) => {
+    const year = Number(r.year);
+    const pol = policyByYear.get(year)?.policy ?? null;
+    const planTotal = parseNum(r.planTotal);
+    const applicantsTotal = parseNum(r.applicantsTotal);
+    const pubReg = publicRegularByYear[year] ?? null;
+    const priReg = privateRegularByYear[year] ?? null;
+    const regSum = (pubReg ?? 0) + (priReg ?? 0);
+    return {
+      year,
+      schoolsTotal: parseNum(r.schoolsTotal),
+      publicSchools: parseNum(r.publicSchools),
+      privateSchools: parseNum(r.privateSchools),
+      planTotal,
+      planRegular: parseNum(r.planRegular),
+      planSpecial: parseNum(r.planSpecial),
+      planVeteran: parseNum(r.planVeteran),
+      planSkill: parseNum(r.planSkill),
+      planRegularPublic: pubReg,
+      planRegularPrivate: priReg,
+      publicSharePct: regSum > 0 && pubReg != null ? Math.round((pubReg / regSum) * 1000) / 10 : null,
+      applicantsTotal,
+      applicantsRegular: parseNum(r.applicantsRegular),
+      admittedTotal: parseNum(r.admittedTotal),
+      admitRateOverall: parseNum(r.admitRateOverall),
+      admitRatePublic: parseNum(r.admitRatePublic),
+      admitRatePrivate: parseNum(r.admitRatePrivate),
+      planApplicantRatio:
+        planTotal != null && applicantsTotal != null && applicantsTotal > 0
+          ? Math.round((planTotal / applicantsTotal) * 1000) / 10
+          : null,
+      suppPlan: parseNum(r.suppPlan),
+      suppApplicants: parseNum(r.suppApplicants),
+      suppRate: parseNum(r.suppRate),
+      docTitle: cleanText(r.docTitle),
+      docNumber: cleanText(r.docNumber),
+      docDate: cleanText(r.docDate),
+      docUrl: cleanText(r.docUrl),
+      regTime: cleanText(r.regTime),
+      examTime: cleanText(r.examTime),
+      examSubjects: cleanText(r.examSubjects),
+      volunteerRule: cleanText(r.volunteerRule),
+      policy: pol
+        ? {
+            eligibility: cleanText(pol.eligibility),
+            categories: cleanText(pol.categories),
+            platform: cleanText(pol.registration?.platform),
+            fee: cleanText(pol.registration?.fee),
+            review: cleanText(pol.registration?.review),
+            admission: cleanText(pol.admission),
+            durationYears: cleanText(pol.duration_years),
+            degree: cleanText(pol.degree),
+            tuitionAid: cleanText(pol.tuition_aid),
+          }
+        : null,
+    };
+  })
+  .sort((a, b) => a.year - b.year);
+
+// 2027 备考洞察（基于研究报告 G3/G4/G5/G6 + 2026 实际数据动态汇总）
+const CS_RE = /(计算机|软件工程|网络工程|物联网|数据科学与大数据|人工智能|信息安全|数字媒体技术|大数据管理与应用)/;
+const csTrend = meta.majorYears.map((y) => {
+  const rows = allPlans.filter((p) => p.year === y && CS_RE.test(p.major));
+  const regAll = allPlans.filter((p) => p.year === y).reduce((s, r) => s + (r.planRegularNum ?? r.planTotalNum ?? 0), 0);
+  const csReg = rows.reduce((s, r) => s + (r.planRegularNum ?? r.planTotalNum ?? 0), 0);
+  return {
+    year: y,
+    rows: rows.length,
+    schools: new Set(rows.map((r) => r.schoolId)).size,
+    planRegular: csReg,
+    sharePct: regAll > 0 ? Math.round((csReg / regAll) * 1000) / 10 : null,
+  };
+});
+
+const topMajors2026 = majors
+  .filter((m) => m.isActive2026 && (m.latestPlanRegular ?? 0) > 0)
+  .sort((a, b) => (b.latestPlanRegular ?? 0) - (a.latestPlanRegular ?? 0))
+  .slice(0, 10)
+  .map((m) => ({
+    id: m.id,
+    name: m.name,
+    majorCategory: m.majorCategory,
+    planRegular: m.latestPlanRegular ?? 0,
+    planTotal: m.latestPlan ?? 0,
+    publicSchools: m.latestPublicSchools,
+    privateSchools: m.latestPrivateSchools,
+    publicPlan: m.latestPublicPlan ?? 0,
+    privatePlan: m.latestPrivatePlan ?? 0,
+  }));
+
+const insights = {
+  timeline2027: [
+    { step: '01', window: '1月下旬', title: '省教育厅发布工作通知', detail: '公布招生高校名单、报考资格、4类计划框架与考试日期（参照 2026-01-23 发布）' },
+    { step: '02', window: '2月底', title: '退役士兵预报名 / 技能免试申请', detail: '符合退役士兵或技能大赛免试条件的考生提前完成资格预审与材料提交' },
+    { step: '03', window: '3月中旬', title: '全省统一网报与资格审核', detail: '登录 zsb.e21.cn 填报 1 所高校 1 个专业，平台每日公示报考人数，未过审可更正 1 次' },
+    { step: '04', window: '4月中旬', title: '全省统一考试（预计 4月17日）', detail: '上午 9:00—11:00 统考大学英语（100分），下午各校自命题专业课，全科无选择/判断题' },
+    { step: '05', window: '5月上中旬', title: '查分、划单科线与拟录取公示', detail: '各校公布单科最低控制线（2026 省控英语≥30分、专业课≥卷面30%），拟录取公示 7 天' },
+    { step: '06', window: '6月中旬', title: '未完成计划统一补录', detail: '首轮未录取考生可报 1 个补录专业，按英语成绩从高到低择优录取（2026 补录 4,925 人）' },
+  ],
+  policyNodes: [
+    { year: 2020, direction: '放宽', title: '首次英语全省统考与大幅扩招', detail: '计划跃升至 35,590 人（2019 年的 2.9 倍），首次实行英语统考、补录与专项计划。' },
+    { year: 2021, direction: '放宽', title: '院校数达 53 所历史峰值', detail: '总计划增至 41,370 人，公办普通计划达 16,034 人阶段高点（占 42.0%）。' },
+    { year: 2022, direction: '调整', title: '退役士兵免文化课改综合考查', detail: '武汉体育学院停招；网报人数飙升至 9.75 万，计划/报名比降至 45.2% 谷底。' },
+    { year: 2023, direction: '收紧', title: '网报人数 9.82 万创历史峰值', detail: '武汉纺织大学、武汉轻工大学停招；专项计划扩至防返贫监测对象。' },
+    { year: 2024, direction: '收紧', title: '全科取消选择题与判断题', detail: '新增技能大赛免试通道；增加学信网学籍校验；湖北汽车工业学院科技学院停招。' },
+    { year: 2025, direction: '收紧', title: '公办持续缩招、技能计划单列', detail: '公办普通计划降至 10,043 人；技能大赛免试计划单列 550 人且不调剂。' },
+    { year: 2026, direction: '收紧', title: '首次实行单科最低控制线', detail: '英语 30 分、专业课卷面 30%（各校可上浮）；湖北警官学院停招，院校降至 48 所；补录计划暴增至 4,925 人。' },
+  ],
+  guidance2027: [
+    {
+      tag: '公办格局',
+      title: '公办竞争仍是核心矛盾',
+      body: '公办普通计划已由 2021 年 16,034 人降至 2026 年 8,704 人（-45.7%），占比仅 19.3%；2026 年公办普通计划/报名比约 32.4%，远严于总量口径。',
+    },
+    {
+      tag: '总量走势',
+      title: '总计划/报名比回升，但增量在民办',
+      body: '网报人数由 2023 年 9.82 万连降三年至 2026 年 7.50 万（-23.6%），2026 全口径计划/报名比升至 69.4%；民办承担 80.7% 普通计划，需提前核对学费预算（约 1.5 万—2.8 万元/年）。',
+    },
+    {
+      tag: '单科门槛',
+      title: '英语与专业课“双过线”成硬约束',
+      body: '2026 年首次要求录取前公布单科最低控制线（英语 30 分、专业课卷面 30%，各校可上浮），且全科禁设选择题、判断题，英语薄弱考生不可只押总分。',
+    },
+    {
+      tag: '志愿机制',
+      title: '单志愿规则下精准择校最关键',
+      body: '湖北专升本首轮每生仅限报 1 所高校 1 个专业；网报期间平台每日公布各专业实时报名人数，提前锁定 2—3 所同考科目备选院校更从容。',
+    },
+    {
+      tag: '补录机会',
+      title: '补录按英语单科成绩择优录取',
+      body: '2026 年普通考生补录计划达 4,925 人（民办占九成），补录只看英语统考成绩排序；即使首轮冲刺公办失利，高分英语仍能保留民办补录兜底机会。',
+    },
+    {
+      tag: '免试专项',
+      title: '专项、退役与技能免试通道已定型',
+      body: '专项计划先于普通考生录取（未录可转普通）；退役士兵免文化课改综合考查；符合技能大赛免试获奖条件者单列计划直接免试，应优先核验资格。',
+    },
+  ],
+  csTrend,
+  topMajors2026,
+};
+
+// 写入 public/data/
+fs.rmSync(OUT, { recursive: true, force: true });
+ensureDir(path.join(OUT, 'plans'));
+
+const write = (rel, obj) => {
+  const text = JSON.stringify(obj);
+  fs.writeFileSync(path.join(OUT, rel), text, 'utf8');
+  return text;
+};
+
+const vocationalCatalog = readJsonOpt('vocational-catalog.json', { source: '', count: 0, items: [] });
+
+const hash = crypto.createHash('sha256');
+hash.update(write('schools.json', schools));
+hash.update(write('majors.json', majors));
+hash.update(write('annual.json', annual));
+hash.update(write('transitions.json', transitions));
+hash.update(write('insights.json', insights));
+hash.update(write('vocational.json', vocationalCatalog));
+
+for (const y of meta.majorYears) {
+  const rows = allPlans.filter((p) => p.year === y);
+  hash.update(write(`plans/${y}.json`, rows));
+}
+
+const version = hash.digest('hex').slice(0, 10);
+write('manifest.json', {
+  version,
+  years: meta.majorYears,
+  counts: {
+    schools: schools.length,
+    activeSchools2026: schools.filter((s) => s.isActive2026).length,
+    majors: majors.length,
+    plans: allPlans.length,
+    annual: annual.length,
+    transitions: transitions.length,
+  },
+});
+
+console.log('site data built', {
+  version,
+  schools: schools.length,
+  active2026: schools.filter((s) => s.isActive2026).length,
+  majors: majors.length,
+  plans: allPlans.length,
+  transitions: transitions.length,
+});

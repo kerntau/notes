@@ -1,0 +1,212 @@
+// 浏览器端轻量数据加载器（直接 fetch public/data/*.json + 内存缓存）。
+
+import { withBase } from './base-path';
+import type { PlanRow } from './query';
+import { buildVocationalIndex, type VocationalCatalog, type VocationalIndex } from './vocational';
+
+export type SchoolTransition = {
+  year: number | null;
+  event: string;
+  detail: string;
+};
+
+export type SchoolEntity = {
+  id: string;
+  name: string;
+  badge: string | null;
+  aliases: string[];
+  years: number[];
+  firstYear: number | null;
+  lastYear: number | null;
+  isActive2026: boolean;
+  type: string | null;
+  location: string | null;
+  authority: string | null;
+  majorCount: number;
+  latestMajorCount: number;
+  planTotal: number;
+  latestPlan: number | null;
+  latestPlanRegular: number | null;
+  latestPlanSpecial: number | null;
+  latestPlanVeteran: number | null;
+  latestPlanSkill: number | null;
+  latestApplicants: number | null;
+  latestApplicantsRegular: number | null;
+  latestPlanRate: number | null;
+  latestApplyRatio: number | null;
+  admitRate2025: number | null;
+  tuitionRange: [number, number] | null;
+  latestTuitionText: string | null;
+  latestLine: string | null;
+  latestNote: string | null;
+  planByYear: Record<string, number>;
+  applicantsByYear: Record<string, number>;
+  admitRateByYear: Record<string, number>;
+  transitions: SchoolTransition[];
+  status: string;
+};
+
+export type MajorEntity = {
+  id: string;
+  name: string;
+  code: string | null;
+  majorCategory: string | null;
+  years: number[];
+  firstYear: number | null;
+  lastYear: number | null;
+  isActive2026: boolean;
+  yearCount: number;
+  schoolCount: number;
+  latestSchoolCount: number;
+  latestPublicSchools: number;
+  latestPrivateSchools: number;
+  planTotal: number;
+  latestPlan: number | null;
+  latestPlanRegular: number | null;
+  latestPublicPlan: number | null;
+  latestPrivatePlan: number | null;
+  latestApplicants: number | null;
+  latestPlanRate: number | null;
+  tuitionRange: [number, number] | null;
+  topCourses: string[];
+  planByYear: Record<string, number>;
+  publicPlanByYear: Record<string, number>;
+  privatePlanByYear: Record<string, number>;
+  applicantsByYear: Record<string, number>;
+};
+
+export type PolicyDetails = {
+  eligibility: string | null;
+  categories: string | null;
+  platform: string | null;
+  fee: string | null;
+  review: string | null;
+  admission: string | null;
+  durationYears: string | null;
+  degree: string | null;
+  tuitionAid: string | null;
+};
+
+export type AnnualRow = {
+  year: number;
+  schoolsTotal: number | null;
+  publicSchools: number | null;
+  privateSchools: number | null;
+  planTotal: number | null;
+  planRegular: number | null;
+  planSpecial: number | null;
+  planVeteran: number | null;
+  planSkill: number | null;
+  planRegularPublic: number | null;
+  planRegularPrivate: number | null;
+  publicSharePct: number | null;
+  applicantsTotal: number | null;
+  applicantsRegular: number | null;
+  admittedTotal: number | null;
+  admitRateOverall: number | null;
+  admitRatePublic: number | null;
+  admitRatePrivate: number | null;
+  planApplicantRatio: number | null;
+  suppPlan: number | null;
+  suppApplicants: number | null;
+  suppRate: number | null;
+  docTitle: string | null;
+  docNumber: string | null;
+  docDate: string | null;
+  docUrl: string | null;
+  regTime: string | null;
+  examTime: string | null;
+  examSubjects: string | null;
+  volunteerRule: string | null;
+  policy: PolicyDetails | null;
+};
+
+export type TransitionRow = {
+  id: string;
+  school: string;
+  rawSchool: string;
+  schoolId: string | null;
+  schoolBadge: string | null;
+  year: number | null;
+  event: string;
+  detail: string;
+};
+
+export type SiteInsights = {
+  timeline2027: { step: string; window: string; title: string; detail: string }[];
+  policyNodes: { year: number; direction: string; title: string; detail: string }[];
+  guidance2027: { tag: string; title: string; body: string }[];
+  csTrend: { year: number; rows: number; schools: number; planRegular: number; sharePct: number | null }[];
+  topMajors2026: {
+    id: string;
+    name: string;
+    majorCategory: string | null;
+    planRegular: number;
+    planTotal: number;
+    publicSchools: number;
+    privateSchools: number;
+    publicPlan: number;
+    privatePlan: number;
+  }[];
+};
+
+type Manifest = { version: string; years: number[] };
+
+const BASE = withBase('/data');
+const cache = new Map<string, Promise<unknown>>();
+let manifestP: Promise<Manifest> | null = null;
+
+async function getJson<T>(url: string, mode: RequestCache = 'force-cache'): Promise<T> {
+  const res = await fetch(url, { cache: mode });
+  if (!res.ok) throw new Error(`加载失败 (${res.status}): ${url}`);
+  return (await res.json()) as T;
+}
+
+async function getVersion(): Promise<string> {
+  if (!manifestP) {
+    manifestP = getJson<Manifest>(`${BASE}/manifest.json`, 'no-cache').catch((e) => {
+      manifestP = null;
+      throw e;
+    });
+  }
+  return (await manifestP).version;
+}
+
+async function cached<T>(rel: string): Promise<T> {
+  const v = await getVersion();
+  const key = `${v}:${rel}`;
+  let p = cache.get(key);
+  if (!p) {
+    p = getJson<T>(`${BASE}/${rel}?v=${v}`).catch((e) => {
+      cache.delete(key);
+      throw e;
+    });
+    cache.set(key, p);
+  }
+  return (await p) as T;
+}
+
+export const loadSchools = () => cached<SchoolEntity[]>('schools.json');
+export const loadMajors = () => cached<MajorEntity[]>('majors.json');
+export const loadAnnual = () => cached<AnnualRow[]>('annual.json');
+export const loadTransitions = () => cached<TransitionRow[]>('transitions.json');
+export const loadInsights = () => cached<SiteInsights>('insights.json');
+export const loadVocationalCatalog = () => cached<VocationalCatalog>('vocational.json');
+
+let vocationalIndexP: Promise<VocationalIndex> | null = null;
+export function loadVocationalIndex(): Promise<VocationalIndex> {
+  if (!vocationalIndexP) {
+    vocationalIndexP = loadVocationalCatalog()
+      .then((c) => buildVocationalIndex(c.items))
+      .catch((e) => {
+        vocationalIndexP = null;
+        throw e;
+      });
+  }
+  return vocationalIndexP;
+}
+
+export async function loadPlans(years: number[]): Promise<PlanRow[]> {
+  const chunks = await Promise.all(years.map((y) => cached<PlanRow[]>(`plans/${y}.json`)));
+  return chunks.flat();
+}

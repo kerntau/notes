@@ -3,35 +3,25 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
+import { Button } from '@heroui/react';
 import {
-  Box, Burger, Divider, Drawer, Group, Menu, Stack, Text, UnstyledButton,
-} from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
-import {
-  ArrowLeftRight, Building2, ChevronDown, Database, FileText, GraduationCap,
-  LayoutDashboard, Link as LinkIcon, Search, ShieldCheck, TrendingUp,
+  BookOpen,
+  Building2,
+  Clock,
+  FileCheck2,
+  Menu as MenuIcon,
+  TrendingUp,
+  X,
 } from 'lucide-react';
+import { cn } from '@/components/ui/cn';
+import { withBase } from '@/lib/zsb/base-path';
 
-const primary = [
-  { href: '/', label: '总览' },
-  { href: '/explore', label: '数据探索' },
-  { href: '/dashboard', label: '看板' },
-  { href: '/schools', label: '院校' },
-  { href: '/majors', label: '专业' },
-  { href: '/compare', label: '对比' },
-  { href: '/trends', label: '趋势' },
-];
-
-const more = [
-  { href: '/policy', label: '年度政策', icon: FileText },
-  { href: '/quality', label: '数据质量', icon: ShieldCheck },
-  { href: '/sources', label: '来源清单', icon: LinkIcon },
-  { href: '/transitions', label: '院校变迁', icon: ArrowLeftRight },
-];
-
-const mobileLinks = [
-  ...primary.map((l) => ({ ...l, icon: l.href === '/' ? Search : l.href === '/dashboard' ? LayoutDashboard : l.href === '/schools' ? Building2 : l.href === '/majors' ? GraduationCap : l.href === '/compare' ? ArrowLeftRight : l.href === '/trends' ? TrendingUp : Database })),
-  ...more,
+const NAV = [
+  { href: '/', label: '首页', icon: Clock },
+  { href: '/eligible', label: '查可报', icon: FileCheck2 },
+  { href: '/schools', label: '院校库', icon: Building2 },
+  { href: '/majors', label: '专业库', icon: BookOpen },
+  { href: '/trends', label: '政策与趋势', icon: TrendingUp },
 ];
 
 function isActive(pathname: string, href: string): boolean {
@@ -40,122 +30,94 @@ function isActive(pathname: string, href: string): boolean {
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const [opened, { open, close }] = useDisclosure(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [open, setOpen] = useState(false);
 
   return (
-    <Box
-      component="header"
-      style={{
-        position: 'sticky', top: 0, zIndex: 50,
-        borderBottom: '1px solid var(--c-border)',
-        background: 'color-mix(in srgb, var(--c-card) 94%, transparent)',
-        backdropFilter: 'blur(10px)',
-      }}
-    >
-      <div className="mx-auto flex h-[52px] w-full max-w-[1600px] items-center gap-3 px-4">
-        <Link href="/" className="flex shrink-0 items-center gap-2">
-          <span
-            className="flex h-7 w-7 items-center justify-center rounded-md"
-            style={{ background: 'var(--c-accent)', color: '#fff' }}
-            aria-hidden
-          >
-            <Database size={15} />
-          </span>
-          <span className="flex flex-col leading-none">
-            <span className="text-[14px] font-bold tracking-tight">湖北专升本数据站</span>
-            <span className="mt-0.5 text-[10px] tracking-[0.12em] text-[var(--c-muted-fg)]">HUBEI ZSB · 2016—2026</span>
+    <header className="sticky top-0 z-50 border-b border-[var(--c-border)] bg-[var(--c-card)]/95 backdrop-blur-md">
+      <div className="w-wide flex h-[var(--header-h)] items-center justify-between gap-4 px-5 sm:px-8">
+        <Link href="/" className="group flex items-center gap-2.5">
+          <img
+            src={withBase('/logo.svg')}
+            alt="2027 湖北专升本"
+            width={30}
+            height={30}
+            className="h-[30px] w-[30px] shrink-0 transition-transform duration-150 group-hover:scale-[1.04]"
+          />
+          <span className="flex items-center gap-1.5">
+            <span className="rounded-sm bg-[var(--c-accent-soft)] px-1.5 py-0.5 font-mono text-xs font-bold tracking-tight text-[var(--c-accent)]">
+              2027
+            </span>
+            <span className="text-md font-bold tracking-tight text-[var(--c-fg)]">
+              湖北专升本
+            </span>
           </span>
         </Link>
 
-        <nav className="ml-2 hidden min-w-0 flex-1 items-center gap-0.5 md:flex">
-          {primary.map((l) => {
-            const active = isActive(pathname, l.href);
+        <nav className="hidden items-center gap-1 md:flex" aria-label="主导航">
+          {NAV.map((link) => {
+            const active = isActive(pathname, link.href);
+            const Icon = link.icon;
             return (
               <Link
-                key={l.href}
-                href={l.href}
-                className="shrink-0 rounded-md px-2.5 py-1.5 text-[13px] transition-colors"
-                style={{
-                  background: active ? 'var(--c-muted)' : 'transparent',
-                  color: active ? 'var(--c-fg)' : 'var(--c-muted-fg)',
-                  fontWeight: active ? 600 : 400,
-                }}
+                key={link.href}
+                href={link.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-[background-color,color] duration-150',
+                  active
+                    ? 'bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]'
+                    : 'text-[var(--c-fg-sub)] hover:bg-[var(--c-muted)] hover:text-[var(--c-fg)]',
+                )}
               >
-                {l.label}
+                <Icon
+                  size={14}
+                  strokeWidth={active ? 2 : 1.7}
+                  className={active ? 'text-[var(--c-accent)]' : 'text-[var(--c-muted-fg)]'}
+                  aria-hidden
+                />
+                <span>{link.label}</span>
               </Link>
             );
           })}
-          <Menu opened={menuOpen} onChange={setMenuOpen} position="bottom-start" width={180} shadow="md">
-            <Menu.Target>
-              <UnstyledButton
-                className="flex shrink-0 items-center gap-0.5 rounded-md px-2.5 py-1.5 text-[13px]"
-                style={{
-                  background: more.some((m) => isActive(pathname, m.href)) ? 'var(--c-muted)' : 'transparent',
-                  color: more.some((m) => isActive(pathname, m.href)) ? 'var(--c-fg)' : 'var(--c-muted-fg)',
-                }}
-              >
-                更多 <ChevronDown size={13} />
-              </UnstyledButton>
-            </Menu.Target>
-            <Menu.Dropdown>
-              {more.map((m) => (
-                <Menu.Item
-                  key={m.href}
-                  component={Link}
-                  href={m.href}
-                  leftSection={<m.icon size={14} />}
-                  style={{ fontSize: 13 }}
-                >
-                  {m.label}
-                </Menu.Item>
-              ))}
-            </Menu.Dropdown>
-          </Menu>
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
-          <Link
-            href="/explore"
-            className="hidden rounded-md px-3 py-1.5 text-[12px] font-medium text-white sm:inline-flex"
-            style={{ background: 'var(--c-accent)' }}
-          >
-            打开数据探索
-          </Link>
-          <Burger
-            opened={opened}
-            onClick={open}
+        <div className="md:hidden">
+          <Button
+            isIconOnly
             size="sm"
-            className="md:hidden"
-            aria-label="打开导航"
-          />
+            variant="ghost"
+            aria-label={open ? '关闭菜单' : '打开菜单'}
+            onPress={() => setOpen((v) => !v)}
+          >
+            {open ? <X size={18} strokeWidth={1.75} /> : <MenuIcon size={18} strokeWidth={1.75} />}
+          </Button>
         </div>
       </div>
 
-      <Drawer opened={opened} onClose={close} title="导航" size="xs" padding="md">
-        <Stack gap={2}>
-          {mobileLinks.map((l) => {
-            const active = isActive(pathname, l.href);
-            return (
-              <UnstyledButton
-                key={l.href}
-                component={Link}
-                href={l.href}
-                onClick={close}
-                className="flex items-center gap-2 rounded-md px-2 py-2 text-[13px]"
-                style={{ background: active ? 'var(--c-muted)' : undefined, fontWeight: active ? 600 : 400 }}
-              >
-                <l.icon size={15} />
-                {l.label}
-              </UnstyledButton>
-            );
-          })}
-          <Divider my={6} />
-          <Text size="xs" c="dimmed">
-            数据口径：计划数 ≠ 录取人数；缺失不按 0 计。
-          </Text>
-        </Stack>
-      </Drawer>
-    </Box>
+      {open && (
+        <nav className="border-t border-[var(--c-border)] bg-[var(--c-card)] px-5 py-3 md:hidden" aria-label="移动端导航">
+          <div className="grid grid-cols-2 gap-1.5">
+            {NAV.map((link) => {
+              const active = isActive(pathname, link.href);
+              const Icon = link.icon;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    'flex items-center gap-2 rounded-md px-3 py-2 text-sm',
+                    active ? 'bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]' : 'text-[var(--c-fg-sub)]',
+                  )}
+                >
+                  <Icon size={14} strokeWidth={1.75} aria-hidden />
+                  <span>{link.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
+    </header>
   );
 }

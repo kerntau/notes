@@ -38,8 +38,8 @@ for (const file of walk(OUT)) {
   copied += 1;
 }
 
-if (!fs.existsSync(path.join(OUT, 'explore', '__next.explore.__PAGE__.txt'))) {
-  console.error('postbuild: 关键 RSC 预取文件缺失（explore）');
+if (!fs.existsSync(path.join(OUT, 'eligible', '__next.eligible.__PAGE__.txt'))) {
+  console.error('postbuild: 关键 RSC 预取文件缺失（eligible）');
   process.exit(1);
 }
 console.log(`postbuild: 补齐 ${copied} 个 RSC 预取文件`);

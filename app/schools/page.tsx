@@ -1,14 +1,17 @@
 import { PageShell } from '@/components/page-shell';
 import { SchoolDirectory } from '@/components/schools/school-directory';
 
-export const metadata = { title: '院校查询' };
+export const metadata = {
+  title: '招生院校库',
+  description: '湖北省普通专升本 53 所历年招生高校（2026 在招 48 所）真实校徽、2026 招生计划、报名人数、计划报名比与分专业历年人数档案。',
+};
 
 export default function SchoolsPage() {
   return (
     <PageShell
-      eyebrow="SCHOOLS"
-      title="院校查询"
-      description="53 所院校实体（归并 59 个历史校名）。查看历年计划、招生专业、学费、考试科目与来源；点击院校进入详情。"
+      fluid
+      title="湖北专升本院校库"
+      description="默认展示 2026 在招 48 所高校（公办 17 · 民办 31），可切换查看全部 53 所含 5 所已停招高校历史档案。"
     >
       <SchoolDirectory />
     </PageShell>

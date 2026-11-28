@@ -1,24 +1,23 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import { readAnnual, readInsights, readTransitions } from '@/lib/zsb/server';
 import { PageShell } from '@/components/page-shell';
-import { Mdx } from '@/components/mdx';
 import { TrendExplorer } from '@/components/trends/trend-explorer';
 
-export const metadata = { title: '历史趋势' };
+export const metadata = {
+  title: '政策与趋势',
+  description: '2016—2026 年湖北省普通专升本招生趋势、公办民办分化、补录走势、2026 政策细则、院校变迁与 2027 备考研判。',
+};
 
 export default function TrendsPage() {
-  const source = fs.readFileSync(path.join(process.cwd(), 'content/data/pages/trends.md'), 'utf8');
+  const annual = readAnnual();
+  const transitions = readTransitions();
+  const insights = readInsights();
   return (
     <PageShell
       fluid
-      eyebrow="TRENDS"
-      title="历史趋势"
-      description="自由选择指标、分组与年份，生成趋势图与明细；下方为基于同一数据的文字分析，不做趋势外推。"
+      title="历年趋势与 2027 政策参考"
+      description="整合 2016—2026 年省教育厅年度文件、公办民办结构逆转、补录爆发、院校停招转设变迁与 2027 届核心备考研判。"
     >
-      <TrendExplorer />
-      <div className="mt-6">
-        <Mdx source={source} />
-      </div>
+      <TrendExplorer rows={annual} transitions={transitions} insights={insights} />
     </PageShell>
   );
 }
