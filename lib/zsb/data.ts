@@ -213,10 +213,21 @@ const cache = new Map<string, Promise<unknown>>();
 let manifestP: Promise<Manifest> | null = null;
 let prunedVersion: string | null = null;
 
-async function getJson<T>(url: string, mode: RequestCache = 'force-cache'): Promise<T> {
-  const res = await fetch(url, { cache: mode });
-  if (!res.ok) throw new Error(`加载失败 (${res.status}): ${url}`);
-  return (await res.json()) as T;
+async function getJson<T>(url: string, mode: RequestCache = 'force-cache', retries = 1): Promise<T> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url, { cache: mode });
+      if (!res.ok) throw new Error(`加载失败 (${res.status}): ${url}`);
+      return (await res.json()) as T;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
+      }
+    }
+  }
+  throw lastErr;
 }
 
 async function getVersion(): Promise<string> {

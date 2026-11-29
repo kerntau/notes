@@ -112,8 +112,10 @@ export function SimpleChart({
         chartRef.current = echarts.init(canvasRef.current);
       }
       setReady(true);
-      ro = new ResizeObserver(() => chartRef.current?.resize());
-      ro.observe(canvasRef.current);
+      if (typeof ResizeObserver !== 'undefined') {
+        ro = new ResizeObserver(() => chartRef.current?.resize());
+        ro.observe(canvasRef.current);
+      }
     }).catch(() => {});
 
     return () => {

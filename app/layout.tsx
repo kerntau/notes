@@ -31,7 +31,7 @@ const notoSansSC = Noto_Sans_SC({
 });
 
 const SPECULATION_RULES = JSON.stringify({
-  prerender: [
+  prefetch: [
     {
       where: {
         and: [
@@ -40,7 +40,7 @@ const SPECULATION_RULES = JSON.stringify({
           { not: { selector_matches: '[target="_blank"]' } },
         ],
       },
-      eagerness: 'moderate',
+      eagerness: 'conservative',
     },
   ],
 });

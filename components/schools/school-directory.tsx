@@ -237,12 +237,10 @@ export function SchoolDirectory() {
                             name={school.name}
                             type={school.type}
                             size="lg"
-                            transitionName={`school-badge-${school.id}`}
                           />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
                               <h3
-                                style={{ viewTransitionName: `school-title-${school.id}` }}
                                 className="truncate text-base font-bold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]"
                               >
                                 {school.name}

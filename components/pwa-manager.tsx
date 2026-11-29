@@ -50,11 +50,13 @@ export function PwaManager() {
         .then((r) => (r.ok ? r.json() : null))
         .then((m: { version?: string } | null) => {
           if (!m?.version) return;
-          const prev = window.localStorage.getItem(DATA_VERSION_KEY);
-          if (prev && prev !== m.version) {
-            setUpdateReady(true);
-          }
-          window.localStorage.setItem(DATA_VERSION_KEY, m.version);
+          try {
+            const prev = window.localStorage.getItem(DATA_VERSION_KEY);
+            if (prev && prev !== m.version) {
+              setUpdateReady(true);
+            }
+            window.localStorage.setItem(DATA_VERSION_KEY, m.version);
+          } catch {}
         })
         .catch(() => {});
     };

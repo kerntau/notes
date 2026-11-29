@@ -87,10 +87,20 @@ export function UiSettingsProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = (e: MediaQueryListEvent) => setSystemTheme(e.matches ? 'dark' : 'light');
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    try {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      const onChange = (e: MediaQueryListEvent) => setSystemTheme(e.matches ? 'dark' : 'light');
+      if (typeof mq.addEventListener === 'function') {
+        mq.addEventListener('change', onChange);
+        return () => mq.removeEventListener('change', onChange);
+      }
+      if (typeof mq.addListener === 'function') {
+        mq.addListener(onChange);
+        return () => mq.removeListener(onChange);
+      }
+    } catch {
+      // 兼容旧版移动端 WebView
+    }
   }, []);
 
   const resolvedTheme: ResolvedTheme =

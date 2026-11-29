@@ -283,14 +283,12 @@ export function SchoolDetail({
                   name={entity.name}
                   type={entity.type}
                   size="lg"
-                  transitionName={`school-badge-${entity.id}`}
                   className="sm:h-16 sm:w-16"
                 />
               </div>
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1
-                    style={{ viewTransitionName: `school-title-${entity.id}` }}
                     className="text-xl font-bold tracking-tight text-white sm:text-2xl"
                   >
                     {entity.name}
