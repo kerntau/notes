@@ -88,7 +88,7 @@ export function SiteHeader() {
           <Button
             type="text"
             aria-label="打开导航菜单"
-            icon={<MenuIcon size={19} strokeWidth={1.8} />}
+            icon={<MenuIcon size={19} strokeWidth={1.85} aria-hidden />}
             onClick={() => setOpen(true)}
             className="flex h-9 w-9 items-center justify-center"
           />
@@ -104,6 +104,7 @@ export function SiteHeader() {
         }
         placement="right"
         size={272}
+        styles={{ wrapper: { maxWidth: '84vw' } }}
         open={open}
         onClose={() => setOpen(false)}
       >

@@ -2,9 +2,13 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Alert, Button, Card, Collapse, Input, Segmented, Skeleton, Table, Tabs, Tag } from 'antd';
+import { Alert, Button, Card, Collapse, Input, Segmented, Skeleton, Tabs, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { ExternalLink, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
+import { ActionLink, ExternalActionLink } from '@/components/ui/action-link';
+import { DataTable } from '@/components/ui/data-table';
+import { StatTile } from '@/components/ui/stat-tile';
+import { SchoolTypeTag } from '@/components/zsb/plan-badges';
 import {
   loadPlans,
   loadVocationalIndex,
@@ -152,9 +156,9 @@ export function TrendExplorer({
       dataIndex: 'major',
       key: 'major',
       fixed: 'left',
-      width: 164,
+      width: 140,
       render: (_, r) => (
-        <div className="inline-flex max-w-[152px] items-center gap-1.5 sm:max-w-none sm:gap-2">
+        <div className="inline-flex max-w-[126px] items-center gap-1.5 sm:max-w-none sm:gap-2">
           <MajorCategoryBadge name={r.major} category={r.majorCategory} size="xs" />
           <Link href={`/majors/${r.majorId}`} className="truncate font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)]">
             {r.major}
@@ -193,7 +197,7 @@ export function TrendExplorer({
       render: (_, r) => <span className="tnum">{fmt(r.planRegular)} / {fmt(r.applicants)}</span>,
     },
     {
-      title: '计划/报名比',
+      title: '计划/报名',
       dataIndex: 'planRatePct',
       key: 'rate',
       align: 'right',
@@ -208,12 +212,12 @@ export function TrendExplorer({
       dataIndex: 'school',
       key: 'school',
       fixed: 'left',
-      width: 170,
+      width: 144,
       render: (_, s) => (
-        <Link href={`/schools/${s.schoolId}`} className="inline-flex max-w-[158px] items-center gap-1.5 font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] sm:max-w-none sm:gap-2">
+        <Link href={`/schools/${s.schoolId}`} className="inline-flex max-w-[130px] items-center gap-1.5 font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] sm:max-w-none sm:gap-2">
           <SchoolEmblem schoolId={s.schoolId} badge={s.badge} name={s.school} type={s.type} size="xs" />
           <span className="truncate">{s.school}</span>
-          {s.type && <Tag color={s.type === '公办' ? 'green' : 'default'} className="m-0 hidden text-xs sm:inline-block">{s.type}</Tag>}
+          <SchoolTypeTag type={s.type} className="hidden sm:inline-block" />
         </Link>
       ),
     },
@@ -240,9 +244,7 @@ export function TrendExplorer({
       width: 72,
       render: (_, s) =>
         s.sourceUrl ? (
-          <a href={s.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-            公告 <ExternalLink size={11} aria-hidden />
-          </a>
+          <ExternalActionLink href={s.sourceUrl}>公告</ExternalActionLink>
         ) : '—',
     },
   ];
@@ -250,12 +252,11 @@ export function TrendExplorer({
   const myLatestPoint = myTrackSeries[myTrackSeries.length - 1];
 
   return (
-    <div className="space-y-5">
-      <Card size="small" styles={{ body: { paddingBottom: 0, paddingTop: 4 } }}>
+    <div className="space-y-4 sm:space-y-5">
+      <Card size="small" className="nav-tabs-card">
         <Tabs
           activeKey={sectionTab}
           onChange={setSectionTab}
-          className="[&_.ant-tabs-nav]:mb-0"
           tabBarExtraContent={
             <span className="tnum hidden text-xs text-[var(--c-muted-fg)] sm:inline">
               2016—2026 · 更新至 2026-11
@@ -271,8 +272,9 @@ export function TrendExplorer({
         />
       </Card>
 
+      <div key={sectionTab} className="soft-fade">
       {sectionTab === 'charts' && (
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           <Card
             title="湖北省普通专升本历年核心走势（2016—2026）"
             extra={
@@ -291,76 +293,59 @@ export function TrendExplorer({
               </div>
             }
           >
-            <p className="mb-4 text-xs text-[var(--c-muted-fg)]">
-              {chartTab === 'scale' && '计划总量由 2016 年 6,790 人增至 2026 年 52,043 人；网报人数 2023 年见顶 9.82 万后连续三年回落至 7.50 万（虚线标注关键制度变化年份）'}
+            <p className="mb-3.5 text-xs text-[var(--c-muted-fg)]">
+              {chartTab === 'scale' && '计划总量由 2016 年 6,790 人增至 2026 年 52,043 人；网报人数 2023 年见顶 9.82 万后连续三年回落至 7.50 万'}
               {chartTab === 'split' && '公办普通计划由 2021 年 16,034 人缩至 2026 年 8,704 人（-45.7%），公办占比跌至 19.3%，民办承担 80.7%'}
-              {chartTab === 'rate' && '总量计划/报名比虽回升至 65%—69%，但 2026 年公办普通仅 32.4%，民办达 86.1%，公民办高度分化'}
+              {chartTab === 'rate' && '总量计划/报名比虽回升至 65%–69%，但 2026 年公办普通仅 32.4%，民办达 86.1%，公民办高度分化'}
               {chartTab === 'supp' && '2026 年首设双单科 30% 控制线后，首轮未完成计划大幅增加，普通补录计划跃升至 4,925 人（民办占九成）'}
             </p>
 
-            {chartTab === 'scale' && (
-              <SimpleChart
-                height={340}
-                markLines={POLICY_MARK_LINES}
-                xData={rows.map((r) => r.year)}
-                series={[
-                  { name: '招生总计划', data: rows.map((r) => r.planTotal), color: '#1c5bd6' },
-                  { name: '报名总人数', data: rows.map((r) => r.applicantsTotal), color: '#d46b17' },
-                  { name: '普通考生计划', data: rows.map((r) => r.planRegular), color: '#0f8564', dashed: true },
-                ]}
-              />
-            )}
-            {chartTab === 'split' && (
-              <SimpleChart
-                height={340}
-                unit="人"
-                rightUnit="%"
-                markLines={POLICY_MARK_LINES}
-                xData={rows.map((r) => r.year)}
-                series={[
-                  { name: '公办普通计划', data: rows.map((r) => r.planRegularPublic), type: 'bar', stack: 's', color: '#0f8564' },
-                  { name: '民办普通计划', data: rows.map((r) => r.planRegularPrivate), type: 'bar', stack: 's', color: '#9fb3d1' },
-                  { name: '公办占比', data: rows.map((r) => r.publicSharePct), type: 'line', yAxisIndex: 1, unit: '%', color: '#d46b17' },
-                ]}
-              />
-            )}
-            {chartTab === 'rate' && (
-              <SimpleChart
-                height={340}
-                unit="%"
-                markLines={POLICY_MARK_LINES}
-                xData={rateRows.map((r) => r.year)}
-                series={[
-                  { name: '民办参考录取率', data: rateRows.map((r) => r.admitRatePrivate), color: '#94a3b8', unit: '%' },
-                  { name: '整体参考录取率', data: rateRows.map((r) => r.admitRateOverall), color: '#1c5bd6', unit: '%' },
-                  { name: '公办参考录取率', data: rateRows.map((r) => r.admitRatePublic), color: '#0f8564', unit: '%' },
-                ]}
-              />
-            )}
-            {chartTab === 'supp' && (
-              <SimpleChart
-                height={340}
-                unit="人"
-                rightUnit="%"
-                markLines={POLICY_MARK_LINES}
-                xData={suppRows.map((r) => r.year)}
-                series={[
-                  { name: '补录计划数', data: suppRows.map((r) => r.suppPlan), type: 'bar', color: '#1c5bd6' },
-                  { name: '补录报名人数', data: suppRows.map((r) => r.suppApplicants), type: 'bar', color: '#cbd5e1' },
-                  { name: '补录计划/报名比', data: suppRows.map((r) => r.suppRate), type: 'line', yAxisIndex: 1, unit: '%', color: '#d46b17' },
-                ]}
-              />
-            )}
+            <SimpleChart
+              height={320}
+              unit={chartTab === 'rate' ? '%' : '人'}
+              rightUnit={chartTab === 'split' || chartTab === 'supp' ? '%' : undefined}
+              markLines={POLICY_MARK_LINES}
+              xData={
+                chartTab === 'rate'
+                  ? rateRows.map((r) => r.year)
+                  : chartTab === 'supp'
+                    ? suppRows.map((r) => r.year)
+                    : rows.map((r) => r.year)
+              }
+              series={
+                chartTab === 'scale'
+                  ? [
+                      { name: '招生总计划', data: rows.map((r) => r.planTotal), color: '#1c5bd6' },
+                      { name: '报名总人数', data: rows.map((r) => r.applicantsTotal), color: '#d46b17' },
+                      { name: '普通考生计划', data: rows.map((r) => r.planRegular), color: '#0f8564', dashed: true },
+                    ]
+                  : chartTab === 'split'
+                    ? [
+                        { name: '公办普通计划', data: rows.map((r) => r.planRegularPublic), type: 'bar', stack: 's', color: '#0f8564' },
+                        { name: '民办普通计划', data: rows.map((r) => r.planRegularPrivate), type: 'bar', stack: 's', color: '#9fb3d1' },
+                        { name: '公办占比', data: rows.map((r) => r.publicSharePct), type: 'line', yAxisIndex: 1, unit: '%', color: '#d46b17' },
+                      ]
+                    : chartTab === 'rate'
+                      ? [
+                          { name: '民办参考录取率', data: rateRows.map((r) => r.admitRatePrivate), color: '#94a3b8', unit: '%' },
+                          { name: '整体参考录取率', data: rateRows.map((r) => r.admitRateOverall), color: '#1c5bd6', unit: '%' },
+                          { name: '公办参考录取率', data: rateRows.map((r) => r.admitRatePublic), color: '#0f8564', unit: '%' },
+                        ]
+                      : [
+                          { name: '补录计划数', data: suppRows.map((r) => r.suppPlan), type: 'bar', color: '#1c5bd6' },
+                          { name: '补录报名人数', data: suppRows.map((r) => r.suppApplicants), type: 'bar', color: '#cbd5e1' },
+                          { name: '补录计划/报名比', data: suppRows.map((r) => r.suppRate), type: 'line', yAxisIndex: 1, unit: '%', color: '#d46b17' },
+                        ]
+              }
+            />
           </Card>
 
           <Card title="2016—2026 年度核心指标一览表" styles={{ body: { padding: 0 } }}>
-            <Table<AnnualRow>
+            <DataTable<AnnualRow>
+              flush
               rowKey="year"
-              size="small"
               columns={annualColumns}
               dataSource={rows.slice().reverse()}
-              pagination={false}
-              scroll={{ x: 'max-content' }}
             />
           </Card>
 
@@ -371,7 +356,7 @@ export function TrendExplorer({
                 : '第一大专业赛道：计算机类十年计划趋势'
             }
             extra={
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="scroll-x-thin max-w-full">
                 <Segmented<'cs' | 'mine'>
                   size="small"
                   value={trackTrendMode}
@@ -390,7 +375,7 @@ export function TrendExplorer({
             {trackTrendMode === 'cs' ? (
               <div className="space-y-3">
                 <p className="text-xs text-[var(--c-muted-fg)]">
-                  涵盖计算机科学与技术、软件工程、网络工程、物联网、大数据、人工智能等热门专业，叠加政策节点标线
+                  涵盖计算机科学与技术、软件工程、网络工程、物联网、大数据、人工智能等热门专业
                 </p>
                 <SimpleChart
                   height={250}
@@ -409,11 +394,11 @@ export function TrendExplorer({
                 type="info"
                 showIcon
                 title="尚未设置你的专科专业"
-                description="在「查可报」或「择校分析」选择你的专科专业后，这里会自动联动展示该专科对口升本赛道的历年公/民办计划演变。"
+                description="在「查可报」或「择校分析」选择专科专业后，这里会自动联动展示对口赛道的历年公/民办计划演变。"
                 action={
                   <div className="flex flex-wrap gap-2">
-                    <Link href="/analysis"><Button type="primary" size="small">去择校分析选择</Button></Link>
-                    <Link href="/eligible"><Button size="small">去查可报选择</Button></Link>
+                    <Link href="/analysis"><Button type="primary" size="small">去择校分析</Button></Link>
+                    <Link href="/eligible"><Button size="small">去查可报</Button></Link>
                   </div>
                 }
               />
@@ -423,12 +408,12 @@ export function TrendExplorer({
               <div className="space-y-3">
                 <div className="tnum flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--c-muted-fg)]">
                   <span>
-                    基于 2026 可报「院校 × 专业」对口组合历年序列汇总
-                    {myLatestPoint ? ` · 2026 普通计划 ${fmt(myLatestPoint.totalPlan)} 人（公办 ${fmt(myLatestPoint.publicPlan)} · 民办 ${fmt(myLatestPoint.privatePlan)}）` : ''}
+                    基于 2026 可报院校专业组合回溯
+                    {myLatestPoint ? ` · 2026 普通计划 ${fmt(myLatestPoint.totalPlan)} 人（公 ${fmt(myLatestPoint.publicPlan)} · 民 ${fmt(myLatestPoint.privatePlan)}）` : ''}
                   </span>
-                  <Link href={`/analysis/?major=${encodeURIComponent(juniorMajor)}`} className="font-medium text-[var(--c-accent)] hover:text-[var(--c-accent-hover)]">
-                    在「择校分析」查看完整诊断 →
-                  </Link>
+                  <ActionLink href={`/analysis/?major=${encodeURIComponent(juniorMajor)}`}>
+                    完整诊断
+                  </ActionLink>
                 </div>
                 <SimpleChart
                   height={250}
@@ -449,84 +434,76 @@ export function TrendExplorer({
       )}
 
       {sectionTab === 'scores2026' && (
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           <Alert
             type="warning"
             showIcon
-            title="2026 湖北专升本分数公布口径说明"
-            description="2026 年全省 48 所招生高校均公布了「单科最低控制线」（英语 ≥ 30 分，专业课 ≥ 卷面 30%）；其中仅湖北师范大学公布了完整分专业总分录取线（15 个专业），其余 47 所高校拟录取名单均不含考生成绩、未公布分专业总分线。"
+            title="2026 分数公布口径说明"
+            description="全省 48 所在招高校均公布了「单科最低控制线」（英语 ≥ 30 分，专业课 ≥ 卷面 30%）；其中仅湖北师范大学公布了完整分专业总分录取线（15 个专业），其余 47 校拟录取名单不含成绩。"
           />
 
           {publishedMinScores.length > 0 && (
             <Card
               styles={{ body: { padding: 0 } }}
-              title={
-                <div className="space-y-1 py-1">
-                  <div>{`2026 已公布分专业录取分数线（湖北师范大学 · ${publishedMinScores.length} 个专业）`}</div>
-                  <RateLegend className="font-normal" />
-                </div>
-              }
+              title={`2026 分专业录取分数线（湖北师范大学 · ${publishedMinScores.length} 个专业）`}
               extra={
                 publishedMinScores[0]?.sourceUrl ? (
-                  <a href={publishedMinScores[0].sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                    分数线公告来源 <ExternalLink size={12} aria-hidden />
-                  </a>
+                  <ExternalActionLink href={publishedMinScores[0].sourceUrl}>
+                    公告原文
+                  </ExternalActionLink>
                 ) : undefined
               }
             >
-              <Table<PublishedMinScoreRow>
+              <div className="border-b border-[var(--c-border)] bg-[var(--c-bg)]/50 px-4 py-2 sm:px-5">
+                <RateLegend />
+              </div>
+              <DataTable<PublishedMinScoreRow>
+                flush
                 rowKey={(r) => `${r.schoolId}-${r.majorId}`}
-                size="small"
                 columns={minScoreColumns}
                 dataSource={publishedMinScores}
-                pagination={false}
-                scroll={{ x: 'max-content' }}
               />
             </Card>
           )}
 
           <Card
             styles={{ body: { padding: 0 } }}
-            title={`2026 全省 ${schoolLines.length} 所高校单科最低控制线速查（当前 ${filteredSchoolLines.length} 所）`}
-            extra={
-              <div className="flex flex-wrap items-center gap-2 py-2">
-                <Segmented
-                  size="small"
-                  value={lineTypeFilter}
-                  onChange={(v) => setLineTypeFilter(String(v))}
-                  options={[
-                    { value: 'all', label: `全部 (${schoolLines.length})` },
-                    { value: '公办', label: `公办 (${schoolLines.filter((s) => s.type === '公办').length})` },
-                    { value: '民办', label: `民办 (${schoolLines.filter((s) => s.type !== '公办').length})` },
-                  ]}
-                />
-                <Input
-                  size="small"
-                  allowClear
-                  prefix={<Search size={13} className="text-[var(--c-muted-fg)]" aria-hidden />}
-                  placeholder="搜高校、城市或控线"
-                  value={lineQuery}
-                  onChange={(e) => setLineQuery(e.target.value)}
-                  className="w-[180px]"
-                />
-              </div>
-            }
+            title={`2026 全省 ${schoolLines.length} 校单科最低控制线速查（${filteredSchoolLines.length} 所）`}
           >
-            <Table<SchoolLineRow>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--c-border)] bg-[var(--c-bg)]/50 px-4 py-2.5 sm:px-5">
+              <Segmented
+                size="small"
+                value={lineTypeFilter}
+                onChange={(v) => setLineTypeFilter(String(v))}
+                options={[
+                  { value: 'all', label: `全部 (${schoolLines.length})` },
+                  { value: '公办', label: `公办 (${schoolLines.filter((s) => s.type === '公办').length})` },
+                  { value: '民办', label: `民办 (${schoolLines.filter((s) => s.type !== '公办').length})` },
+                ]}
+              />
+              <Input
+                size="small"
+                allowClear
+                prefix={<Search size={14} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
+                placeholder="搜高校、城市或控线"
+                value={lineQuery}
+                onChange={(e) => setLineQuery(e.target.value)}
+                className="w-full sm:w-[200px]"
+              />
+            </div>
+            <DataTable<SchoolLineRow>
+              flush
               rowKey="schoolId"
-              size="small"
               columns={schoolLineColumns}
               dataSource={filteredSchoolLines}
-              pagination={false}
-              scroll={{ x: 'max-content' }}
             />
           </Card>
         </div>
       )}
 
       {sectionTab === 'policy2026' && (
-        <div className="space-y-6">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="space-y-4 sm:space-y-5">
+          <div className="grid gap-3.5 md:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             {insights.guidance2027.map((g, idx) => {
               const metric = guidanceMetrics[g.tag];
               return (
@@ -549,24 +526,18 @@ export function TrendExplorer({
               title={`${latest.year} 现行官方规则（${latest.docNumber ?? '省教育厅通知'}）`}
               extra={
                 latest.docUrl ? (
-                  <a href={latest.docUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                    省教育厅原文 <ExternalLink size={12} aria-hidden />
-                  </a>
+                  <ExternalActionLink href={latest.docUrl}>省教育厅原文</ExternalActionLink>
                 ) : undefined
               }
             >
-              <div className="tnum mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
                 {[
                   { k: '志愿规则', v: '1 校 1 专业', sub: '未过审可更正 1 次' },
                   { k: '单科控线', v: '双科 ≥ 30%', sub: '英语 30 分 + 专业课 30%' },
                   { k: '题型约束', v: '无选择 / 判断', sub: '统考英语 + 校考专业课' },
-                  { k: '报名费用', v: '80—130 元', sub: '按报考类别核收' },
+                  { k: '报名费用', v: '80–130 元', sub: '按报考类别核收' },
                 ].map((rule) => (
-                  <div key={rule.k} className="rounded-md bg-[var(--c-bg)] px-4 py-3">
-                    <p className="text-xs text-[var(--c-muted-fg)]">{rule.k}</p>
-                    <p className="mt-1 text-base font-bold text-[var(--c-fg)]">{rule.v}</p>
-                    <p className="mt-0.5 text-xs text-[var(--c-muted-fg)]">{rule.sub}</p>
-                  </div>
+                  <StatTile key={rule.k} label={rule.k} value={rule.v} sub={rule.sub} />
                 ))}
               </div>
 
@@ -596,7 +567,7 @@ export function TrendExplorer({
           <Card title="2020—2026 关键制度变革节点">
             <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {insights.policyNodes.map((n) => (
-                <li key={n.year} className="rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] p-4">
+                <li key={n.year} className="rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] p-3.5 sm:p-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="tnum text-sm font-bold text-[var(--c-fg)]">{n.year} 年</span>
                     <Tag color={n.direction === '放宽' ? 'green' : n.direction === '收紧' ? 'orange' : 'blue'} className="m-0 text-xs">
@@ -636,7 +607,7 @@ export function TrendExplorer({
         >
           <ul className="divide-y divide-[var(--c-border)]">
             {filteredTransitions.map((t) => (
-              <li key={t.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start">
+              <li key={t.id} className="flex flex-col gap-2.5 px-4 py-3.5 sm:flex-row sm:items-start sm:gap-3 sm:px-5 sm:py-4">
                 <div className="flex shrink-0 items-center gap-2.5 sm:w-[136px]">
                   <span className="tnum text-sm font-bold text-[var(--c-fg)]">{t.year ?? '—'} 年</span>
                   <Tag
@@ -675,7 +646,7 @@ export function TrendExplorer({
         >
           <ul className="divide-y divide-[var(--c-border)]">
             {rows.slice().reverse().map((r) => (
-              <li key={r.year} className="grid gap-4 px-5 py-4 md:grid-cols-[144px_minmax(0,1fr)]">
+              <li key={r.year} className="grid gap-3 px-4 py-3.5 sm:gap-4 sm:px-5 sm:py-4 md:grid-cols-[144px_minmax(0,1fr)]">
                 <div className="space-y-1">
                   <p className="tnum text-lg font-bold text-[var(--c-fg)]">{r.year} 年</p>
                   <p className="tnum text-xs font-medium text-[var(--c-accent)]">计划 {fmt(r.planTotal)} 人</p>
@@ -689,9 +660,7 @@ export function TrendExplorer({
                     {r.docNumber && <Tag className="m-0 text-xs">{r.docNumber}</Tag>}
                     {r.docDate && <span className="tnum text-[var(--c-muted-fg)]">{r.docDate}</span>}
                     {r.docUrl && (
-                      <a href={r.docUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                        原文 <ExternalLink size={11} aria-hidden />
-                      </a>
+                      <ExternalActionLink href={r.docUrl}>原文</ExternalActionLink>
                     )}
                   </div>
                   <div className="grid gap-x-6 gap-y-1.5 text-[var(--c-fg-sub)] sm:grid-cols-2">
@@ -704,7 +673,8 @@ export function TrendExplorer({
                     <Collapse
                       ghost
                       size="small"
-                      className="[&_.ant-collapse-header]:!px-0 [&_.ant-collapse-header]:!py-0.5 [&_.ant-collapse-content-box]:!px-0 [&_.ant-collapse-content-box]:!pt-1.5 [&_.ant-collapse-content-box]:!pb-0"
+                      destroyOnHidden
+                      className="inline-collapse"
                       items={[
                         {
                           key: 'pol',
@@ -726,6 +696,7 @@ export function TrendExplorer({
           </ul>
         </Card>
       )}
+      </div>
     </div>
   );
 }

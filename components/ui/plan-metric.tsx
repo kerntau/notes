@@ -37,20 +37,20 @@ export function PlanMetric({
 
   return (
     <div className="tnum shrink-0 sm:w-[152px]">
-      <div className="grid grid-cols-3 divide-x divide-[var(--c-border)] border border-[var(--c-border)] bg-[var(--c-bg)] py-2 text-center sm:hidden">
-        <div className="px-2">
-          <p className="text-xs text-[var(--c-muted-fg)]">{planLabel}</p>
-          <p className="mt-0.5 text-sm font-bold text-[var(--c-fg)]">{fmt(plan)}</p>
+      <div className="grid grid-cols-3 divide-x divide-[var(--c-border)] rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] py-2 text-center sm:hidden">
+        <div className="px-1.5">
+          <p className="truncate text-xs text-[var(--c-muted-fg)]">{planLabel}</p>
+          <p className="mt-0.5 font-mono text-sm font-bold text-[var(--c-fg)]">{fmt(plan)}</p>
         </div>
-        <div className="px-2">
-          <p className="text-xs text-[var(--c-muted-fg)]">{hideRateReason ? '报名口径' : '普通报名'}</p>
-          <p className="mt-0.5 text-sm font-bold text-[var(--c-fg)]">
+        <div className="px-1.5">
+          <p className="truncate text-xs text-[var(--c-muted-fg)]">{hideRateReason ? '报名口径' : '普通报名'}</p>
+          <p className="mt-0.5 font-mono text-sm font-bold text-[var(--c-fg)]">
             {showDemand ? fmt(applicants) : '—'}
           </p>
         </div>
-        <div className="px-2">
-          <p className="text-xs text-[var(--c-muted-fg)]">计划/报名</p>
-          <p className={cn('mt-0.5 text-sm font-bold', showDemand ? rv.textClass : 'text-[var(--c-muted-fg)]')}>
+        <div className="px-1.5">
+          <p className="truncate text-xs text-[var(--c-muted-fg)]">计划/报名</p>
+          <p className={cn('mt-0.5 font-mono text-sm font-bold', showDemand ? rv.textClass : 'text-[var(--c-muted-fg)]')}>
             {showDemand && ratePct != null ? `${ratePct}%` : '—'}
           </p>
         </div>
@@ -82,7 +82,7 @@ export function PlanMetric({
                 showInfo={false}
                 size={['100%', 6]}
                 strokeColor={rv.stroke}
-                railColor="#edf1f7"
+                railColor="var(--c-surface)"
                 className="!m-0 !leading-none"
               />
             </div>

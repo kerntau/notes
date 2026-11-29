@@ -1,10 +1,54 @@
 'use client';
 
-// 计划条目共用的稳定性标签、英语权重标签与网报口径说明辅助函数。
+// 计划条目共用的办学性质标签、匹配度标签、稳定性/英语权重标签与网报口径说明。
 
 import { Tag, Tooltip } from 'antd';
 import { describeEnglishWeight, getStabilityMeta } from '@/lib/zsb/metrics';
-import { computeEnglishWeight, type ExamStability, type Track } from '@/lib/zsb/query';
+import { computeEnglishWeight, type ExamStability, type MatchKey, type Track } from '@/lib/zsb/query';
+import { cn } from '@/components/ui/cn';
+
+/** 专业可报匹配度统一语义配置（供查可报、院校详情、专业详情共用）。 */
+export const MATCH_META: Record<MatchKey, { label: string; shortLabel: string; color: string }> = {
+  yes: { label: '专业明确可报', shortLabel: '明确可报', color: 'green' },
+  category: { label: '所属大类覆盖', shortLabel: '大类覆盖', color: 'purple' },
+  unrestricted: { label: '不限专业', shortLabel: '不限专业', color: 'blue' },
+};
+
+/** 办学性质标签（公办翡翠绿，民办中性灰），全站统一尺寸与视觉重量。 */
+export function SchoolTypeTag({
+  type,
+  className,
+}: {
+  type?: string | null;
+  className?: string;
+}) {
+  if (!type) return null;
+  return (
+    <Tag color={type === '公办' ? 'green' : 'default'} className={cn('m-0 shrink-0 text-xs', className)}>
+      {type}
+    </Tag>
+  );
+}
+
+/** 专科可报匹配度标签。 */
+export function MatchLevelTag({
+  level,
+  reason,
+  compact = false,
+}: {
+  level?: MatchKey | 'no' | null;
+  reason?: string | null;
+  compact?: boolean;
+}) {
+  if (!level || level === 'no') return null;
+  const meta = MATCH_META[level];
+  return (
+    <Tag color={meta.color} className="m-0 text-xs">
+      {compact ? meta.shortLabel : meta.label}
+      {!compact && reason ? ` · ${reason}` : ''}
+    </Tag>
+  );
+}
 
 /** 生成统一的「计划/报名比」口径悬停说明，供 PlanMetric.rateScopeNote 复用。 */
 export function buildRateScopeNote({

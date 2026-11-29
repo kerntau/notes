@@ -2,10 +2,11 @@
 
 // 「院校 × 专业」历年计划、报名人数与最低分走势条 + AntD Collapse 历年明细表。
 
-import { Collapse, Table, Tag } from 'antd';
+import { Collapse, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { PlanHistoryPoint } from '@/lib/zsb/query';
 import { getRateTextClass } from '@/lib/zsb/metrics';
+import { DataTable } from './data-table';
 import { cn } from './cn';
 
 function fmt(n: number | null | undefined): string {
@@ -98,7 +99,7 @@ export function PlanHistoryStrip({
             >
               <span
                 aria-hidden
-                className="pointer-events-none absolute bottom-0 left-0 h-[2px]"
+                className="pointer-events-none absolute bottom-0 left-0 h-[2px] transition-[width] duration-300"
                 style={{
                   width: `${barW}%`,
                   backgroundColor: isCur ? 'var(--c-accent)' : 'var(--c-border-strong)',
@@ -129,7 +130,7 @@ export function PlanHistoryStrip({
           ghost
           size="small"
           destroyOnHidden
-          className="[&_.ant-collapse-header]:!px-0 [&_.ant-collapse-header]:!py-0.5 [&_.ant-collapse-content-box]:!px-0 [&_.ant-collapse-content-box]:!pt-1.5 [&_.ant-collapse-content-box]:!pb-0"
+          className="inline-collapse"
           items={[
             {
               key: 'hist',
@@ -139,14 +140,11 @@ export function PlanHistoryStrip({
                 </span>
               ),
               children: (
-                <Table<PlanHistoryPoint>
+                <DataTable<PlanHistoryPoint>
                   rowKey="year"
-                  size="small"
                   bordered
                   columns={columns}
                   dataSource={history.slice().reverse()}
-                  pagination={false}
-                  scroll={{ x: 'max-content' }}
                 />
               ),
             },

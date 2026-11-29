@@ -11,7 +11,7 @@ export default function EligiblePage() {
     <PageShell
       fluid
       title="按专科专业查可报"
-      description="按教育部 2021 高职专业目录识别你的专业、旧称、所属专业类与大类，只展示简章明确覆盖的计划，每条附历年计划与报名人数、计划/报名比、科目与教材。"
+      description="按教育部 2021 高职目录匹配明确可报、大类覆盖与不限专业计划，附历年报录比、科目与教材。"
     >
       <EligibleExplorer />
     </PageShell>

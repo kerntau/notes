@@ -6,6 +6,9 @@
  * 不全局覆写 border-color，避免干扰 AntD 控件边框样式。
  */
 @theme {
+  --font-sans: var(--font-latin), 'PingFang SC', 'Hiragino Sans GB', var(--font-noto-sc), 'Microsoft YaHei', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-num), var(--font-latin), 'PingFang SC', var(--font-noto-sc), ui-sans-serif, system-ui, sans-serif;
+
   --text-xs: 12px;
   --text-xs--line-height: 1.5;
   --text-sm: 13px;
@@ -65,46 +68,54 @@
   --header-h: 60px;
 }
 
-html {
-  color-scheme: light;
-  scrollbar-gutter: stable;
-  scroll-padding-top: calc(var(--header-h) + 20px);
-  background: var(--c-bg);
-  overflow-x: clip;
-}
+@layer base {
+  html {
+    color-scheme: light;
+    scrollbar-gutter: stable;
+    scroll-padding-top: calc(var(--header-h) + 20px);
+    background: var(--c-bg);
+    overflow-x: clip;
+  }
 
-body {
-  background: var(--c-bg);
-  color: var(--c-fg);
-  font-family: var(--font-inter), var(--font-noto-sc), 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', ui-sans-serif, system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-  font-size: 14px;
-  line-height: 1.6;
-  overflow-x: clip;
-}
+  body {
+    background: var(--c-bg);
+    color: var(--c-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-size: 14px;
+    line-height: 1.62;
+    letter-spacing: 0.005em;
+    overflow-x: clip;
+  }
 
-/* 全站禁用链接下划线与移动端点击高光，统一通过色彩变化反馈交互态 */
-a,
-a:hover,
-a:focus,
-a:active {
-  text-decoration: none;
-}
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.012em;
+  }
 
-a,
-button {
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
+  /* 全站禁用链接下划线与移动端点击高光，统一通过色彩变化反馈交互态 */
+  a,
+  a:hover,
+  a:focus,
+  a:active {
+    text-decoration: none;
+  }
+
+  a,
+  button {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 /* 柔和 GPU 微动效：轻量、克制、无弹跳，自动遵守系统减弱动态偏好 */
 @keyframes softReveal {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -121,83 +132,363 @@ button {
   }
 }
 
-.soft-reveal {
-  animation: softReveal 260ms var(--ease-out) both;
-}
-
-.ant-tabs-tabpane-active {
-  animation: softFade 200ms var(--ease-out);
-}
-
-.ant-card-hoverable {
-  transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out), border-color 220ms var(--ease-out) !important;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .ant-card-hoverable:hover {
-    transform: translateY(-2px);
-    border-color: var(--c-border-strong);
+@layer components {
+  .soft-reveal {
+    animation: softReveal 240ms var(--ease-out) both;
   }
-}
 
-.ant-card-hoverable:active {
-  transform: scale(0.992);
-}
-
-.ant-btn:not(:disabled),
-.ant-tag-checkable {
-  transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out),
-    border-color 180ms var(--ease-out), transform 140ms var(--ease-out);
-}
-
-.ant-btn:not(:disabled):active,
-.ant-tag-checkable:active {
-  transform: scale(0.975);
-}
-
-/* 移动端横向轻滑条（用于门类标签、分段筛选器等） */
-.scroll-x-thin {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-.scroll-x-thin::-webkit-scrollbar {
-  display: none;
-}
-
-/* 移动端精致留白与 AntD 浮层防越界 */
-@media (max-width: 639px) {
-  .ant-card .ant-card-body {
-    padding: 14px;
+  /* 同区域视图/Tab 切换仅做纯透明淡入，避免重复上下跳动 */
+  .soft-fade {
+    animation: softFade 180ms var(--ease-out) both;
   }
-  .ant-card .ant-card-head {
-    padding-inline: 14px;
+
+  .ant-tabs-tabpane-active {
+    animation: softFade 180ms var(--ease-out);
   }
-  .ant-card-small .ant-card-body {
-    padding: 12px;
+
+  .ant-card-hoverable {
+    transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out), border-color 220ms var(--ease-out);
   }
-  .ant-card-small .ant-card-head {
-    padding-inline: 12px;
+
+  @media (hover: hover) and (pointer: fine) {
+    .ant-card-hoverable:hover {
+      transform: translateY(-2px);
+      border-color: var(--c-border-strong);
+    }
+    .ant-tag-checkable:not(.ant-tag-checkable-checked):hover {
+      border-color: var(--c-accent);
+      background-color: var(--c-accent-soft);
+      color: var(--c-accent);
+    }
   }
-  .ant-cascader-menus {
-    max-width: calc(100vw - 24px);
+
+  .ant-card-hoverable:active {
+    transform: scale(0.992);
+  }
+
+  .ant-btn:not(:disabled),
+  .ant-tag-checkable {
+    transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out),
+      border-color 180ms var(--ease-out), transform 140ms var(--ease-out);
+  }
+
+  .ant-btn:not(:disabled):active,
+  .ant-tag-checkable:active {
+    transform: scale(0.975);
+  }
+
+  /* 统一可选标签外观：细腻描边、紧凑居中、选中态纯色无灰边毛刺 */
+  .ant-tag-checkable {
+    display: inline-flex;
+    align-items: center;
+    margin-inline-end: 0;
+    border: 1px solid var(--c-border-strong);
+    background-color: var(--c-card);
+    color: var(--c-fg-sub);
+    padding-inline: 8px;
+    padding-block: 2px;
+    line-height: 20px;
+    border-radius: var(--radius-sm);
+  }
+
+  /* 顶部独立导航 Tabs 卡片：消除内部悬浮灰线与底部 16px 白边，指示条精准贴底边 */
+  .nav-tabs-card .ant-card-body {
+    padding: 0 16px !important;
+  }
+  .nav-tabs-card .ant-tabs-nav {
+    margin: 0 !important;
+  }
+  .nav-tabs-card .ant-tabs-nav::before {
+    border-bottom: 0 !important;
+  }
+  .nav-tabs-card .ant-tabs-tab {
+    padding-block: 11px !important;
+  }
+
+  .ant-tag-checkable-checked,
+  .ant-tag-checkable-checked:hover {
+    border-color: var(--c-accent);
+    background-color: var(--c-accent);
+    color: #ffffff;
+  }
+
+  /* 列表内嵌轻折叠面板（报考范围、历年明细等）：清洗散落 !important 覆盖 */
+  .inline-collapse.ant-collapse-ghost .ant-collapse-header {
+    padding: 2px 0 !important;
+    align-items: center;
+  }
+  .inline-collapse.ant-collapse-ghost .ant-collapse-content-box {
+    padding: 6px 0 0 !important;
+  }
+
+  /* 全站表格统一精修：表头不折行、等宽数字、柔和交互行与卡片无缝贴边 */
+  .zsb-table .ant-table-thead > tr > th {
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .zsb-table .ant-table-tbody > tr > td {
+    transition: background-color 160ms var(--ease-out);
+  }
+  .zsb-table .ant-table-expanded-row > td {
+    background: var(--c-card) !important;
+    padding: 12px !important;
+  }
+  .zsb-table-flush .ant-table-container {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+  .zsb-table-flush .ant-table-tbody > tr:last-child > td {
+    border-bottom: 0;
+  }
+
+  /* 提示条单行视觉对齐与柔和层次 */
+  .ant-alert {
+    align-items: center;
+  }
+  .ant-alert-with-description {
+    align-items: flex-start;
+  }
+
+  /* 移动端横向轻滑条（用于门类标签、分段筛选器等） */
+  .scroll-x-thin {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
   }
-  .ant-pagination {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    row-gap: 8px;
+  .scroll-x-thin::-webkit-scrollbar {
+    display: none;
   }
-}
 
-/* 统一等宽数字走 Inter tabular-nums，避免 Windows Consolas 与中文字体基线和字重割裂 */
-.font-mono,
-.tnum {
-  font-family: var(--font-inter), var(--font-noto-sc), ui-sans-serif, system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum' 1, 'cv02' 1, 'cv03' 1, 'cv04' 1;
+  /* 移动端精致留白、触控舒适度与 AntD 浮层防越界 */
+  @media (max-width: 639px) {
+    .ant-card .ant-card-body {
+      padding: 14px;
+    }
+    .ant-card .ant-card-head {
+      padding-inline: 14px;
+    }
+    .ant-card-small .ant-card-body {
+      padding: 12px;
+    }
+    .ant-card-small .ant-card-head {
+      padding-inline: 12px;
+    }
+    .zsb-table .ant-table-thead > tr > th,
+    .zsb-table .ant-table-tbody > tr > td {
+      padding: 8px 10px !important;
+    }
+    .zsb-table .ant-table-expanded-row > td {
+      padding: 10px !important;
+    }
+    .ant-cascader-menus {
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .ant-cascader-menu {
+      max-width: 68vw;
+    }
+    .ant-modal {
+      max-width: calc(100vw - 24px) !important;
+      margin-inline: auto;
+    }
+    .ant-pagination {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      row-gap: 8px;
+    }
+  }
+
+  /* 精密数字与等宽数据走 Geist tabular-nums，笔画挺拔、列间齐整、与中文基线自然平齐 */
+  .font-mono,
+  .tnum {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: 'tnum' 1, 'lnum' 1, 'ss01' 1;
+  }
+
+  /* AntD 窄屏卡片标题自动换行、防止与 extra 控件互相截断；折叠栏标题防长文本撑出横向滚动条 */
+  .ant-card-head {
+    min-height: 46px;
+    height: auto;
+  }
+  .ant-card-head-wrapper {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding-block: 4px;
+  }
+  .ant-card-head-title {
+    white-space: normal;
+    overflow: visible;
+  }
+  .ant-collapse {
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .ant-collapse-header {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .ant-collapse-header-text,
+  .ant-collapse-title {
+    min-width: 0;
+    flex: 1 1 0%;
+    overflow: hidden;
+  }
+
+  .w-prose { width: 100%; max-width: var(--w-prose); margin-inline: auto; }
+  .w-content { width: 100%; max-width: var(--w-content); margin-inline: auto; }
+  .w-wide { width: 100%; max-width: var(--w-wide); margin-inline: auto; }
+
+  /* 首页门户横幅：午夜墨蓝底色 + 细腻建筑点阵 + 克制柔光，衬托精工校徽漂流墙 */
+  .portal-banner {
+    position: relative;
+    background-color: #091629;
+    background-image:
+      radial-gradient(58% 120% at 12% 0%, rgba(36, 102, 235, 0.24) 0%, transparent 62%),
+      radial-gradient(46% 100% at 82% 88%, rgba(244, 193, 98, 0.1) 0%, transparent 60%),
+      radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+      linear-gradient(112deg, #081426 0%, #0d213e 54%, #112a4f 100%);
+    background-size: auto, auto, 22px 22px, auto;
+  }
+
+  /* 校徽漂流墙：纯 GPU 无缝轨道 + 四周柔和羽化蒙版 + 景深微倾 */
+  @keyframes badgeDriftLeft {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
+  @keyframes badgeDriftRight {
+    from {
+      transform: translate3d(-50%, 0, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .badge-wall-stage {
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.28) 14%, rgba(0, 0, 0, 0.88) 32%, #000 84%, transparent 100%),
+      linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.28) 14%, rgba(0, 0, 0, 0.88) 32%, #000 84%, transparent 100%),
+      linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+    mask-composite: intersect;
+  }
+
+  .badge-wall-tilt {
+    transform: rotate(-6deg) scale(1.06);
+    transform-origin: center center;
+  }
+
+  .badge-wall-mask-mobile {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  }
+
+  .badge-drift-track {
+    display: flex;
+    width: max-content;
+    will-change: transform;
+  }
+
+  .badge-drift-left {
+    animation: badgeDriftLeft var(--drift-dur, 58s) linear infinite;
+  }
+
+  .badge-drift-right {
+    animation: badgeDriftRight var(--drift-dur, 64s) linear infinite;
+  }
+
+  .badge-drift-row:hover .badge-drift-track {
+    animation-play-state: paused;
+  }
+
+  /* 校徽墙共享磁吸浮标：单实例常驻 GPU 滑翔，零重新挂载卡顿 */
+  .badge-float-tip {
+    background: rgba(8, 20, 38, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 12px 28px -6px rgba(3, 9, 20, 0.72);
+    backdrop-filter: blur(12px);
+    will-change: transform, opacity;
+    transition:
+      transform 220ms var(--ease-out),
+      opacity 160ms var(--ease-out);
+  }
+
+  /* 纯净圆形校徽本体：零外框零嵌套，仅保留悬浮景深阴影与悬停柔光晕 */
+  .badge-orb {
+    border-radius: 9999px;
+    background: #ffffff;
+    box-shadow: 0 8px 22px -6px rgba(3, 9, 20, 0.72);
+    transition: transform 240ms var(--ease-out), box-shadow 240ms var(--ease-out), opacity 240ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .badge-orb:hover {
+      transform: translateY(-3px) scale(1.14);
+      box-shadow:
+        0 0 0 2px rgba(255, 255, 255, 0.65),
+        0 12px 26px -6px rgba(3, 9, 20, 0.85),
+        0 0 24px -2px rgba(96, 165, 250, 0.55);
+      z-index: 10;
+    }
+    .badge-orb-public:hover {
+      box-shadow:
+        0 0 0 2px rgba(244, 193, 98, 0.85),
+        0 12px 26px -6px rgba(3, 9, 20, 0.85),
+        0 0 24px -2px rgba(244, 193, 98, 0.5);
+    }
+  }
+
+  /* 高校详情页专属实景头图带 */
+  .school-banner {
+    position: relative;
+    background-color: var(--c-banner-bg);
+    background-size: cover;
+    background-position: center;
+  }
+  .school-banner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      rgba(12, 30, 56, 0.92) 0%,
+      rgba(16, 42, 76, 0.82) 55%,
+      rgba(16, 42, 76, 0.66) 100%
+    );
+    pointer-events: none;
+  }
+
+  .skip-link {
+    position: fixed;
+    top: 10px;
+    left: 16px;
+    z-index: 1000;
+    transform: translateY(-160%);
+    border-radius: var(--radius-md);
+    background: var(--c-accent);
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff;
+    transition: transform 150ms var(--ease-out);
+  }
+  .skip-link:focus {
+    transform: translateY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -209,99 +500,4 @@ button {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-.tnum {
-  font-variant-numeric: tabular-nums;
-}
-
-/* AntD 窄屏卡片标题自动换行、防止与 extra 控件互相截断；折叠栏标题防长文本撑出横向滚动条 */
-.ant-card-head {
-  min-height: 46px;
-  height: auto !important;
-}
-.ant-card-head-wrapper {
-  flex-wrap: wrap;
-  row-gap: 6px;
-  padding-block: 4px;
-}
-.ant-card-head-title {
-  white-space: normal;
-  overflow: visible;
-}
-.ant-collapse {
-  max-width: 100%;
-  overflow: hidden;
-}
-.ant-collapse-header {
-  min-width: 0;
-  max-width: 100%;
-}
-.ant-collapse-header-text,
-.ant-collapse-title {
-  min-width: 0;
-  flex: 1 1 0%;
-  overflow: hidden;
-}
-
-.w-prose { width: 100%; max-width: var(--w-prose); margin-inline: auto; }
-.w-content { width: 100%; max-width: var(--w-content); margin-inline: auto; }
-.w-wide { width: 100%; max-width: var(--w-wide); margin-inline: auto; }
-
-/* 首页实景门户横幅：真实校园风光 + 沉稳左侧阅读压暗层 */
-.portal-banner {
-  position: relative;
-  background-color: var(--c-banner-bg);
-  background-size: cover;
-  background-position: center 42%;
-}
-.portal-banner::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    98deg,
-    rgba(11, 28, 52, 0.9) 0%,
-    rgba(14, 38, 71, 0.78) 48%,
-    rgba(16, 44, 82, 0.44) 100%
-  );
-  pointer-events: none;
-}
-
-/* 高校详情页专属实景头图带 */
-.school-banner {
-  position: relative;
-  background-color: var(--c-banner-bg);
-  background-size: cover;
-  background-position: center;
-}
-.school-banner::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    100deg,
-    rgba(12, 30, 56, 0.92) 0%,
-    rgba(16, 42, 76, 0.82) 55%,
-    rgba(16, 42, 76, 0.66) 100%
-  );
-  pointer-events: none;
-}
-
-.skip-link {
-  position: fixed;
-  top: 10px;
-  left: 16px;
-  z-index: 1000;
-  transform: translateY(-160%);
-  border-radius: var(--radius-md);
-  background: var(--c-accent);
-  padding: 6px 12px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #ffffff;
-  transition: transform 150ms var(--ease-out);
-}
-.skip-link:focus {
-  transform: translateY(0);
 }

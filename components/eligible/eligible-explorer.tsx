@@ -17,7 +17,8 @@ import {
   Skeleton,
   Tag,
 } from 'antd';
-import { ArrowRight, ExternalLink, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { ActionLink } from '@/components/ui/action-link';
 import { loadPlans, loadVocationalCatalog, loadVocationalIndex } from '@/lib/zsb/data';
 import {
   PROVINCE_BENCHMARK_2026,
@@ -42,14 +43,13 @@ import {
   type Track,
 } from '@/lib/zsb/query';
 import { useZsbPrefs } from '@/lib/zsb/store';
-import { MajorCategoryBadge, SchoolEmblem } from '@/components/ui/domain-badges';
-import { PlanHistoryStrip } from '@/components/ui/plan-history-strip';
-import { PlanMetric } from '@/components/ui/plan-metric';
+import { MajorCategoryBadge } from '@/components/ui/domain-badges';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
 import { RateLegend } from '@/components/ui/rate-legend';
 import { cn } from '@/components/ui/cn';
 import { JuniorMajorPicker } from '@/components/zsb/junior-major-picker';
-import { ExamMetaTags, buildRateScopeNote } from '@/components/zsb/plan-badges';
+import { MATCH_META, SchoolTypeTag, buildRateScopeNote } from '@/components/zsb/plan-badges';
+import { PlanRowItem } from '@/components/zsb/plan-item';
 
 const YEARS = Array.from({ length: 11 }, (_, i) => ({ value: String(2026 - i), label: `${2026 - i} 年` }));
 const TUITION = [
@@ -101,220 +101,8 @@ function sortList(items: QueryItem[], sort: SortMode): QueryItem[] {
   });
 }
 
-const MATCH_META: Record<MatchKey, { label: string; color: string }> = {
-  yes: { label: '专业明确可报', color: 'green' },
-  category: { label: '所属大类覆盖', color: 'purple' },
-  unrestricted: { label: '不限专业', color: 'blue' },
-};
-
 function fmt(n: number | null | undefined): string {
   return typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—';
-}
-
-function Row({
-  item,
-  year,
-  track,
-  trackShort,
-  showMajor,
-}: {
-  item: QueryItem;
-  year: number;
-  track: Track;
-  trackShort: string;
-  showMajor: boolean;
-}) {
-  const { row } = item;
-  const course = item.courses.length ? item.courses.join(' + ') : '科目未公布';
-  const matchInfo = item.match && item.match !== 'no' ? MATCH_META[item.match] : null;
-  const hasDetails = Boolean(
-    row.scope || row.examBooks || row.examLine || row.examQuestionLimit || row.note || row.scoreNote || row.sourceType || row.applicantsSource,
-  );
-  const applicantsSourceLabel =
-    row.applicantsSource === 'official'
-      ? '官方公布'
-      : row.applicantsSource === 'third_party'
-        ? '第三方公开汇总（仅供趋势参考）'
-        : '未公布';
-
-  return (
-    <li className="px-4 py-4 transition-colors duration-150 hover:bg-[var(--c-accent-soft)]/35 sm:px-5">
-      <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-5">
-        <div className="flex min-w-0 flex-1 items-start gap-3">
-          <Link href={`/schools/${row.schoolId}`} className="mt-0.5 shrink-0">
-            <SchoolEmblem schoolId={row.schoolId} badge={row.schoolBadge} name={row.school} type={row.type} size="md" />
-          </Link>
-
-          <div className="min-w-0 flex-1 space-y-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Link
-                href={`/schools/${row.schoolId}`}
-                className="text-base font-bold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)]"
-              >
-                {row.school}
-              </Link>
-              {showMajor && (
-                <>
-                  <span className="text-xs text-[var(--c-muted-fg)]">/</span>
-                  <Link
-                    href={`/majors/${row.majorId}`}
-                    className="text-base font-semibold text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]"
-                  >
-                    {row.major}
-                  </Link>
-                </>
-              )}
-              {row.type && (
-                <Tag color={row.type === '公办' ? 'green' : 'default'} className="m-0 text-xs">
-                  {row.type}
-                </Tag>
-              )}
-              {matchInfo && (
-                <Tag color={matchInfo.color} className="m-0 text-xs">
-                  {matchInfo.label}{item.matchReason ? ` · ${item.matchReason}` : ''}
-                </Tag>
-              )}
-              {row.majorCategory && (
-                <span className="text-xs text-[var(--c-muted-fg)]">{row.majorCategory}</span>
-              )}
-            </div>
-
-            <div className="tnum flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--c-fg-sub)]">
-              <Tag color="blue" className="m-0 text-xs">
-                {row.examPublicCourse ? '英语 + ' : ''}
-                {course}
-                {row.examTotalScoreNum ? ` · ${row.examTotalScoreNum}分` : ''}
-              </Tag>
-              <ExamMetaTags
-                examStability={row.examStability}
-                examStabilityNote={row.examStabilityNote}
-                examTotalScoreNum={row.examTotalScoreNum}
-                examPublicCourse={row.examPublicCourse}
-              />
-              {row.location && <span className="text-[var(--c-muted-fg)]">{row.location}</span>}
-              <span className="text-[var(--c-muted-fg)]">
-                {row.tuitionNum ? `¥${row.tuitionNum.toLocaleString('zh-CN')}/年` : (row.tuition || '按本科标准')}
-              </span>
-              {item.yoyPct !== null && (
-                <span
-                  className={cn(
-                    'font-semibold',
-                    item.yoyPct > 0 ? 'text-[var(--c-emerald)]' : item.yoyPct < 0 ? 'text-[var(--c-amber)]' : 'text-[var(--c-muted-fg)]',
-                  )}
-                >
-                  同比 {item.yoyPct > 0 ? `+${item.yoyPct}%` : `${item.yoyPct}%`}
-                </span>
-              )}
-              {row.minScoreNum != null && (
-                <Tag color="green" className="m-0 text-xs font-semibold">
-                  最低 {row.minScoreNum} 分{row.minEnglishNum != null ? `（末位英语 ${row.minEnglishNum}）` : ''}
-                </Tag>
-              )}
-              {row.specialMinScoreNum != null && (
-                <Tag color="orange" className="m-0 text-xs">
-                  专项 {row.specialMinScoreNum} 分
-                </Tag>
-              )}
-            </div>
-
-            <PlanHistoryStrip
-              history={row.history}
-              activeYear={year}
-              mode={track === 'regular' ? 'regular' : 'total'}
-              maxRecent={5}
-            />
-
-            {hasDetails && (
-              <Collapse
-                ghost
-                size="small"
-                destroyOnHidden
-                className="[&_.ant-collapse-header]:!px-0 [&_.ant-collapse-header]:!py-0.5 [&_.ant-collapse-content-box]:!px-0 [&_.ant-collapse-content-box]:!pt-1.5 [&_.ant-collapse-content-box]:!pb-0"
-                items={[
-                  {
-                    key: 'detail',
-                    label: (
-                      <span className="block truncate text-xs text-[var(--c-fg-sub)]">
-                        <span className="font-medium">报考范围、教材、分数线与来源口径</span>
-                        {row.scope && (
-                          <span className="text-[var(--c-muted-fg)]">
-                            {' '}— {row.scope.length > 42 ? `${row.scope.slice(0, 42)}…` : row.scope}
-                          </span>
-                        )}
-                      </span>
-                    ),
-                    children: (
-                      <div className="space-y-1.5 rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] p-3 text-xs leading-5">
-                        {row.scope && (
-                          <p className="whitespace-pre-wrap break-words text-[var(--c-fg)]">
-                            <strong className="font-semibold">报考范围：</strong>{row.scope}
-                          </p>
-                        )}
-                        {row.examBooks && (
-                          <p className="break-words text-[var(--c-fg-sub)]">
-                            <strong className="font-semibold text-[var(--c-fg)]">参考教材：</strong>{row.examBooks}
-                          </p>
-                        )}
-                        {row.examLine && (
-                          <p className="text-[var(--c-fg-sub)]">
-                            <strong className="font-semibold text-[var(--c-fg)]">录取与单科线：</strong>{row.examLine}
-                          </p>
-                        )}
-                        {row.examQuestionLimit && (
-                          <p className="text-[var(--c-amber)]">
-                            <strong className="font-semibold">题型要求：</strong>{row.examQuestionLimit}
-                          </p>
-                        )}
-                        {row.note && (
-                          <p className="text-[var(--c-muted-fg)]">
-                            <strong className="font-semibold text-[var(--c-fg-sub)]">备注：</strong>{row.note}
-                          </p>
-                        )}
-                        {row.scoreNote && (
-                          <p className="text-[var(--c-fg-sub)]">
-                            <strong className="font-semibold text-[var(--c-fg)]">分数线与控线说明：</strong>{row.scoreNote}
-                          </p>
-                        )}
-                        <p className="text-[var(--c-muted-fg)]">
-                          <strong className="font-semibold text-[var(--c-fg-sub)]">数据来源口径：</strong>
-                          招生计划（{row.sourceType ?? '公开简章'}） · 网报人数（{applicantsSourceLabel}）
-                        </p>
-                        <div className="flex flex-wrap items-center gap-4 pt-1">
-                          <span className="tnum text-[var(--c-muted-fg)]">
-                            {year} 分项：普通 {fmt(row.planRegularNum)} · 专项 {fmt(row.planSpecialNum)} · 退役 {fmt(row.planVeteranNum)} · 技能 {fmt(row.planSkillNum)}
-                          </span>
-                          {row.sourceUrl && (
-                            <a href={row.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                              简章来源 <ExternalLink size={11} aria-hidden />
-                            </a>
-                          )}
-                          {row.scoreSourceUrl && (
-                            <a href={row.scoreSourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                              分数线/控线公告 <ExternalLink size={11} aria-hidden />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    ),
-                  },
-                ]}
-              />
-            )}
-          </div>
-        </div>
-
-        <PlanMetric
-          plan={item.plan}
-          planLabel={`${trackShort}计划`}
-          applicants={row.applicantsNum}
-          ratePct={row.planRatePct}
-          subText={`${trackShort}计划${item.prevPlan !== null ? ` · 上年 ${item.prevPlan.toLocaleString('zh-CN')}` : ''}`}
-          hideRateReason={track !== 'regular' && track !== 'all' ? '仅普通考生有网报数' : undefined}
-          rateScopeNote={buildRateScopeNote({ track, applicantsSource: row.applicantsSource })}
-        />
-      </div>
-    </li>
-  );
 }
 
 export function EligibleExplorer() {
@@ -666,7 +454,7 @@ export function EligibleExplorer() {
           className="w-full"
         />
         <p className="text-xs leading-4 text-[var(--c-muted-fg)]">
-          选择 ≥6,000 元时自动保留按省属本科标准收费的公办校
+          ≥6,000 元自动保留公办本科标准
         </p>
       </div>
 
@@ -731,7 +519,7 @@ export function EligibleExplorer() {
     juniorMajor.length >= 2 && (result.unmatchedVague.length > 0 || result.unmatchedUnavailable.length > 0);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <JuniorMajorPicker
         value={juniorMajor}
         onCommit={applyMajor}
@@ -765,12 +553,12 @@ export function EligibleExplorer() {
       {/* 移动端筛选 Drawer 触发条 */}
       <div className="flex items-center justify-between gap-2 lg:hidden">
         <Badge count={activeFilterCount} size="small">
-          <Button icon={<SlidersHorizontal size={14} />} onClick={() => setDrawerOpen(true)}>
+          <Button icon={<SlidersHorizontal size={14} strokeWidth={1.85} aria-hidden />} onClick={() => setDrawerOpen(true)}>
             条件筛选
           </Button>
         </Badge>
         {activeFilterCount > 0 && (
-          <Button type="link" size="small" icon={<RotateCcw size={12} />} onClick={reset}>
+          <Button type="link" size="small" icon={<RotateCcw size={13} strokeWidth={1.85} aria-hidden />} onClick={reset}>
             重置筛选
           </Button>
         )}
@@ -780,6 +568,7 @@ export function EligibleExplorer() {
         title="条件筛选"
         placement="left"
         size={300}
+        styles={{ wrapper: { maxWidth: '86vw' } }}
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         extra={
@@ -787,11 +576,19 @@ export function EligibleExplorer() {
             重置
           </Button>
         }
+        footer={
+          <div className="flex items-center gap-2 pb-[env(safe-area-inset-bottom)]">
+            <Button block onClick={reset}>重置</Button>
+            <Button type="primary" block onClick={() => setDrawerOpen(false)}>
+              查看 {sorted.length} 条
+            </Button>
+          </div>
+        }
       >
         {filterPanel}
       </Drawer>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[248px_minmax(0,1fr)]">
+      <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[248px_minmax(0,1fr)]">
         <div className="hidden lg:sticky lg:top-[76px] lg:block">
           <Card
             size="small"
@@ -810,47 +607,49 @@ export function EligibleExplorer() {
           {/* 顶置轻量「专业格局诊断条」 */}
           {!loading && sorted.length > 0 && (
             <Card size="small">
-              <div className="space-y-2.5">
-                <div className="tnum flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                    <span>
-                      <span className="text-[var(--c-muted-fg)]">公办席位比：</span>
-                      <strong className="font-mono text-[var(--c-fg)]">
-                        {diag.publicSeatSharePct != null ? `${diag.publicSeatSharePct}%` : '—'}
-                      </strong>
-                      <span className="ml-1 text-[var(--c-muted-fg)]">
-                        （全省基准 {PROVINCE_BENCHMARK_2026.publicSharePct}% · 公 {diag.publicSchools} 校 {fmt(diag.publicSeats)} 人 / 民 {diag.privateSchools} 校 {fmt(diag.privateSeats)} 人）
-                      </span>
-                    </span>
-                    <span>
-                      <span className="text-[var(--c-muted-fg)]">加权计划/报名比：</span>
-                      <strong className={cn('font-mono', getRateTextClass(diag.weightedRatePct))}>
-                        {diag.weightedRatePct != null ? `${diag.weightedRatePct}%` : '—'}
-                      </strong>
-                      <span className="ml-1 text-[var(--c-muted-fg)]">
-                        （公办{' '}
-                        <span className={cn('font-semibold', getRateTextClass(diag.publicWeightedRatePct))}>
-                          {diag.publicWeightedRatePct != null ? `${diag.publicWeightedRatePct}%` : '—'}
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="tnum grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-1.5 text-xs">
+                    <div className="rounded-md bg-[var(--c-bg)] px-2.5 py-2 sm:bg-transparent sm:p-0">
+                      <span className="text-[var(--c-muted-fg)]">公办席位比</span>
+                      <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5 sm:mt-0 sm:ml-1.5 sm:inline-flex">
+                        <strong className="font-mono text-sm text-[var(--c-fg)]">
+                          {diag.publicSeatSharePct != null ? `${diag.publicSeatSharePct}%` : '—'}
+                        </strong>
+                        <span className="text-[var(--c-muted-fg)]">
+                          基准 {PROVINCE_BENCHMARK_2026.publicSharePct}% · 公{diag.publicSchools}/民{diag.privateSchools}校
                         </span>
-                        /基准{PROVINCE_BENCHMARK_2026.publicRatePct}% · 民办{' '}
-                        <span className={cn('font-semibold', getRateTextClass(diag.privateWeightedRatePct))}>
-                          {diag.privateWeightedRatePct != null ? `${diag.privateWeightedRatePct}%` : '—'}
+                      </div>
+                    </div>
+
+                    <div className="rounded-md bg-[var(--c-bg)] px-2.5 py-2 sm:bg-transparent sm:p-0">
+                      <span className="text-[var(--c-muted-fg)]">计划/报名比</span>
+                      <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5 sm:mt-0 sm:ml-1.5 sm:inline-flex">
+                        <strong className={cn('font-mono text-sm', getRateTextClass(diag.weightedRatePct))}>
+                          {diag.weightedRatePct != null ? `${diag.weightedRatePct}%` : '—'}
+                        </strong>
+                        <span className="text-[var(--c-muted-fg)]">
+                          公{' '}
+                          <span className={cn('font-semibold', getRateTextClass(diag.publicWeightedRatePct))}>
+                            {diag.publicWeightedRatePct != null ? `${diag.publicWeightedRatePct}%` : '—'}
+                          </span>
+                          {' / 民 '}
+                          <span className={cn('font-semibold', getRateTextClass(diag.privateWeightedRatePct))}>
+                            {diag.privateWeightedRatePct != null ? `${diag.privateWeightedRatePct}%` : '—'}
+                          </span>
                         </span>
-                        /基准{PROVINCE_BENCHMARK_2026.privateRatePct}%）
-                      </span>
-                    </span>
+                      </div>
+                    </div>
                   </div>
 
-                  <Link href={analysisHref} className="shrink-0">
-                    <Button type="link" size="small" icon={<ArrowRight size={13} />} iconPlacement="end" className="px-0 text-xs font-semibold">
-                      深度择校分析
-                    </Button>
-                  </Link>
+                  <ActionLink href={analysisHref} className="shrink-0 font-semibold">
+                    深度择校分析
+                  </ActionLink>
                 </div>
 
                 {diag.topCourses.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--c-border)] pt-2 text-xs">
-                    <span className="text-[var(--c-muted-fg)]">高频通用专业课 Top 5：</span>
+                  <div className="scroll-x-thin flex items-center gap-1.5 border-t border-[var(--c-border)] pt-2.5 text-xs sm:flex-wrap">
+                    <span className="shrink-0 text-[var(--c-muted-fg)]">高频专业课：</span>
                     {diag.topCourses.map((c) => {
                       const active = filters.courseQuery.trim() === c.course;
                       return (
@@ -862,7 +661,7 @@ export function EligibleExplorer() {
                             setFilters((p) => ({ ...p, courseQuery: next }));
                             update({ course: next });
                           }}
-                          className="tnum m-0 border border-[var(--c-border)]"
+                          className="tnum shrink-0"
                         >
                           {c.course}（{c.schools}校）
                         </Tag.CheckableTag>
@@ -920,7 +719,7 @@ export function EligibleExplorer() {
           ) : sorted.length === 0 ? (
             <EmptyState
               title="没有符合条件的招生计划"
-              description="仅展示简章明确列出该专科专业（含官方旧称）、明确写出其所属专业类 / 大类，或不限专业的计划。可放宽城市、学费条件，或从 19 大类级联菜单选择标准名称。"
+              description="仅展示简章明确覆盖（含大类与不限专业）的计划。可放宽筛选条件，或按 19 大类级联选择标准名称。"
               action={<Button onClick={reset}>重置筛选</Button>}
             />
           ) : (
@@ -948,13 +747,27 @@ export function EligibleExplorer() {
                 >
                   <ul className="divide-y divide-[var(--c-border)]">
                     {g.items.map((item) => (
-                      <Row
+                      <PlanRowItem
                         key={item.id}
-                        item={item}
+                        row={item.row}
                         year={year}
-                        track={track}
-                        trackShort={trackShort}
+                        courses={item.courses}
+                        historyMode={track === 'regular' ? 'regular' : 'total'}
+                        variant="school"
                         showMajor={groupMode !== 'major'}
+                        matchLevel={item.match}
+                        matchReason={item.matchReason}
+                        yoyPct={item.yoyPct}
+                        showSourceCaliber
+                        metric={{
+                          plan: item.plan,
+                          planLabel: `${trackShort}计划`,
+                          applicants: item.row.applicantsNum,
+                          ratePct: item.row.planRatePct,
+                          subText: `${trackShort}计划${item.prevPlan !== null ? ` · 上年 ${item.prevPlan.toLocaleString('zh-CN')}` : ''}`,
+                          hideRateReason: track !== 'regular' && track !== 'all' ? '仅普通考生有网报数' : undefined,
+                          rateScopeNote: buildRateScopeNote({ track, applicantsSource: item.row.applicantsSource }),
+                        }}
                       />
                     ))}
                   </ul>
@@ -990,13 +803,13 @@ export function EligibleExplorer() {
                   key: 'unmatched-verify',
                   label: (
                     <span className="tnum text-xs font-semibold text-[var(--c-amber)]">
-                      待致电招办核实清单：模糊「相同或相近专业」({result.unmatchedVague.length} 条) · 报考范围未公布 ({result.unmatchedUnavailable.length} 条)
+                      待致电招办核实：模糊口径 ({result.unmatchedVague.length}) · 范围未公布 ({result.unmatchedUnavailable.length})
                     </span>
                   ),
                   children: (
                     <div className="space-y-3 text-xs">
                       <p className="text-[var(--c-fg-sub)]">
-                        为避免误导报考，以下简章使用「相同或相近专业」、附带前置条件或暂未公布范围的计划未计入上方确定可报列表；如需填报，请直接致电招生高校核实资格。
+                        以下计划因简章写「相同或相近专业」、附带前置条件或暂未公布范围，未计入确定可报列表，填报前请致电高校招办确认。
                       </p>
                       <ul className="divide-y divide-[var(--c-border)] rounded-md border border-[var(--c-border)] bg-[var(--c-card)]">
                         {[
@@ -1013,11 +826,7 @@ export function EligibleExplorer() {
                                 <Link href={`/majors/${item.row.majorId}`} className="text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
                                   {item.row.major}
                                 </Link>
-                                {item.row.type && (
-                                  <Tag color={item.row.type === '公办' ? 'green' : 'default'} className="m-0 text-xs">
-                                    {item.row.type}
-                                  </Tag>
-                                )}
+                                <SchoolTypeTag type={item.row.type} />
                                 <Tag color={tag === '模糊/前置条件' ? 'orange' : 'default'} className="m-0 text-xs">
                                   {tag}
                                 </Tag>

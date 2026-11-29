@@ -1,0 +1,60 @@
+// 全站统一的站内行动链接与外部来源链接原语，杜绝 `→` / `>` / 图标尺寸混用。
+
+import Link from 'next/link';
+import { ChevronRight, ExternalLink } from 'lucide-react';
+import { cn } from './cn';
+
+/** 站内跳转行动链接：统一使用细锐 ChevronRight 与微位移反馈。 */
+export function ActionLink({
+  href,
+  children,
+  className,
+}: {
+  href: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        'group inline-flex items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]',
+        className,
+      )}
+    >
+      <span>{children}</span>
+      <ChevronRight
+        size={14}
+        strokeWidth={1.85}
+        className="shrink-0 transition-transform duration-150 [@media(hover:hover)]:group-hover:translate-x-0.5"
+        aria-hidden
+      />
+    </Link>
+  );
+}
+
+/** 外部官方来源链接（简章原文、分数线/控线公告、省教育厅通知）：统一尺寸与新窗口安全属性。 */
+export function ExternalActionLink({
+  href,
+  children,
+  className,
+}: {
+  href: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]',
+        className,
+      )}
+    >
+      <span>{children}</span>
+      <ExternalLink size={12} strokeWidth={1.85} className="shrink-0" aria-hidden />
+    </a>
+  );
+}

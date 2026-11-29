@@ -19,6 +19,10 @@ const RULES = [
   { name: '版心写死', test: /max-w-\[\d+px\]/, when: wideMaxWidth },
   { name: '旧组件库', test: /@\/components\/tremor/ },
   { name: '硬编码色值', test: /(?:bg|text|border)-\[#[0-9a-fA-F]{3,8}\]/ },
+  { name: '箭头图标不统一（统一使用 ActionLink / ChevronRight）', test: /\bArrowRight\b/ },
+  { name: '外链图标散写（统一使用 ExternalActionLink）', test: /\bExternalLink\b/ },
+  { name: '表格原语散写（统一使用 DataTable）', test: /<Table\b/ },
+  { name: '折叠栏内联覆盖（统一使用 inline-collapse 类）', test: /\[&_\.ant-collapse-/ },
 ];
 
 function walk(dir) {

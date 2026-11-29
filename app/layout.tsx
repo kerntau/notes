@@ -1,21 +1,28 @@
 import type { Metadata } from 'next';
-import { Inter, Noto_Sans_SC } from 'next/font/google';
+import { Geist, Noto_Sans_SC, Plus_Jakarta_Sans } from 'next/font/google';
 import './global.css';
 import { Providers } from './providers';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { withBase } from '@/lib/zsb/base-path';
 
-const inter = Inter({
+/** 英文与拉丁正文字体：几何温润，与中文黑体重心自然衔接 */
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-inter',
+  variable: '--font-latin',
   display: 'swap',
 });
 
+/** 精密数据与数字字体：挺拔锐利，原生 tabular-nums 等宽对齐 */
+const geist = Geist({
+  subsets: ['latin'],
+  variable: '--font-num',
+  display: 'swap',
+});
+
+/** 中文字体：思源黑体 Variable 可变字体，全字重细腻平滑、跨平台告别微软雅黑 */
 const notoSansSC = Noto_Sans_SC({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
   variable: '--font-noto-sc',
   display: 'swap',
 });
@@ -39,7 +46,7 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-Hans" className={`${inter.variable} ${notoSansSC.variable}`} suppressHydrationWarning>
+    <html lang="zh-Hans" className={`${plusJakarta.variable} ${geist.variable} ${notoSansSC.variable}`} suppressHydrationWarning>
       <body className="flex min-h-screen flex-col">
         <Providers>
           <div className="flex min-h-screen flex-col">

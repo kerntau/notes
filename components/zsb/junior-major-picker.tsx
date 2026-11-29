@@ -137,7 +137,7 @@ export function JuniorMajorPicker({
         >
           <div className="min-w-0 flex-1">
             <label htmlFor="zsb-major-q" className="mb-1.5 block text-xs font-semibold text-[var(--c-fg-sub)]">
-              专科专业（支持输入检索，或下方按 19 大类级联选择）
+              专科专业
             </label>
             <AutoComplete
               value={input}
@@ -151,7 +151,7 @@ export function JuniorMajorPicker({
                 size="large"
                 allowClear
                 onClear={() => commit('')}
-                prefix={<Search size={15} strokeWidth={1.8} className="text-[var(--c-muted-fg)]" aria-hidden />}
+                prefix={<Search size={16} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
                 placeholder="输入专科专业，如：护理、信息安全技术应用"
               />
             </AutoComplete>
@@ -164,22 +164,22 @@ export function JuniorMajorPicker({
           </Button>
         </form>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--c-border)] pt-3">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-[var(--c-muted-fg)]">常用专科：</span>
+        <div className="flex flex-col gap-2.5 border-t border-[var(--c-border)] pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="scroll-x-thin flex items-center gap-1.5 text-xs sm:flex-wrap">
+            <span className="shrink-0 text-[var(--c-muted-fg)]">常用：</span>
             {hotMajors.map((name) => (
               <Tag.CheckableTag
                 key={name}
                 checked={value === name}
                 onChange={() => commit(value === name ? '' : name)}
-                className="m-0 border border-[var(--c-border)]"
+                className="shrink-0"
               >
                 {name}
               </Tag.CheckableTag>
             ))}
             {value && (
-              <Button type="link" size="small" onClick={() => commit('')} className="px-1 text-xs">
-                清空并看全部
+              <Button type="link" size="small" onClick={() => commit('')} className="shrink-0 px-1 text-xs">
+                清空
               </Button>
             )}
           </div>
@@ -192,12 +192,12 @@ export function JuniorMajorPicker({
                 filter: (inputValue, path) =>
                   path.some((option) => String(option.label ?? '').toLowerCase().includes(inputValue.toLowerCase())),
               }}
-              placeholder={`按 19 大类级联选专科（${vocTotal || '标准目录'}）`}
+              placeholder={`按 19 大类级联选择（${vocTotal || '标准目录'}）`}
               onChange={(val) => {
                 const chosen = val?.[val.length - 1];
                 commit(chosen ? String(chosen) : '');
               }}
-              className="w-full sm:w-[280px]"
+              className="w-full sm:w-[272px]"
             />
           )}
         </div>
@@ -208,10 +208,8 @@ export function JuniorMajorPicker({
             showIcon
             title={
               <span className="text-xs">
-                已识别教育部标准专科专业：<strong>{resolved.code} {resolved.name}</strong> · 专业类{' '}
-                <strong>{resolved.classCode} {resolved.majorClass}</strong> · 大类{' '}
-                <strong>{resolved.categoryCode} {resolved.category}</strong>
-                {resolved.aliases.length > 0 ? ` · 含旧称：${resolved.aliases.join('、')}` : ''}
+                标准目录：<strong>{resolved.code} {resolved.name}</strong> · {resolved.classCode} {resolved.majorClass} · {resolved.categoryCode} {resolved.category}
+                {resolved.aliases.length > 0 ? `（含旧称：${resolved.aliases.join('、')}）` : ''}
               </span>
             }
           />
@@ -222,7 +220,7 @@ export function JuniorMajorPicker({
             showIcon
             title={
               <span className="text-xs">
-                「{value}」不在教育部 2021 高职专业目录中，当前只按简章原文精确匹配，不会识别所属大类。建议使用右侧「按 19 大类级联选专科」选择标准名称。
+                「{value}」不在教育部 2021 高职目录中，当前仅按简章原文精确匹配；建议通过「按 19 大类级联选择」选取标准名称。
               </span>
             }
           />

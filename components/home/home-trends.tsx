@@ -1,10 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { Card, Segmented } from 'antd';
-import { ChevronRight } from 'lucide-react';
 import { POLICY_MARK_LINES } from '@/lib/zsb/metrics';
+import { ActionLink } from '@/components/ui/action-link';
 import { SimpleChart } from '@/components/ui/simple-chart';
 
 export type HomeTrendPoint = {
@@ -57,38 +56,29 @@ export function HomeTrends({ rows }: { rows: HomeTrendPoint[] }) {
         </p>
       )}
 
-      <div key={tab} className="soft-reveal">
-        {tab === 'scale' ? (
-          <SimpleChart
-            height={264}
-            markLines={POLICY_MARK_LINES}
-            xData={rows.map((r) => r.year)}
-            series={[
-              { name: '招生总计划', data: rows.map((r) => r.planTotal), color: '#1c5bd6' },
-              { name: '报名总人数', data: rows.map((r) => r.applicantsTotal), color: '#d46b17' },
-            ]}
-          />
-        ) : (
-          <SimpleChart
-            height={264}
-            unit="人"
-            rightUnit="%"
-            markLines={POLICY_MARK_LINES}
-            xData={rows.map((r) => r.year)}
-            series={[
-              { name: '公办普通计划', data: rows.map((r) => r.planRegularPublic), type: 'bar', stack: 'reg', color: '#0f8564' },
-              { name: '民办普通计划', data: rows.map((r) => r.planRegularPrivate), type: 'bar', stack: 'reg', color: '#9fb3d1' },
-              { name: '公办占比', data: rows.map((r) => r.publicSharePct), type: 'line', yAxisIndex: 1, unit: '%', color: '#d46b17' },
-            ]}
-          />
-        )}
-      </div>
+      <SimpleChart
+        height={256}
+        unit="人"
+        rightUnit={tab === 'split' ? '%' : undefined}
+        markLines={POLICY_MARK_LINES}
+        xData={rows.map((r) => r.year)}
+        series={
+          tab === 'scale'
+            ? [
+                { name: '招生总计划', data: rows.map((r) => r.planTotal), color: '#1c5bd6' },
+                { name: '报名总人数', data: rows.map((r) => r.applicantsTotal), color: '#d46b17' },
+              ]
+            : [
+                { name: '公办普通计划', data: rows.map((r) => r.planRegularPublic), type: 'bar', stack: 'reg', color: '#0f8564' },
+                { name: '民办普通计划', data: rows.map((r) => r.planRegularPrivate), type: 'bar', stack: 'reg', color: '#9fb3d1' },
+                { name: '公办占比', data: rows.map((r) => r.publicSharePct), type: 'line', yAxisIndex: 1, unit: '%', color: '#d46b17' },
+              ]
+        }
+      />
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--c-border)] pt-3 text-xs text-[var(--c-muted-fg)]">
-        <span>2016—2026 年湖北省教育厅年度文件及高校简章汇总（虚线为关键政策节点）</span>
-        <Link href="/trends" className="group inline-flex items-center gap-0.5 font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-          完整趋势与补录分析 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
-        </Link>
+        <span>2016—2026 省厅与高校简章汇总 · 虚线为政策节点</span>
+        <ActionLink href="/trends">完整趋势与补录分析</ActionLink>
       </div>
     </Card>
   );

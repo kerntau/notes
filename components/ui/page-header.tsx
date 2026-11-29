@@ -33,7 +33,7 @@ export function PageHeader({
         <div className="min-w-0">
           <h1 className="text-balance text-xl font-bold tracking-tight text-[var(--c-fg)] sm:text-2xl">{title}</h1>
           {description && (
-            <p className="mt-1.5 max-w-[72ch] text-pretty text-sm leading-6 text-[var(--c-fg-sub)]">{description}</p>
+            <p className="mt-1.5 text-pretty text-sm leading-6 text-[var(--c-fg-sub)]">{description}</p>
           )}
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}

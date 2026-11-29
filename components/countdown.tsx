@@ -43,11 +43,11 @@ export function Countdown() {
     <div
       role="timer"
       aria-label="距离 2027 年湖北专升本预计考试日倒计时"
-      className="tnum inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-white/15 bg-white/10 px-3.5 py-2 text-xs text-white/90 backdrop-blur-md"
+      className="tnum inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md border border-white/15 bg-white/10 px-3 py-1.5 text-xs text-white/90 backdrop-blur-md sm:gap-x-3 sm:px-3.5 sm:py-2"
     >
       <span className="font-medium text-white/80">距 2027 统考（预计 {TARGET_2027.date}）</span>
-      <span className="inline-flex items-baseline gap-1 font-mono">
-        <strong className="text-lg font-bold leading-none text-[var(--c-banner-gold)]">{days}</strong>
+      <span className="inline-flex items-baseline gap-0.5 font-mono sm:gap-1">
+        <strong className="text-base font-bold leading-none text-[var(--c-banner-gold)] sm:text-lg">{days}</strong>
         <span className="text-white/75">天</span>
         <strong className="ml-1 text-sm font-semibold text-white">{hours}</strong>
         <span className="text-white/65">时</span>

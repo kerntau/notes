@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Card, Checkbox, Collapse, Segmented, Select, Table, Tag } from 'antd';
+import { Card, Checkbox, Collapse, Segmented, Select, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { ExternalLink } from 'lucide-react';
+import { DataTable } from '@/components/ui/data-table';
+import { StatTile } from '@/components/ui/stat-tile';
 import { loadVocationalIndex, type MajorEntity } from '@/lib/zsb/data';
 import { buildCourseClusters, buildTuitionCompetitionTiers } from '@/lib/zsb/analysis';
 import { POLICY_MARK_LINES, getRateTextClass, getRateVisual } from '@/lib/zsb/metrics';
@@ -13,12 +14,11 @@ import { matchScopeDetail, parseScope } from '@/lib/zsb/scope';
 import { resolveJuniorMajor, type VocationalIndex } from '@/lib/zsb/vocational';
 import { useZsbPrefs } from '@/lib/zsb/store';
 import { MajorCategoryBadge, SchoolEmblem } from '@/components/ui/domain-badges';
-import { PlanHistoryStrip } from '@/components/ui/plan-history-strip';
-import { PlanMetric } from '@/components/ui/plan-metric';
 import { RateLegend } from '@/components/ui/rate-legend';
 import { SimpleChart } from '@/components/ui/simple-chart';
 import { cn } from '@/components/ui/cn';
-import { ExamMetaTags, buildRateScopeNote } from '@/components/zsb/plan-badges';
+import { SchoolTypeTag, buildRateScopeNote } from '@/components/zsb/plan-badges';
+import { CourseSchoolCard, PlanRowItem } from '@/components/zsb/plan-item';
 
 const fmt = (n?: number | null) => (typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—');
 
@@ -194,14 +194,12 @@ export function MajorDetail({
         dataIndex: 'school',
         key: 'school',
         fixed: 'left',
-        width: 164,
+        width: 140,
         render: (_, row) => (
-          <Link href={`/schools/${row.schoolId}`} className="inline-flex max-w-[152px] items-center gap-1.5 font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] sm:max-w-none sm:gap-2">
+          <Link href={`/schools/${row.schoolId}`} className="inline-flex max-w-[126px] items-center gap-1.5 font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] sm:max-w-none sm:gap-2">
             <SchoolEmblem schoolId={row.schoolId} badge={row.badge} name={row.school} type={row.type} size="xs" />
             <span className="truncate">{row.school}</span>
-            {row.type && (
-              <Tag color={row.type === '公办' ? 'green' : 'default'} className="m-0 hidden text-xs sm:inline-block">{row.type}</Tag>
-            )}
+            <SchoolTypeTag type={row.type} className="hidden sm:inline-block" />
           </Link>
         ),
       },
@@ -262,7 +260,7 @@ export function MajorDetail({
   const hasDemandData = yearEntries.some((e) => e.applicants != null && e.applicants > 0);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <Card>
         <div className="space-y-4">
           <div className="flex items-start gap-3.5">
@@ -280,37 +278,33 @@ export function MajorDetail({
               )}
               {entity.tuitionRange && (
                 <p className="tnum text-xs leading-5 text-[var(--c-muted-fg)]">
-                  已公布学费区间：{entity.tuitionRange[0].toLocaleString('zh-CN')} — {entity.tuitionRange[1].toLocaleString('zh-CN')} 元/年
+                  已公布学费区间：{entity.tuitionRange[0].toLocaleString('zh-CN')}–{entity.tuitionRange[1].toLocaleString('zh-CN')} 元/年
                 </p>
               )}
             </div>
           </div>
 
-          <div className="tnum grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-md bg-[var(--c-bg)] px-4 py-3">
-              <p className="text-xs text-[var(--c-muted-fg)]">{latestYear} 总计划</p>
-              <p className="mt-1 text-lg font-bold text-[var(--c-fg)]">{fmt(entity.latestPlan)} 人</p>
-            </div>
-            <div className="rounded-md bg-[var(--c-bg)] px-4 py-3">
-              <p className="text-xs text-[var(--c-muted-fg)]">{latestYear} 报名总人数</p>
-              <p className="mt-1 text-lg font-bold text-[var(--c-fg)]">
-                {entity.latestApplicants != null ? `${fmt(entity.latestApplicants)} 人` : '未公布'}
-              </p>
-            </div>
-            <div className="rounded-md bg-[var(--c-bg)] px-4 py-3">
-              <p className="text-xs text-[var(--c-muted-fg)]">全省计划 / 报名比</p>
-              <p className={cn('mt-1 text-lg font-bold', getRateTextClass(entity.latestPlanRate))}>
-                {entity.latestPlanRate != null ? `${entity.latestPlanRate}%` : '—'}
-              </p>
-            </div>
-            <div className="rounded-md bg-[var(--c-bg)] px-4 py-3">
-              <p className="text-xs text-[var(--c-muted-fg)]">公办 / 民办校数</p>
-              <p className="mt-1 text-lg font-bold">
-                <span className="text-[var(--c-emerald)]">{entity.latestPublicSchools}</span>
-                <span className="mx-1 text-xs font-normal text-[var(--c-muted-fg)]">/</span>
-                <span className="text-[var(--c-fg-sub)]">{entity.latestPrivateSchools}</span>
-              </p>
-            </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+            <StatTile label={`${latestYear} 总计划`} value={`${fmt(entity.latestPlan)} 人`} />
+            <StatTile
+              label={`${latestYear} 报名人数`}
+              value={entity.latestApplicants != null ? `${fmt(entity.latestApplicants)} 人` : '未公布'}
+            />
+            <StatTile
+              label="全省计划/报名比"
+              value={entity.latestPlanRate != null ? `${entity.latestPlanRate}%` : '—'}
+              valueClassName={getRateTextClass(entity.latestPlanRate)}
+            />
+            <StatTile
+              label="公办 / 民办校数"
+              value={
+                <>
+                  <span className="text-[var(--c-emerald)]">{entity.latestPublicSchools}</span>
+                  <span className="mx-1 font-sans text-xs font-normal text-[var(--c-muted-fg)]">/</span>
+                  <span className="text-[var(--c-fg-sub)]">{entity.latestPrivateSchools}</span>
+                </>
+              }
+            />
           </div>
 
           {/* 竞争 × 学费梯度摘要条 */}
@@ -337,7 +331,7 @@ export function MajorDetail({
 
       {yearEntries.length > 1 && (
         <Card
-          title={chartTab === 'split' ? '历年招生计划构成（公办 vs 民办）' : '历年全省计划与报名人数走势'}
+          title={chartTab === 'split' ? '历年招生计划构成（公办 vs 民办）' : '历年全省计划与报名走势'}
           extra={
             hasDemandData ? (
               <Segmented<'split' | 'demand'>
@@ -352,95 +346,95 @@ export function MajorDetail({
             ) : undefined
           }
         >
-          {chartTab === 'split' ? (
-            <SimpleChart
-              height={240}
-              markLines={POLICY_MARK_LINES}
-              xData={yearEntries.map((e) => e.year)}
-              series={[
-                { name: '公办计划', data: yearEntries.map((e) => e.pub), type: 'bar', stack: 'maj', color: '#0f8564' },
-                { name: '民办计划', data: yearEntries.map((e) => e.pri), type: 'bar', stack: 'maj', color: '#9fb3d1' },
-              ]}
-            />
-          ) : (
-            <SimpleChart
-              height={240}
-              markLines={POLICY_MARK_LINES}
-              xData={yearEntries.map((e) => e.year)}
-              series={[
-                { name: '总招生计划', data: yearEntries.map((e) => e.plan), type: 'bar', color: '#1c5bd6' },
-                { name: '全省报名人数', data: yearEntries.map((e) => e.applicants), type: 'line', color: '#d46b17' },
-              ]}
-            />
-          )}
+          <SimpleChart
+            height={240}
+            markLines={POLICY_MARK_LINES}
+            xData={yearEntries.map((e) => e.year)}
+            series={
+              chartTab === 'split'
+                ? [
+                    { name: '公办计划', data: yearEntries.map((e) => e.pub), type: 'bar', stack: 'maj', color: '#0f8564' },
+                    { name: '民办计划', data: yearEntries.map((e) => e.pri), type: 'bar', stack: 'maj', color: '#9fb3d1' },
+                  ]
+                : [
+                    { name: '总招生计划', data: yearEntries.map((e) => e.plan), type: 'bar', color: '#1c5bd6' },
+                    { name: '全省报名人数', data: yearEntries.map((e) => e.applicants), type: 'line', color: '#d46b17' },
+                  ]
+            }
+          />
         </Card>
       )}
 
       <Card
         styles={{ body: { padding: 0 } }}
         title={
-          <div className="space-y-1 py-1">
-            <div className="text-sm font-bold text-[var(--c-fg)]">
+          <div className="space-y-0.5 py-0.5">
+            <div>
               {viewMode === 'matrix'
                 ? `各院校历年${matrixMetric === 'plan' ? '计划人数' : matrixMetric === 'applicants' ? '报名人数' : '计划/报名比'}总表（${matrixYears[0] ?? '—'}—${matrixYears[matrixYears.length - 1] ?? '—'}）`
                 : viewMode === 'courses'
-                  ? `${selectedYear} 年按专业课聚类备选院校（共 ${courseClusters.length} 门专业课）`
-                  : `${selectedYear} 年招生院校、分数线与考试科目`}
+                  ? `${selectedYear} 年按专业课聚类（共 ${courseClusters.length} 门）`
+                  : `${selectedYear} 年招生院校与考试科目`}
             </div>
             <p className="tnum text-xs font-normal text-[var(--c-muted-fg)]">
               {viewMode === 'matrix'
                 ? `共 ${matrixRows.length} 所院校 · 固定首列横向对比`
                 : viewMode === 'courses'
-                  ? `同考同一门专业课可在网报期低成本切校 · 显示 ${visible.length} 所院校`
-                  : `显示 ${visible.length} / ${plans.length} 所院校 · 附该校历年人数、分数线与教材`}
+                  ? `同考专业课可在网报期低成本切校 · 显示 ${visible.length} 所`
+                  : `显示 ${visible.length} / ${plans.length} 所院校`}
             </p>
-            <RateLegend className="font-normal" />
           </div>
         }
         extra={
-          <div className="flex flex-wrap items-center gap-2 py-2">
+          <div className="scroll-x-thin max-w-full">
             <Segmented<'cards' | 'courses' | 'matrix'>
               size="small"
               value={viewMode}
               onChange={setViewMode}
               options={[
                 { value: 'cards', label: '详细与科目' },
-                { value: 'courses', label: '按专业课聚类' },
+                { value: 'courses', label: '按专业课' },
                 { value: 'matrix', label: '历年总表' },
               ]}
             />
+          </div>
+        }
+      >
+        <div className="space-y-2.5 border-b border-[var(--c-border)] bg-[var(--c-bg)]/50 px-4 py-2.5 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {viewMode === 'matrix' && (
+                <Segmented<MatrixMetric>
+                  size="small"
+                  value={matrixMetric}
+                  onChange={setMatrixMetric}
+                  options={[
+                    { value: 'plan', label: '计划' },
+                    { value: 'applicants', label: '报名' },
+                    { value: 'rate', label: '计划/报名比' },
+                  ]}
+                />
+              )}
 
-            {viewMode === 'matrix' && (
-              <Segmented<MatrixMetric>
-                size="small"
-                value={matrixMetric}
-                onChange={setMatrixMetric}
-                options={[
-                  { value: 'plan', label: '计划' },
-                  { value: 'applicants', label: '报名' },
-                  { value: 'rate', label: '计划/报名比' },
-                ]}
-              />
-            )}
+              {viewMode !== 'matrix' && availableYears.length > 1 && (
+                <Select
+                  size="small"
+                  value={String(selectedYear)}
+                  options={availableYears.map((y) => ({ value: String(y), label: `${y} 年` }))}
+                  onChange={(v) => setSelectedYear(Number(v) || latestYear)}
+                  className="w-[92px]"
+                />
+              )}
 
-            {viewMode !== 'matrix' && availableYears.length > 1 && (
-              <Select
-                size="small"
-                value={String(selectedYear)}
-                options={availableYears.map((y) => ({ value: String(y), label: `${y} 年` }))}
-                onChange={(v) => setSelectedYear(Number(v) || latestYear)}
-                className="w-[92px]"
-              />
-            )}
-
-            {viewMode !== 'matrix' && juniorTerm.length >= 2 && (
-              <>
-                <Tag color="blue" className="m-0 text-xs">「{juniorTerm}」可报 {eligibleCount} 所</Tag>
-                <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
-                  <span className="text-xs">仅看可报</span>
-                </Checkbox>
-              </>
-            )}
+              {viewMode !== 'matrix' && juniorTerm.length >= 2 && (
+                <>
+                  <Tag color="blue" className="m-0 text-xs">「{juniorTerm}」可报 {eligibleCount} 所</Tag>
+                  <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
+                    <span className="text-xs">仅看可报</span>
+                  </Checkbox>
+                </>
+              )}
+            </div>
 
             <Segmented
               size="small"
@@ -453,257 +447,87 @@ export function MajorDetail({
               ]}
             />
           </div>
-        }
-      >
-        {viewMode === 'matrix' ? (
-          <Table<MajorMatrixRow>
-            rowKey="schoolId"
-            size="small"
-            columns={matrixColumns}
-            dataSource={matrixRows}
-            pagination={false}
-            scroll={{ x: 'max-content' }}
-          />
-        ) : viewMode === 'courses' ? (
-          courseClusters.length === 0 ? (
-            <div className="p-6 text-center text-xs text-[var(--c-muted-fg)]">暂无专业课分类信息</div>
-          ) : (
-            <div className="divide-y divide-[var(--c-border)]">
-              {courseClusters.map((cluster) => {
-                const rv = getRateVisual(cluster.weightedRatePct);
-                return (
-                  <div key={cluster.course} className="space-y-3 p-4 sm:p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-[var(--c-fg)]">{cluster.course}</span>
-                        {cluster.hasMath && <Tag color="orange" className="m-0 text-xs">高数类</Tag>}
-                        <Tag color="blue" className="tnum m-0 text-xs">
-                          共 {cluster.schools} 校（公 {cluster.publicSchools} · 民 {cluster.privateSchools}）
-                        </Tag>
-                        <span className="tnum text-xs text-[var(--c-muted-fg)]">
-                          稳定 {cluster.stableCount}/{cluster.rows}
-                        </span>
-                      </div>
-                      <div className="tnum flex items-center gap-3 text-xs">
-                        <span className="text-[var(--c-fg-sub)]">计划 {fmt(cluster.seats)} 人</span>
-                        <span className={cn('font-mono font-bold', rv.textClass)}>
-                          加权报录比 {cluster.weightedRatePct != null ? `${cluster.weightedRatePct}%` : '—'}
-                        </span>
-                      </div>
-                    </div>
 
-                    <div className="grid gap-2.5 md:grid-cols-2">
-                      {cluster.items.map((item) => {
-                        const irv = getRateVisual(item.row.planRatePct);
-                        return (
-                          <div
-                            key={item.id}
-                            className="flex items-start justify-between gap-3 rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] px-3 py-2.5"
-                          >
-                            <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                              <SchoolEmblem
-                                schoolId={item.row.schoolId}
-                                badge={item.row.schoolBadge}
-                                name={item.row.school}
-                                type={item.row.type}
-                                size="sm"
-                                className="mt-0.5"
-                              />
-                              <div className="min-w-0 flex-1 space-y-1">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <Link
-                                    href={`/schools/${item.row.schoolId}`}
-                                    className="truncate text-sm font-bold text-[var(--c-fg)] hover:text-[var(--c-accent)]"
-                                  >
-                                    {item.row.school}
-                                  </Link>
-                                  {item.row.type && (
-                                    <Tag color={item.row.type === '公办' ? 'green' : 'default'} className="m-0 text-xs">
-                                      {item.row.type}
-                                    </Tag>
-                                  )}
-                                  {item.match === 'yes' && <Tag color="green" className="m-0 text-xs">明确可报</Tag>}
-                                  {item.match === 'category' && <Tag color="purple" className="m-0 text-xs">大类覆盖</Tag>}
-                                  {item.match === 'unrestricted' && <Tag color="blue" className="m-0 text-xs">不限专业</Tag>}
-                                </div>
-                                <p className="tnum text-xs text-[var(--c-muted-fg)]">
-                                  {item.courses.join(' + ')}
-                                  {item.row.examTotalScoreNum ? ` · ${item.row.examTotalScoreNum}分` : ''}
-                                  {' · '}
-                                  {item.row.tuitionNum ? `¥${fmt(item.row.tuitionNum)}/年` : (item.row.tuition || '按本科标准')}
-                                </p>
-                                <div className="flex flex-wrap items-center gap-1">
-                                  <ExamMetaTags
-                                    examStability={item.row.examStability}
-                                    examStabilityNote={item.row.examStabilityNote}
-                                    examTotalScoreNum={item.row.examTotalScoreNum}
-                                    examPublicCourse={item.row.examPublicCourse}
-                                  />
-                                </div>
-                              </div>
-                            </div>
+          <RateLegend />
+        </div>
 
-                            <div className="tnum shrink-0 text-right text-xs">
-                              <p className="font-mono font-bold text-[var(--c-fg)]">{fmt(item.row.planTotalNum)} 人</p>
-                              <p className={cn('font-mono font-semibold', irv.textClass)}>
-                                {item.row.planRatePct != null ? `${item.row.planRatePct}%` : '未公布'}
-                              </p>
-                              {item.row.applicantsNum != null && (
-                                <p className="text-[var(--c-muted-fg)]">{fmt(item.row.applicantsNum)} 报</p>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )
-        ) : (
-          <ul className="divide-y divide-[var(--c-border)]">
-            {visible.map(({ row, history, level, reason, courses }) => {
-              const hasDrawer = Boolean(row.scope || row.examBooks || row.examLine || row.scoreNote);
-              const drawerTags = [
-                row.scope ? '报考范围' : null,
-                row.examBooks ? '参考教材' : null,
-                row.examLine || row.scoreNote ? '分数线/单科线' : null,
-              ].filter(Boolean);
-
-              return (
-                <li key={`${row.schoolId}-${row.majorId}`} className="px-4 py-4 transition-colors hover:bg-[var(--c-accent-soft)]/30 sm:px-5">
-                  <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-5">
-                    <div className="flex min-w-0 flex-1 items-start gap-3">
-                      <Link href={`/schools/${row.schoolId}`} className="mt-0.5 shrink-0">
-                        <SchoolEmblem schoolId={row.schoolId} badge={row.schoolBadge} name={row.school} type={row.type} size="md" />
-                      </Link>
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Link href={`/schools/${row.schoolId}`} className="text-base font-bold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
-                            {row.school}
-                          </Link>
-                          {row.type && (
-                            <Tag color={row.type === '公办' ? 'green' : 'default'} className="m-0 text-xs">{row.type}</Tag>
-                          )}
-                          {level === 'yes' && (
-                            <Tag color="green" className="m-0 text-xs">专业明确可报{reason ? ` · ${reason}` : ''}</Tag>
-                          )}
-                          {level === 'category' && (
-                            <Tag color="purple" className="m-0 text-xs">所属大类覆盖{reason ? ` · ${reason}` : ''}</Tag>
-                          )}
-                          {level === 'unrestricted' && (
-                            <Tag color="blue" className="m-0 text-xs">不限专业</Tag>
-                          )}
-                        </div>
-
-                        <div className="tnum flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--c-fg-sub)]">
-                          <Tag color="blue" className="m-0 text-xs">
-                            {row.examPublicCourse ? '英语 + ' : ''}{courses.length ? courses.join(' + ') : '科目未公布'}
-                            {row.examTotalScoreNum ? ` · ${row.examTotalScoreNum}分` : ''}
+        <div key={viewMode} className="soft-fade">
+          {viewMode === 'matrix' ? (
+            <DataTable<MajorMatrixRow>
+              flush
+              rowKey="schoolId"
+              columns={matrixColumns}
+              dataSource={matrixRows}
+            />
+          ) : viewMode === 'courses' ? (
+            courseClusters.length === 0 ? (
+              <div className="p-6 text-center text-xs text-[var(--c-muted-fg)]">暂无专业课分类信息</div>
+            ) : (
+              <div className="divide-y divide-[var(--c-border)]">
+                {courseClusters.map((cluster) => {
+                  const rv = getRateVisual(cluster.weightedRatePct);
+                  return (
+                    <div key={cluster.course} className="space-y-3 p-4 sm:p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold text-[var(--c-fg)]">{cluster.course}</span>
+                          {cluster.hasMath && <Tag color="orange" className="m-0 text-xs">高数类</Tag>}
+                          <Tag color="blue" className="tnum m-0 text-xs">
+                            {cluster.schools} 校（公{cluster.publicSchools}·民{cluster.privateSchools}）
                           </Tag>
-                          <ExamMetaTags
-                            examStability={row.examStability}
-                            examStabilityNote={row.examStabilityNote}
-                            examTotalScoreNum={row.examTotalScoreNum}
-                            examPublicCourse={row.examPublicCourse}
-                          />
-                          {row.location && <span className="text-[var(--c-muted-fg)]">{row.location}</span>}
-                          <span className="text-[var(--c-muted-fg)]">
-                            {row.tuitionNum ? `¥${row.tuitionNum.toLocaleString('zh-CN')}/年` : (row.tuition || '按本科标准')}
+                          <span className="tnum text-xs text-[var(--c-muted-fg)]">
+                            稳定 {cluster.stableCount}/{cluster.rows}
                           </span>
-                          {row.minScoreNum != null && (
-                            <Tag color="green" className="m-0 text-xs font-semibold">
-                              最低 {row.minScoreNum} 分{row.minEnglishNum != null ? `（末位英语 ${row.minEnglishNum}）` : ''}
-                            </Tag>
-                          )}
-                          {row.specialMinScoreNum != null && (
-                            <Tag color="orange" className="m-0 text-xs">专项 {row.specialMinScoreNum} 分</Tag>
-                          )}
                         </div>
+                        <div className="tnum flex items-center gap-3 text-xs">
+                          <span className="text-[var(--c-fg-sub)]">计划 {fmt(cluster.seats)} 人</span>
+                          <span className={cn('font-mono font-bold', rv.textClass)}>
+                            计划/报名 {cluster.weightedRatePct != null ? `${cluster.weightedRatePct}%` : '—'}
+                          </span>
+                        </div>
+                      </div>
 
-                        <PlanHistoryStrip history={history} activeYear={selectedYear} mode="regular" maxRecent={5} />
-
-                        {hasDrawer && (
-                          <Collapse
-                            ghost
-                            size="small"
-                            destroyOnHidden
-                            className="[&_.ant-collapse-header]:!px-0 [&_.ant-collapse-header]:!py-0.5 [&_.ant-collapse-content-box]:!px-0 [&_.ant-collapse-content-box]:!pt-1.5 [&_.ant-collapse-content-box]:!pb-0"
-                            items={[
-                              {
-                                key: 'd',
-                                label: (
-                                  <span className="block truncate text-xs text-[var(--c-fg-sub)]">
-                                    <span className="font-medium">{drawerTags.join(' · ')}</span>
-                                    {row.scope && (
-                                      <span className="text-[var(--c-muted-fg)]">
-                                        {' '}— {row.scope.length > 42 ? `${row.scope.slice(0, 42)}…` : row.scope}
-                                      </span>
-                                    )}
-                                  </span>
-                                ),
-                                children: (
-                                  <div className="space-y-1.5 rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] p-3 text-xs leading-5">
-                                    {row.scope && (
-                                      <p className="whitespace-pre-wrap break-words text-[var(--c-fg)]">
-                                        <strong className="font-semibold">报考范围：</strong>{row.scope}
-                                      </p>
-                                    )}
-                                    {row.examBooks && (
-                                      <p className="break-words text-[var(--c-fg-sub)]">
-                                        <strong className="font-semibold text-[var(--c-fg)]">参考教材：</strong>{row.examBooks}
-                                      </p>
-                                    )}
-                                    {row.examLine && (
-                                      <p className="text-[var(--c-fg-sub)]">
-                                        <strong className="font-semibold text-[var(--c-fg)]">单科线：</strong>{row.examLine}
-                                      </p>
-                                    )}
-                                    {row.scoreNote && (
-                                      <p className="text-[var(--c-fg-sub)]">
-                                        <strong className="font-semibold text-[var(--c-fg)]">分数线说明：</strong>{row.scoreNote}
-                                      </p>
-                                    )}
-                                    <div className="flex flex-wrap items-center gap-4">
-                                      {row.sourceUrl && (
-                                        <a href={row.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                                          简章原文 <ExternalLink size={11} aria-hidden />
-                                        </a>
-                                      )}
-                                      {row.scoreSourceUrl && (
-                                        <a href={row.scoreSourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                                          分数线/控线公告 <ExternalLink size={11} aria-hidden />
-                                        </a>
-                                      )}
-                                    </div>
-                                  </div>
-                                ),
-                              },
-                            ]}
-                          />
-                        )}
+                      <div className="grid gap-2.5 md:grid-cols-2">
+                        {cluster.items.map((item) => (
+                          <CourseSchoolCard key={item.id} item={item} showMatch surface="bg" />
+                        ))}
                       </div>
                     </div>
-
-                    <PlanMetric
-                      plan={row.planTotalNum}
-                      planLabel={`${selectedYear} 计划`}
-                      applicants={row.applicantsNum}
-                      ratePct={row.planRatePct}
-                      subText={`普通 ${fmt(row.planRegularNum)}`}
-                      rateScopeNote={buildRateScopeNote({
-                        track: 'regular',
-                        applicantsSource: row.applicantsSource,
-                        planIncludesAllTracks: true,
-                      })}
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                  );
+                })}
+              </div>
+            )
+          ) : (
+            <ul className="divide-y divide-[var(--c-border)]">
+              {visible.map(({ row, history, level, reason, courses }) => (
+                <PlanRowItem
+                  key={`${row.schoolId}-${row.majorId}`}
+                  row={row}
+                  year={selectedYear}
+                  courses={courses}
+                  history={history}
+                  historyMode="regular"
+                  variant="school"
+                  showMajor={false}
+                  matchLevel={level}
+                  matchReason={reason}
+                  metric={{
+                    plan: row.planTotalNum,
+                    planLabel: `${selectedYear} 计划`,
+                    applicants: row.applicantsNum,
+                    ratePct: row.planRatePct,
+                    subText: `普通 ${fmt(row.planRegularNum)}`,
+                    rateScopeNote: buildRateScopeNote({
+                      track: 'regular',
+                      applicantsSource: row.applicantsSource,
+                      planIncludesAllTracks: true,
+                    }),
+                  }}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
       </Card>
 
       {discontinuedSchools.length > 0 && (

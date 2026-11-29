@@ -244,7 +244,7 @@ export function HomeSearch() {
             size="large"
             variant="borderless"
             allowClear
-            prefix={<Search size={16} strokeWidth={1.8} className="text-[var(--c-muted-fg)]" aria-hidden />}
+            prefix={<Search size={16} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
             placeholder={current.placeholder}
             aria-label={current.placeholder}
           />
@@ -254,14 +254,14 @@ export function HomeSearch() {
         </Button>
       </form>
 
-      <Space size={[12, 6]} wrap className="text-xs text-white/80">
+      <Space size={[10, 4]} wrap className="text-xs text-white/80">
         <span>热门：</span>
         {HOT_BY_MODE[mode].map((item) => (
           <button
             key={item}
             type="button"
             onClick={() => runHot(item)}
-            className="text-white/95 transition-colors hover:text-[var(--c-banner-gold)]"
+            className="rounded-sm px-1 py-0.5 text-white/95 transition-colors hover:text-[var(--c-banner-gold)]"
           >
             {item}
           </button>

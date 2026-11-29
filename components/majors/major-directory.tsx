@@ -8,6 +8,7 @@ import { loadMajors, type MajorEntity } from '@/lib/zsb/data';
 import { getRateTextClass } from '@/lib/zsb/metrics';
 import { useEligibleSummary } from '@/lib/zsb/use-eligible-summary';
 import { useUrlParams } from '@/lib/use-url-params';
+import { ActionLink } from '@/components/ui/action-link';
 import { CategoryGlyph, MajorCategoryBadge } from '@/components/ui/domain-badges';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
 import { RateLegend } from '@/components/ui/rate-legend';
@@ -83,14 +84,14 @@ export function MajorDirectory() {
     onlyEligible;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <Card size="small">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <Input
               allowClear
-              prefix={<Search size={14} className="text-[var(--c-muted-fg)]" aria-hidden />}
-              placeholder="搜本科专业名称、专业代码或常见专业课，如：护理学、数据结构"
+              prefix={<Search size={14} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
+              placeholder="搜本科专业、代码或常见专业课，如：护理学、数据结构"
               value={params.q}
               onChange={(e) => update({ q: e.target.value })}
               className="w-full sm:min-w-[220px] sm:flex-1"
@@ -125,7 +126,7 @@ export function MajorDirectory() {
             {dirty && (
               <Button
                 type="link"
-                icon={<RotateCcw size={13} />}
+                icon={<RotateCcw size={13} strokeWidth={1.85} aria-hidden />}
                 onClick={() => {
                   setOnlyEligible(false);
                   update(DEFAULTS);
@@ -137,13 +138,13 @@ export function MajorDirectory() {
           </div>
 
           {categoryCounts.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--c-border)] pt-3">
+            <div className="scroll-x-thin flex items-center gap-1.5 border-t border-[var(--c-border)] pt-2.5 sm:flex-wrap">
               <Tag.CheckableTag
                 checked={params.category === ''}
                 onChange={() => update({ category: '' })}
-                className="tnum m-0 border border-[var(--c-border)] px-2.5 py-0.5"
+                className="tnum shrink-0"
               >
-                <span className="inline-flex items-center whitespace-nowrap leading-5">
+                <span className="inline-flex items-center whitespace-nowrap">
                   全部门类 ({poolByStatus.length})
                 </span>
               </Tag.CheckableTag>
@@ -154,10 +155,10 @@ export function MajorDirectory() {
                     key={c.name}
                     checked={active}
                     onChange={() => update({ category: active ? '' : c.name })}
-                    className="tnum m-0 border border-[var(--c-border)] px-2.5 py-0.5"
+                    className="tnum shrink-0"
                   >
-                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap leading-5">
-                      <CategoryGlyph category={c.name} size={14} active={active} />
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                      <CategoryGlyph category={c.name} size={13} active={active} />
                       <span>{c.name} ({c.count})</span>
                     </span>
                   </Tag.CheckableTag>
@@ -166,36 +167,34 @@ export function MajorDirectory() {
             </div>
           )}
 
-          {hasJunior && (
-            <div className="tnum flex flex-wrap items-center justify-between gap-2 border-t border-[var(--c-border)] pt-2.5 text-xs">
-              <div className="flex flex-wrap items-center gap-2">
-                <Tag color="blue" className="m-0 text-xs">
-                  已联动专科「{juniorMajor}」
-                  {readySummary ? ` · 2026 可报 ${byMajor.size} 个本科专业` : ' · 计算可报中…'}
-                </Tag>
-                <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
-                  <span className="text-xs font-medium text-[var(--c-fg)]">仅看我可报</span>
-                </Checkbox>
-              </div>
-              <Link href="/eligible" className="font-medium text-[var(--c-accent)] hover:text-[var(--c-accent-hover)]">
-                切换专科专业 →
-              </Link>
+          <div className="tnum flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--c-border)] pt-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium text-[var(--c-fg-sub)]">
+                {loading ? '载入中…' : `共 ${filtered.length} 个本科专业`}
+              </span>
+              {hasJunior && (
+                <>
+                  <span className="text-[var(--c-border-strong)]" aria-hidden>|</span>
+                  <Tag color="blue" className="m-0 text-xs">
+                    已联动「{juniorMajor}」
+                    {readySummary ? ` · 可报 ${byMajor.size} 个专业` : ' · 计算中…'}
+                  </Tag>
+                  <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
+                    <span className="text-xs font-medium text-[var(--c-fg)]">仅看我可报</span>
+                  </Checkbox>
+                  <ActionLink href="/eligible">切换</ActionLink>
+                </>
+              )}
             </div>
-          )}
+            <RateLegend />
+          </div>
         </div>
       </Card>
 
       {error && <ErrorState message={error} />}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="tnum text-xs text-[var(--c-muted-fg)]">
-          {loading ? '载入中…' : `共 ${filtered.length} 个本科专业 · 点击查看各招生院校历年人数、考试科目、分数线与参考教材`}
-        </p>
-        <RateLegend />
-      </div>
-
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <Card key={i}><Skeleton active paragraph={{ rows: 3 }} /></Card>
           ))}
@@ -203,7 +202,7 @@ export function MajorDirectory() {
       ) : filtered.length === 0 ? (
         <EmptyState title="没有匹配的专业" description="尝试清空学科筛选、取消「仅看我可报」或更换关键词。" />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {filtered.map((major) => {
             const totalLP = Math.max(1, (major.latestPublicPlan ?? 0) + (major.latestPrivatePlan ?? 0));
             const pubPct = Math.round(((major.latestPublicPlan ?? 0) / totalLP) * 100);
@@ -216,7 +215,9 @@ export function MajorDirectory() {
                     <MajorCategoryBadge name={major.name} category={major.majorCategory} size="md" />
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="truncate text-base font-bold text-[var(--c-fg)]">{major.name}</h3>
+                        <h3 className="truncate text-base font-bold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]">
+                          {major.name}
+                        </h3>
                         {major.majorCategory && (
                           <Tag className="m-0 shrink-0 text-xs">{major.majorCategory}</Tag>
                         )}
@@ -275,7 +276,7 @@ export function MajorDirectory() {
                         </Tag>
                       )}
                     </div>
-                    <ChevronRight size={15} strokeWidth={1.9} className="shrink-0 text-[var(--c-muted-fg)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--c-accent)]" aria-hidden />
+                    <ChevronRight size={15} strokeWidth={1.85} className="shrink-0 text-[var(--c-muted-fg)] transition-transform duration-150 [@media(hover:hover)]:group-hover:translate-x-0.5 group-hover:text-[var(--c-accent)]" aria-hidden />
                   </div>
                 </Card>
               </Link>

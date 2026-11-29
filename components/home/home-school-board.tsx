@@ -2,13 +2,15 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Card, Table, Tag } from 'antd';
+import { Card, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { ChevronRight } from 'lucide-react';
 import { getRateTextClass } from '@/lib/zsb/metrics';
+import { ActionLink } from '@/components/ui/action-link';
+import { DataTable } from '@/components/ui/data-table';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
 import { RateLegend } from '@/components/ui/rate-legend';
 import { cn } from '@/components/ui/cn';
+import { SchoolTypeTag } from '@/components/zsb/plan-badges';
 
 export type HomeSchoolItem = {
   id: string;
@@ -59,7 +61,7 @@ export function HomeSchoolBoard({
 
   const columns: ColumnsType<HomeSchoolItem> = [
     {
-      title: '院校名称 · 城市与学费',
+      title: '院校',
       dataIndex: 'name',
       key: 'name',
       render: (_, s) => {
@@ -74,11 +76,7 @@ export function HomeSchoolBoard({
                 <span className="truncate text-sm font-bold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]">
                   {s.name}
                 </span>
-                {s.type && (
-                  <Tag color={s.type === '公办' ? 'green' : 'default'} className="m-0 text-xs">
-                    {s.type}
-                  </Tag>
-                )}
+                <SchoolTypeTag type={s.type} />
                 {s.scoreMinRange2026 && (
                   <Tag color="blue" className="m-0 hidden text-xs sm:inline-block">含分数线</Tag>
                 )}
@@ -93,30 +91,30 @@ export function HomeSchoolBoard({
       },
     },
     {
-      title: <span className="whitespace-nowrap">2026计划</span>,
+      title: '2026计划',
       dataIndex: 'latestPlan',
       key: 'latestPlan',
       align: 'right',
-      width: 88,
+      width: 78,
       sorter: (a, b) => (a.latestPlan ?? -1) - (b.latestPlan ?? -1),
       render: (val: number | null) => <span className="tnum font-bold text-[var(--c-fg)]">{fmt(val)}</span>,
     },
     {
-      title: <span className="whitespace-nowrap">2026报名</span>,
+      title: '2026报名',
       dataIndex: 'latestApplicants',
       key: 'latestApplicants',
       align: 'right',
-      width: 104,
+      width: 96,
       responsive: ['sm'],
       sorter: (a, b) => (a.latestApplicants ?? -1) - (b.latestApplicants ?? -1),
       render: (val: number | null) => <span className="tnum text-[var(--c-fg-sub)]">{fmt(val)}</span>,
     },
     {
-      title: <span className="whitespace-nowrap">计划/报名</span>,
+      title: '计划/报名',
       dataIndex: 'latestPlanRate',
       key: 'latestPlanRate',
       align: 'right',
-      width: 96,
+      width: 84,
       sorter: (a, b) => (a.latestPlanRate ?? 999) - (b.latestPlanRate ?? 999),
       render: (val: number | null) => (
         <span className={cn('tnum font-bold', getRateTextClass(val))}>
@@ -139,31 +137,29 @@ export function HomeSchoolBoard({
       onTabChange={(k) => setTab(k as BoardTab)}
       tabProps={{ size: 'small' }}
       tabBarExtraContent={
-        <Link href="/schools" className="group hidden items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)] sm:inline-flex">
-          全部 {totalLabelCount} 所院校 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
-        </Link>
+        <ActionLink href="/schools" className="hidden sm:inline-flex">
+          全部 {totalLabelCount} 所院校
+        </ActionLink>
       }
     >
-      <div key={tab} className="soft-reveal">
-        <Table<HomeSchoolItem>
+      <div key={tab} className="soft-fade">
+        <DataTable<HomeSchoolItem>
+          flush
           rowKey="id"
-          size="small"
           columns={columns}
           dataSource={list}
-          pagination={false}
-          scroll={{ x: 'max-content' }}
         />
       </div>
-      <div className="border-t border-[var(--c-border)] px-4 py-2.5">
+      <div className="border-t border-[var(--c-border)] px-3.5 py-2.5 sm:px-4">
         <RateLegend />
       </div>
       <div className="flex border-t border-[var(--c-border)] sm:hidden">
-        <Link
+        <ActionLink
           href="/schools"
-          className="group flex min-h-[42px] w-full items-center justify-center gap-1 text-xs font-medium text-[var(--c-accent)] transition-colors hover:bg-[var(--c-bg)]"
+          className="flex min-h-[44px] w-full justify-center gap-1 hover:bg-[var(--c-bg)]"
         >
-          查看全部 {totalLabelCount} 所招生院校 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
-        </Link>
+          查看全部 {totalLabelCount} 所招生院校
+        </ActionLink>
       </div>
     </Card>
   );

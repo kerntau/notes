@@ -63,6 +63,7 @@ export function SimpleChart({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<ECharts | null>(null);
   const [inView, setInView] = useState(false);
   const [ready, setReady] = useState(false);
 
@@ -86,77 +87,109 @@ export function SimpleChart({
     return () => io.disconnect();
   }, [inView]);
 
+  // 仅在首次进入视口时初始化 ECharts 实例，组件卸载时统一销毁；切换数据时复用实例平滑过渡无闪烁。
   useEffect(() => {
-    if (!inView) return;
-    const el = canvasRef.current;
-    if (!el) return;
-
-    let disposed = false;
-    let chart: ECharts | null = null;
+    if (!inView || !canvasRef.current) return;
+    let alive = true;
     let ro: ResizeObserver | null = null;
 
     loadECharts().then((echarts) => {
-      if (disposed || !canvasRef.current) return;
-      chart = echarts.init(canvasRef.current);
-      const hasRightAxis = Boolean(rightUnit) || series.some((s) => s.yAxisIndex === 1);
-      const isNarrow = canvasRef.current.clientWidth > 0 && canvasRef.current.clientWidth < 460;
+      if (!alive || !canvasRef.current) return;
+      if (!chartRef.current) {
+        chartRef.current = echarts.init(canvasRef.current);
+      }
+      setReady(true);
+      ro = new ResizeObserver(() => chartRef.current?.resize());
+      ro.observe(canvasRef.current);
+    }).catch(() => {});
 
-      const xStrings = xData.map((v) => String(v));
-      const activeMarks = (markLines ?? []).filter((m) => xStrings.includes(String(m.x)));
-      const markNoteByX = new Map(activeMarks.map((m) => [String(m.x), m.label]));
+    return () => {
+      alive = false;
+      ro?.disconnect();
+      chartRef.current?.dispose();
+      chartRef.current = null;
+      setReady(false);
+    };
+  }, [inView]);
 
-      const formatY = (v: number, u: string) => {
-        if (u === '%') return `${v}%`;
-        if (Math.abs(v) >= 10000) return `${(v / 10000).toFixed(v % 10000 === 0 ? 0 : 1)}万`;
-        return String(v);
-      };
+  useEffect(() => {
+    const chart = chartRef.current;
+    const el = canvasRef.current;
+    if (!ready || !chart || !el) return;
 
-      const markLineOption =
-        activeMarks.length > 0 && !isNarrow
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const computedFont =
+      typeof window !== 'undefined'
+        ? getComputedStyle(document.body).fontFamily
+        : "ui-sans-serif, system-ui, sans-serif";
+    const hasRightAxis = Boolean(rightUnit) || series.some((s) => s.yAxisIndex === 1);
+    const isNarrow = el.clientWidth > 0 && el.clientWidth < 460;
+
+    const xStrings = xData.map((v) => String(v));
+    const activeMarks = (markLines ?? []).filter((m) => xStrings.includes(String(m.x)));
+    const markNoteByX = new Map(activeMarks.map((m) => [String(m.x), m.label]));
+
+    const formatY = (v: number, u: string) => {
+      if (u === '%') return `${v}%`;
+      if (Math.abs(v) >= 10000) return `${(v / 10000).toFixed(v % 10000 === 0 ? 0 : 1)}万`;
+      return String(v);
+    };
+
+    const markLineOption =
+      activeMarks.length > 0 && !isNarrow
+        ? {
+            silent: true,
+            symbol: ['none', 'none'],
+            lineStyle: { type: 'dashed' as const, width: 1.2, color: '#94a3b8' },
+            label: {
+              show: true,
+              position: 'insideEndTop' as const,
+              distance: 4,
+              fontSize: 10,
+              color: '#5c6b82',
+              backgroundColor: 'rgba(248, 250, 252, 0.92)',
+              borderColor: '#d7e0ec',
+              borderWidth: 1,
+              borderRadius: 3,
+              padding: [2, 5],
+            },
+            data: activeMarks.map((m) => ({
+              xAxis: String(m.x),
+              lineStyle: m.color ? { color: m.color, type: 'dashed' as const, width: 1.2 } : undefined,
+              label: {
+                formatter: m.label,
+                color: m.color ?? '#5c6b82',
+              },
+            })),
+          }
+        : activeMarks.length > 0
           ? {
               silent: true,
               symbol: ['none', 'none'],
-              lineStyle: { type: 'dashed' as const, width: 1.2, color: '#94a3b8' },
-              label: {
-                show: true,
-                position: 'insideEndTop' as const,
-                distance: 4,
-                fontSize: 10,
-                color: '#5c6b82',
-                backgroundColor: 'rgba(248, 250, 252, 0.92)',
-                borderColor: '#d7e0ec',
-                borderWidth: 1,
-                borderRadius: 3,
-                padding: [2, 5],
-              },
-              data: activeMarks.map((m) => ({
-                xAxis: String(m.x),
-                lineStyle: m.color ? { color: m.color, type: 'dashed' as const, width: 1.2 } : undefined,
-                label: {
-                  formatter: m.label,
-                  color: m.color ?? '#5c6b82',
-                },
-              })),
+              lineStyle: { type: 'dashed' as const, width: 1, color: '#cbd5e1' },
+              label: { show: false },
+              data: activeMarks.map((m) => ({ xAxis: String(m.x) })),
             }
-          : activeMarks.length > 0
-            ? {
-                silent: true,
-                symbol: ['none', 'none'],
-                lineStyle: { type: 'dashed' as const, width: 1, color: '#cbd5e1' },
-                label: { show: false },
-                data: activeMarks.map((m) => ({ xAxis: String(m.x) })),
-              }
-            : undefined;
+          : undefined;
 
-      chart.setOption({
+    chart.setOption(
+      {
         color: PALETTE,
-        animationDuration: 420,
+        animation: !reduceMotion,
+        animationDuration: 360,
+        animationDurationUpdate: 260,
         animationEasing: 'cubicOut',
+        animationEasingUpdate: 'cubicOut',
+        textStyle: {
+          fontFamily: computedFont,
+        },
         grid: {
-          left: isNarrow ? 4 : 8,
-          right: hasRightAxis ? (isNarrow ? 6 : 10) : (isNarrow ? 8 : 14),
-          top: activeMarks.length > 0 && !isNarrow ? 48 : 36,
-          bottom: 6,
+          left: isNarrow ? 2 : 8,
+          right: hasRightAxis ? (isNarrow ? 4 : 10) : (isNarrow ? 6 : 14),
+          top: activeMarks.length > 0 && !isNarrow ? 48 : 34,
+          bottom: 4,
           containLabel: true,
         },
         legend: {
@@ -272,7 +305,7 @@ export function SimpleChart({
               type: 'bar',
               stack: s.stack,
               yAxisIndex: s.yAxisIndex ?? 0,
-              barMaxWidth: isNarrow ? 16 : 24,
+              barMaxWidth: isNarrow ? 14 : 24,
               data: s.data,
               itemStyle: {
                 color,
@@ -296,19 +329,10 @@ export function SimpleChart({
             ...attachMarkLine,
           };
         }),
-      });
-
-      setReady(true);
-      ro = new ResizeObserver(() => chart?.resize());
-      ro.observe(canvasRef.current);
-    }).catch(() => {});
-
-    return () => {
-      disposed = true;
-      ro?.disconnect();
-      chart?.dispose();
-    };
-  }, [inView, xData, series, unit, rightUnit, markLines, showYoY]);
+      },
+      true,
+    );
+  }, [ready, xData, series, unit, rightUnit, markLines, showYoY]);
 
   return (
     <div ref={containerRef} className="relative w-full" style={{ height }}>

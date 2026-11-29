@@ -11,7 +11,7 @@ export default function MajorsPage() {
     <PageShell
       fluid
       title="本科招生专业库"
-      description="按学科门类快速浏览 2026 在招与历年全部本科专业，直观对比各专业公办 / 民办招生校数与常见考试科目。"
+      description="按学科门类浏览 2026 在招与历年全部本科专业，对比公办/民办校数与常见专业课。"
     >
       <MajorDirectory />
     </PageShell>

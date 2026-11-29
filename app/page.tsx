@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { Card, Progress, Tag } from 'antd';
-import { ChevronRight } from 'lucide-react';
 import { readAnnual, readInsights, readMajors, readSchools, readVocationalCatalog } from '@/lib/zsb/server';
 import { buildGuidanceMetrics } from '@/lib/zsb/metrics';
-import { withBase } from '@/lib/zsb/base-path';
 import { Countdown } from '@/components/countdown';
+import { HeroBadgeWallDesktop, HeroBadgeWallMobile } from '@/components/home/hero-badge-wall';
 import { HomeSearch } from '@/components/home/home-search';
 import { HomeSchoolBoard } from '@/components/home/home-school-board';
 import { HomeTrends } from '@/components/home/home-trends';
+import { ActionLink } from '@/components/ui/action-link';
 import { MajorCategoryBadge } from '@/components/ui/domain-badges';
 import { PageShell } from '@/components/ui/page-shell';
 import { SponsorTrigger } from '@/components/sponsor-modal';
@@ -67,15 +67,18 @@ export default function HomePage() {
     publicSharePct: r.publicSharePct,
   }));
 
+  const wallSchools = slimSchools
+    .filter((s) => s.isActive2026)
+    .map((s) => ({ id: s.id, name: s.name, badge: s.badge, type: s.type }));
+
   return (
     <div>
-      {/* 紧凑实景门户横幅：真实校园风光 + 考期条 + AntD 三合一查询盒 */}
-      <section
-        className="portal-banner overflow-visible"
-        style={{ backgroundImage: `url(${withBase('/images/hero-hubei-campus.jpg')})` }}
-      >
-        <div className="w-wide relative z-10 px-3.5 py-6 sm:px-6 sm:py-10">
-          <div className="soft-reveal space-y-4 sm:space-y-5">
+      {/* 门户横幅：学府深蓝渐变 + 48 校真实校徽漂流墙 + AntD 三合一查询盒 */}
+      <section className="portal-banner overflow-visible">
+        <HeroBadgeWallDesktop schools={wallSchools} />
+
+        <div className="w-wide pointer-events-none relative z-10 px-4 py-6 sm:px-6 sm:py-10">
+          <div className="soft-reveal pointer-events-auto space-y-4 sm:space-y-5 lg:max-w-[620px]">
             <Countdown />
 
             <div className="space-y-1.5 sm:space-y-2">
@@ -83,11 +86,15 @@ export default function HomePage() {
                 2027 湖北专升本院校与专业查询
               </h1>
               <p className="tnum text-xs leading-5 text-white/85 sm:text-sm">
-                收录湖北省 {activeSchoolsCount} 所在招本科高校（公办 {latest?.publicSchools ?? '—'} · 民办 {latest?.privateSchools ?? '—'}）、{majorsCount} 个本科专业及 {firstYear}—{latestYear} 历年招录与分数实录
+                收录 {activeSchoolsCount} 所在招高校（公办 {latest?.publicSchools ?? '—'} · 民办 {latest?.privateSchools ?? '—'}）、{majorsCount} 个本科专业及 {firstYear}—{latestYear} 招录与分数实录
               </p>
             </div>
 
             <HomeSearch />
+          </div>
+
+          <div className="pointer-events-auto">
+            <HeroBadgeWallMobile schools={wallSchools} />
           </div>
         </div>
       </section>
@@ -102,11 +109,7 @@ export default function HomePage() {
 
             <Card
               title="2027 备考日程节点"
-              extra={
-                <Link href="/trends" className="group inline-flex items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                  完整政策细则 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
-                </Link>
-              }
+              extra={<ActionLink href="/trends">完整政策细则</ActionLink>}
             >
               <ol className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
                 {insights.timeline2027.map((node) => (
@@ -128,15 +131,11 @@ export default function HomePage() {
           </div>
 
           {/* 右侧侧边栏（4 栏） */}
-          <aside className="min-w-0 space-y-5 lg:col-span-4">
+          <aside className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-4">
             <Card
               title={`${latestYear} 湖北招考实录`}
               styles={{ body: { padding: 0 } }}
-              extra={
-                <Link href="/trends" className="group inline-flex items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                  {annual.length} 年总表 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
-                </Link>
-              }
+              extra={<ActionLink href="/trends">{annual.length} 年总表</ActionLink>}
             >
               <div className="tnum grid grid-cols-2 divide-x divide-y divide-[var(--c-border)]">
                 <Link href="/schools" className="p-3.5 transition-colors hover:bg-[var(--c-bg)]">
@@ -171,11 +170,7 @@ export default function HomePage() {
             <Card
               title={`${latestYear} 热门本科专业榜`}
               styles={{ body: { padding: 0 } }}
-              extra={
-                <Link href="/majors" className="group inline-flex items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                  全部 {majorsCount} 个 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
-                </Link>
-              }
+              extra={<ActionLink href="/majors">全部 {majorsCount} 个</ActionLink>}
             >
               <ul className="divide-y divide-[var(--c-border)]">
                 {insights.topMajors2026.slice(0, 8).map((m, i) => {
@@ -229,11 +224,7 @@ export default function HomePage() {
             <Card
               title="2027 备考关键判断"
               styles={{ body: { padding: 0 } }}
-              extra={
-                <Link href="/trends" className="group inline-flex items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                  详版解读 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
-                </Link>
-              }
+              extra={<ActionLink href="/trends">详版解读</ActionLink>}
             >
               <ul className="divide-y divide-[var(--c-border)]">
                 {insights.guidance2027.map((g) => (
@@ -251,12 +242,8 @@ export default function HomePage() {
             </Card>
 
             <Card
-              title="高频专科直达可报与择校分析"
-              extra={
-                <Link href="/eligible" className="group inline-flex items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                  {vocCount} 个目录 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
-                </Link>
-              }
+              title="高频专科直达"
+              extra={<ActionLink href="/eligible">{vocCount} 个目录</ActionLink>}
             >
               <div className="flex flex-wrap gap-1.5">
                 {QUICK_JUNIORS.map((name) => (
@@ -268,26 +255,21 @@ export default function HomePage() {
                 ))}
               </div>
               <div className="mt-3 border-t border-[var(--c-border)] pt-2.5 text-right">
-                <Link href="/analysis" className="inline-flex items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] hover:text-[var(--c-accent-hover)]">
-                  前往「择校分析」诊断同考科目与风险 <ChevronRight size={13} aria-hidden />
-                </Link>
+                <ActionLink href="/analysis">前往「择校分析」诊断同考科目与风险</ActionLink>
               </div>
             </Card>
 
             <Card
               size="small"
-              title="开源免费 · 关于本站"
-              extra={<Tag color="red" className="m-0 font-mono text-xs font-semibold">CC BY-NC-SA 4.0</Tag>}
+              title="公益开源 · 支持维护"
+              extra={<Tag color="blue" className="m-0 text-xs">免费开放</Tag>}
             >
               <div className="space-y-2.5 text-xs leading-5 text-[var(--c-fg-sub)]">
-                <p className="text-pretty font-semibold text-[var(--c-danger)]">
-                  遵循 CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享）开源协议：免费共享，严禁商用与二次贩卖，二开或转载须保留署名并同协议开源。
+                <p className="text-pretty">
+                  面向 2027 届考生开源免费提供，数据纠错联系{' '}
+                  <span className="font-mono font-medium text-[var(--c-accent)]">微信 COTWIKI</span>。
                 </p>
-                <p className="text-pretty text-[var(--c-muted-fg)]">
-                  信息整理自全网公开招考渠道，如有偏差敬请见谅。纠错联系：
-                  <span className="font-mono font-medium text-[var(--c-accent)]">微信：COTWIKI</span>
-                </p>
-                <SponsorTrigger label="赞赏支持 · 请作者喝杯咖啡" size="middle" block />
+                <SponsorTrigger label="请作者喝杯咖啡" size="middle" block />
               </div>
             </Card>
           </aside>

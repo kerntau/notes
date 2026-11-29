@@ -15,7 +15,7 @@ export default function AnalysisPage() {
     <PageShell
       fluid
       title="择校分析与备选梯度"
-      description="围绕湖北专升本「1 校 1 专业单志愿 + 网报期每日公示人数 + 双单科 30% 控制线」机制，生成你的专属赛道格局、同考科目备选池与避坑清单。"
+      description="围绕「1 校 1 专业 + 网报公示人数 + 双单科 30% 控线」规则，诊断赛道格局、同考备选池与风险预警。"
     >
       <AnalysisWorkbench annual={annual} />
     </PageShell>

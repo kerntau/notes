@@ -9,9 +9,25 @@ const THEME: ThemeConfig = {
   token: {
     colorPrimary: '#1c5bd6',
     colorInfo: '#1c5bd6',
+    colorInfoBg: '#edf3fe',
+    colorInfoBgHover: '#e0ebfd',
+    colorInfoBorder: '#c5d8fb',
+    colorInfoBorderHover: '#9ec0f8',
     colorSuccess: '#0f8564',
+    colorSuccessBg: '#eef9f4',
+    colorSuccessBgHover: '#e1f4ec',
+    colorSuccessBorder: '#bfe6d6',
+    colorSuccessBorderHover: '#96d8be',
     colorWarning: '#d46b17',
+    colorWarningBg: '#fff8eb',
+    colorWarningBgHover: '#feefd4',
+    colorWarningBorder: '#f5d49c',
+    colorWarningBorderHover: '#ecc074',
     colorError: '#cf342b',
+    colorErrorBg: '#fdf0ef',
+    colorErrorBgHover: '#fbe1df',
+    colorErrorBorder: '#f5c2be',
+    colorErrorBorderHover: '#eda09a',
     colorBgLayout: '#f4f6f9',
     colorBgContainer: '#ffffff',
     colorTextBase: '#141b29',
@@ -26,11 +42,16 @@ const THEME: ThemeConfig = {
     fontSize: 14,
     lineHeight: 1.6,
     fontFamily:
-      "var(--font-inter), var(--font-noto-sc), 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif",
+      "var(--font-latin), 'PingFang SC', 'Hiragino Sans GB', var(--font-noto-sc), 'Microsoft YaHei', ui-sans-serif, system-ui, sans-serif",
     fontFamilyCode:
-      "var(--font-inter), var(--font-noto-sc), ui-sans-serif, system-ui, sans-serif",
+      "var(--font-num), var(--font-latin), 'PingFang SC', var(--font-noto-sc), ui-sans-serif, system-ui, sans-serif",
     boxShadowSecondary:
       '0 8px 24px -6px rgba(15, 37, 66, 0.12), 0 2px 6px rgba(15, 37, 66, 0.05)',
+    motionEaseOut: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    motionEaseInOut: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    motionDurationFast: '0.14s',
+    motionDurationMid: '0.22s',
+    motionDurationSlow: '0.28s',
   },
   components: {
     Card: {
@@ -66,8 +87,17 @@ const THEME: ThemeConfig = {
       borderRadius: 6,
       borderRadiusSM: 4,
     },
+    Alert: {
+      defaultPadding: '9px 14px',
+      withDescriptionPadding: '12px 16px',
+      borderRadiusLG: 6,
+      fontSize: 13,
+      fontSizeIcon: 15,
+    },
     Tag: {
       borderRadiusSM: 4,
+      defaultBg: '#f4f6f9',
+      defaultColor: '#435066',
     },
     Collapse: {
       headerBg: '#f8fafc',

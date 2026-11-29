@@ -11,7 +11,7 @@ export default function SchoolsPage() {
     <PageShell
       fluid
       title="湖北专升本院校库"
-      description="默认展示 2026 在招 48 所高校（公办 17 · 民办 31），可切换查看全部 53 所含 5 所已停招高校历史档案。"
+      description="默认展示 2026 在招 48 所高校（公办 17 · 民办 31），可切换查看全部 53 所历年档案。"
     >
       <SchoolDirectory />
     </PageShell>

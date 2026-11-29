@@ -15,7 +15,7 @@ export default function TrendsPage() {
     <PageShell
       fluid
       title="历年趋势与 2027 政策参考"
-      description="整合 2016—2026 年省教育厅年度文件、公办民办结构逆转、补录爆发、院校停招转设变迁与 2027 届核心备考研判。"
+      description="汇集 2016—2026 年招录走势、2026 分数与控线、院校变迁档案及 2027 备考研判。"
     >
       <TrendExplorer rows={annual} transitions={transitions} insights={insights} />
     </PageShell>
