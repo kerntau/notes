@@ -30,7 +30,18 @@ const notoSansSC = Noto_Sans_SC({
   display: 'swap',
 });
 
+const rawSiteUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  process.env.CF_PAGES_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '') ||
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '')
+).trim();
+const ogImagePath = withBase('/og-image.png');
+const ogImageUrl = rawSiteUrl ? new URL(ogImagePath, rawSiteUrl).toString() : ogImagePath;
+const ogAlt = '2027 湖北专升本 · 院校与专业招录全景查询';
+
 export const metadata: Metadata = {
+  ...(rawSiteUrl ? { metadataBase: new URL(rawSiteUrl) } : {}),
   title: {
     default: '2027 湖北专升本',
     template: '%s · 2027 湖北专升本',
@@ -45,12 +56,31 @@ export const metadata: Metadata = {
     ],
     apple: withBase('/apple-touch-icon.png'),
   },
+  openGraph: {
+    type: 'website',
+    locale: 'zh_CN',
+    siteName: '2027 湖北专升本',
+    title: ogAlt,
+    description: '收录 48 所在招高校（公办 17 · 民办 31）、203 个本科专业、811 专科目录与 2016—2026 历年计划、网报、报录比及分数线。',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: ogAlt,
+    description: '48 所在招高校 · 203 个本科专业 · 2016—2026 历年计划、网报、报录比与分数线查询。',
+  },
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-Hans" data-theme="light" className={`${plusJakarta.variable} ${geist.variable} ${notoSansSC.variable}`} suppressHydrationWarning>
       <head>
+        <meta property="og:image" content={ogImageUrl} />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={ogAlt} />
+        <meta name="twitter:image" content={ogImageUrl} />
+        <meta name="twitter:image:alt" content={ogAlt} />
         <script dangerouslySetInnerHTML={{ __html: UI_INIT_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col">

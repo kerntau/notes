@@ -22,7 +22,7 @@ ok(fs.existsSync(path.join(OUT, '.nojekyll')), '缺少 out/.nojekyll');
 for (const f of ['manifest.json', 'schools.json', 'majors.json', 'annual.json', 'transitions.json', 'insights.json', 'vocational.json', 'plans/2026.json']) {
   ok(fs.existsSync(path.join(OUT, 'data', f)), `缺少静态数据 out/data/${f}`);
 }
-for (const asset of ['logo.svg', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png', 'badges/manifest.json']) {
+for (const asset of ['logo.svg', 'og-image.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png', 'badges/manifest.json']) {
   ok(fs.existsSync(path.join(OUT, asset)), `缺少静态资源 out/${asset}`);
 }
 
