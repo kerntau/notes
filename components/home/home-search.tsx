@@ -49,12 +49,12 @@ export function HomeSearch() {
         btn: t('查可报院校', 'Check Schools'),
       },
       school: {
-        label: t('查招生院校', 'Universities'),
+        label: t('查招生院校', 'Schools'),
         placeholder: t('输入高校名或简拼，如：湖北师范大学、hbsf', 'Enter university or pinyin, e.g., 湖北师范大学, hbsf'),
         btn: t('搜院校', 'Find School'),
       },
       major: {
-        label: t('查本科专业', 'Bachelor Majors'),
+        label: t('查本科专业', 'Majors'),
         placeholder: t('输入本科专业或简拼，如：护理学、cwgl', 'Enter bachelor major or pinyin, e.g., 护理学, cwgl'),
         btn: t('搜专业', 'Find Major'),
       },
@@ -234,7 +234,7 @@ export function HomeSearch() {
   const current = modes[mode];
 
   return (
-    <div className="w-full max-w-[680px] space-y-2.5">
+    <div className="w-full max-w-[660px] space-y-2.5">
       <div className="scroll-x-thin max-w-full">
         <Segmented<SearchMode>
           value={mode}
@@ -249,7 +249,7 @@ export function HomeSearch() {
 
       <form
         role="search"
-        className="flex flex-col gap-2 rounded-lg border border-[var(--c-border-strong)]/60 bg-[var(--c-card)] p-1.5 shadow-lg sm:flex-row sm:items-center"
+        className="flex flex-col gap-2 rounded-lg border border-[var(--c-border-strong)] bg-[var(--c-card)] p-1.5 transition-colors focus-within:border-[var(--c-accent)] sm:flex-row sm:items-center"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -289,14 +289,14 @@ export function HomeSearch() {
         </Button>
       </form>
 
-      <Space size={[10, 4]} wrap className="text-xs text-white/80">
-        <span>{t('热门：', 'Popular:')}</span>
+      <Space size={[10, 4]} wrap className="text-xs text-[var(--c-muted-fg)]">
+        <span>{t('常用：', 'Popular:')}</span>
         {HOT_BY_MODE[mode].map((item) => (
           <button
             key={item}
             type="button"
             onClick={() => runHot(item)}
-            className="rounded-sm px-1 py-0.5 text-white/95 transition-colors hover:text-[var(--c-banner-gold)]"
+            className="cursor-pointer rounded-sm px-1 py-0.5 text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]"
           >
             {item}
           </button>

@@ -1,10 +1,10 @@
 'use client';
 
 // 全站统一的计划明细行（PlanRowItem）与同考院校小卡（CourseSchoolCard）：
-// 供「查可报」「院校详情」「专业详情」「择校分析」共享，彻底统一视觉层级、信息口径与移动端布局。
+// 以清晰的三层信息层级（主标识 → 考试科目与变动 → 点分元信息与历年走势）取代多色标签墙。
 
 import Link from 'next/link';
-import { Collapse, Tag } from 'antd';
+import { Collapse } from 'antd';
 import { useI18n } from '@/lib/i18n';
 import { getRateVisual } from '@/lib/zsb/metrics';
 import type { MatchKey, PlanHistoryPoint, PlanRow, QueryItem } from '@/lib/zsb/query';
@@ -88,6 +88,18 @@ export function PlanRowItem({
         ? t('第三方公开汇总（仅供热度参考）', 'Public 3rd-party aggregation (reference only)')
         : t('未公布', 'N/A');
 
+  const scoreItems = [
+    row.minScoreNum != null
+      ? t(
+          `最低 ${row.minScoreNum} 分${row.minEnglishNum != null ? `（末位英语 ${row.minEnglishNum}）` : ''}`,
+          `Min ${row.minScoreNum}${row.minEnglishNum != null ? ` (Eng ${row.minEnglishNum})` : ''}`,
+        )
+      : null,
+    row.specialMinScoreNum != null ? t(`专项 ${row.specialMinScoreNum} 分`, `Special ${row.specialMinScoreNum}`) : null,
+    row.veteranMinScoreNum != null ? t(`退役 ${row.veteranMinScoreNum} 分`, `Vet ${row.veteranMinScoreNum}`) : null,
+    row.specialAdmittedNum != null ? t(`专项实录 ${row.specialAdmittedNum} 人`, `Spec Admitted ${row.specialAdmittedNum}`) : null,
+  ].filter((x): x is string => Boolean(x));
+
   return (
     <li className="px-4 py-3.5 transition-colors duration-150 hover:bg-[var(--c-accent-soft)]/30 sm:px-5 sm:py-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-5">
@@ -100,9 +112,9 @@ export function PlanRowItem({
             <MajorCategoryBadge name={row.major} category={row.majorCategory} size="sm" className="mt-0.5" />
           )}
 
-          <div className="min-w-0 flex-1 space-y-2">
-            {/* 头部主标识行 */}
-            <div className="flex flex-wrap items-center gap-1.5">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            {/* 第一层：主标识与核心匹配状态 */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               {variant === 'school' ? (
                 <>
                   <Link
@@ -132,8 +144,10 @@ export function PlanRowItem({
                   >
                     {row.major}
                   </Link>
-                  {row.code && <span className="tnum text-xs text-[var(--c-muted-fg)]">{row.code}</span>}
-                  {row.majorCategory && <Tag className="m-0 text-xs">{trCategory(row.majorCategory)}</Tag>}
+                  {row.code && <span className="tnum font-mono text-xs text-[var(--c-muted-fg)]">{row.code}</span>}
+                  {row.majorCategory && (
+                    <span className="text-xs text-[var(--c-muted-fg)]">{trCategory(row.majorCategory)}</span>
+                  )}
                 </>
               )}
 
@@ -144,65 +158,65 @@ export function PlanRowItem({
               )}
             </div>
 
-            {/* 科目、稳定性、学费与分数线元信息行 */}
-            <div className="tnum flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--c-fg-sub)]">
-              <Tag color="blue" className="m-0 max-w-full !whitespace-normal text-xs !leading-snug">
+            {/* 第二层：考试科目与权重/稳定性（结构化轻文本，消除胶囊墙） */}
+            <div className="tnum flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              <span className="rounded-sm bg-[var(--c-bg)] px-2 py-0.5 font-medium text-[var(--c-fg)]">
                 {row.examPublicCourse ? t('英语 + ', 'English + ') : ''}
                 {courseText}
-                {row.examTotalScoreNum ? t(` · ${row.examTotalScoreNum}分`, ` · ${row.examTotalScoreNum} pts`) : ''}
-              </Tag>
+                {row.examTotalScoreNum ? (
+                  <span className="ml-1 font-normal text-[var(--c-muted-fg)]">
+                    {t(`${row.examTotalScoreNum}分`, `${row.examTotalScoreNum} pts`)}
+                  </span>
+                ) : null}
+              </span>
               <ExamMetaTags
                 examStability={row.examStability}
                 examStabilityNote={row.examStabilityNote}
                 examTotalScoreNum={row.examTotalScoreNum}
                 examPublicCourse={row.examPublicCourse}
               />
+            </div>
+
+            {/* 第三层：地域、学费、分项、同比与分数线点分摘要 */}
+            <div className="tnum flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--c-muted-fg)]">
+              {variant === 'school' && row.location && <span>{trCity(row.location)}</span>}
               {variant === 'school' && row.location && (
-                <span className="text-[var(--c-muted-fg)]">{trCity(row.location)}</span>
+                <span className="text-[var(--c-border-strong)]" aria-hidden>·</span>
               )}
-              <span className="text-[var(--c-muted-fg)]">
+              <span>
                 {row.tuitionNum
                   ? t(`¥${fmt(row.tuitionNum)}/年`, `¥${fmt(row.tuitionNum)}/yr`)
                   : (row.tuition || t('按本科标准', 'Standard tuition'))}
               </span>
               {showTrackBreakdownInline && (
-                <span className="text-[var(--c-muted-fg)]">
-                  {t(
-                    `普通 ${fmt(row.planRegularNum)} · 专项 ${fmt(row.planSpecialNum)} · 退役 ${fmt(row.planVeteranNum)}${row.planSkillNum != null && row.planSkillNum > 0 ? ` · 技能 ${fmt(row.planSkillNum)}` : ''}`,
-                    `Reg ${fmt(row.planRegularNum)} · Spec ${fmt(row.planSpecialNum)} · Vet ${fmt(row.planVeteranNum)}${row.planSkillNum != null && row.planSkillNum > 0 ? ` · Skills ${fmt(row.planSkillNum)}` : ''}`,
-                  )}
-                </span>
+                <>
+                  <span className="text-[var(--c-border-strong)]" aria-hidden>·</span>
+                  <span>
+                    {t(
+                      `普通 ${fmt(row.planRegularNum)} · 专项 ${fmt(row.planSpecialNum)} · 退役 ${fmt(row.planVeteranNum)}${row.planSkillNum != null && row.planSkillNum > 0 ? ` · 技能 ${fmt(row.planSkillNum)}` : ''}`,
+                      `Reg ${fmt(row.planRegularNum)} · Spec ${fmt(row.planSpecialNum)} · Vet ${fmt(row.planVeteranNum)}${row.planSkillNum != null && row.planSkillNum > 0 ? ` · Skills ${fmt(row.planSkillNum)}` : ''}`,
+                    )}
+                  </span>
+                </>
               )}
               {yoyPct != null && (
-                <span
-                  className={cn(
-                    'font-semibold',
-                    yoyPct > 0 ? 'text-[var(--c-emerald)]' : yoyPct < 0 ? 'text-[var(--c-amber)]' : 'text-[var(--c-muted-fg)]',
-                  )}
-                >
-                  {t('同比 ', 'YoY ')}{yoyPct > 0 ? `+${yoyPct}%` : `${yoyPct}%`}
-                </span>
+                <>
+                  <span className="text-[var(--c-border-strong)]" aria-hidden>·</span>
+                  <span
+                    className={cn(
+                      'font-medium',
+                      yoyPct > 0 ? 'text-[var(--c-emerald)]' : yoyPct < 0 ? 'text-[var(--c-amber)]' : 'text-[var(--c-muted-fg)]',
+                    )}
+                  >
+                    {t('同比 ', 'YoY ')}{yoyPct > 0 ? `+${yoyPct}%` : `${yoyPct}%`}
+                  </span>
+                </>
               )}
-              {row.minScoreNum != null && (
-                <Tag color="green" className="m-0 text-xs font-semibold">
-                  {t(
-                    `最低 ${row.minScoreNum} 分${row.minEnglishNum != null ? `（末位英语 ${row.minEnglishNum}）` : ''}`,
-                    `Min ${row.minScoreNum}${row.minEnglishNum != null ? ` (Eng ${row.minEnglishNum})` : ''}`,
-                  )}
-                </Tag>
-              )}
-              {row.specialMinScoreNum != null && (
-                <Tag color="orange" className="m-0 text-xs">
-                  {t(`专项 ${row.specialMinScoreNum} 分`, `Special ${row.specialMinScoreNum}`)}
-                </Tag>
-              )}
-              {row.veteranMinScoreNum != null && (
-                <Tag className="m-0 text-xs">{t(`退役 ${row.veteranMinScoreNum} 分`, `Vet ${row.veteranMinScoreNum}`)}</Tag>
-              )}
-              {row.specialAdmittedNum != null && (
-                <Tag color="blue" className="m-0 text-xs">
-                  {t(`专项实录 ${row.specialAdmittedNum} 人`, `Special Admitted ${row.specialAdmittedNum}`)}
-                </Tag>
+              {scoreItems.length > 0 && (
+                <>
+                  <span className="text-[var(--c-border-strong)]" aria-hidden>·</span>
+                  <span className="font-medium text-[var(--c-fg-sub)]">{scoreItems.join(' · ')}</span>
+                </>
               )}
             </div>
 
@@ -370,22 +384,22 @@ export function CourseSchoolCard({
             )}
             {showMatch && <MatchLevelTag level={item.match} compact />}
           </div>
-          <p className="tnum text-xs text-[var(--c-muted-fg)]">
+          <p className="tnum text-xs text-[var(--c-fg-sub)]">
             {item.courses.join(' + ')}
             {item.row.examTotalScoreNum ? t(` · ${item.row.examTotalScoreNum}分`, ` · ${item.row.examTotalScoreNum} pts`) : ''}
             {' · '}
-            {item.row.tuitionNum
-              ? t(`¥${fmt(item.row.tuitionNum)}/年`, `¥${fmt(item.row.tuitionNum)}/yr`)
-              : (item.row.tuition || t('按本科标准', 'Standard tuition'))}
+            <span className="text-[var(--c-muted-fg)]">
+              {item.row.tuitionNum
+                ? t(`¥${fmt(item.row.tuitionNum)}/年`, `¥${fmt(item.row.tuitionNum)}/yr`)
+                : (item.row.tuition || t('按本科标准', 'Standard tuition'))}
+            </span>
           </p>
-          <div className="flex flex-wrap items-center gap-1">
-            <ExamMetaTags
-              examStability={item.row.examStability}
-              examStabilityNote={item.row.examStabilityNote}
-              examTotalScoreNum={item.row.examTotalScoreNum}
-              examPublicCourse={item.row.examPublicCourse}
-            />
-          </div>
+          <ExamMetaTags
+            examStability={item.row.examStability}
+            examStabilityNote={item.row.examStabilityNote}
+            examTotalScoreNum={item.row.examTotalScoreNum}
+            examPublicCourse={item.row.examPublicCourse}
+          />
         </div>
       </div>
 

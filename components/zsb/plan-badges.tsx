@@ -1,6 +1,6 @@
 'use client';
 
-// 计划条目共用的办学性质标签、匹配度标签、稳定性/英语权重标签与网报口径说明。
+// 计划条目共用的办学性质微标、匹配度状态标、科目元信息（点分文本替代胶囊墙）与网报口径说明。
 
 import { Tag, Tooltip } from 'antd';
 import { useI18n } from '@/lib/i18n';
@@ -16,7 +16,7 @@ export const MATCH_META: Record<MatchKey, { label: string; shortLabel: string; l
   unrestricted: { label: '不限专业', shortLabel: '不限专业', labelEn: 'Open Major', shortLabelEn: 'Open', color: 'blue' },
 };
 
-/** 办学性质标签（公办翡翠绿，民办中性灰），全站统一尺寸与视觉重量。 */
+/** 办学性质微标：弱对比克制排版，不再使用高饱和彩色胶囊与主信息抢焦。 */
 export function SchoolTypeTag({
   type,
   className,
@@ -26,14 +26,23 @@ export function SchoolTypeTag({
 }) {
   const { trSchoolType } = useI18n();
   if (!type) return null;
+  const isPublic = type === '公办';
   return (
-    <Tag color={type === '公办' ? 'green' : 'default'} className={cn('m-0 shrink-0 text-xs', className)}>
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center rounded-sm border px-1.5 py-0 text-xs font-medium leading-5',
+        isPublic
+          ? 'border-[var(--c-emerald)]/30 bg-[var(--c-emerald-soft)] text-[var(--c-emerald)]'
+          : 'border-[var(--c-border-strong)] bg-[var(--c-bg)] text-[var(--c-fg-sub)]',
+        className,
+      )}
+    >
       {trSchoolType(type)}
-    </Tag>
+    </span>
   );
 }
 
-/** 专科可报匹配度标签。 */
+/** 专科可报匹配度主状态标（每条计划保留的唯一高频语义色标）。 */
 export function MatchLevelTag({
   level,
   reason,
@@ -88,7 +97,10 @@ export function buildRateScopeNote({
   return parts.length ? parts.join(en ? '; ' : '；') : undefined;
 }
 
-/** 渲染专业课/教材稳定性徽标 + 英语分值占比徽标。 */
+/**
+ * 渲染英语分值占比 + 专业课/教材稳定性元信息：
+ * 改为轻量点分文本（保留悬停详情），仅在教材/科目发生变动时以琥珀色提示风险，避免胶囊标签墙。
+ */
 export function ExamMetaTags({
   examStability,
   examStabilityNote,
@@ -107,20 +119,37 @@ export function ExamMetaTags({
 
   if (!stability && !weight) return null;
 
+  const isWarning = examStability === 'book_changed' || examStability === 'course_changed';
+  const isNew = examStability === 'new';
+
   return (
-    <>
+    <span className="inline-flex flex-wrap items-center gap-x-1.5 text-xs">
       {weight && (
         <Tooltip title={weight.detail}>
-          <Tag className="m-0 cursor-help text-xs">{weight.short}</Tag>
+          <span className="cursor-help text-[var(--c-muted-fg)] underline decoration-dotted underline-offset-2">
+            {weight.short}
+          </span>
         </Tooltip>
+      )}
+      {weight && stability && (
+        <span className="text-[var(--c-border-strong)]" aria-hidden>·</span>
       )}
       {stability && (
         <Tooltip title={stability.tip}>
-          <Tag color={stability.color} className="m-0 cursor-help text-xs">
+          <span
+            className={cn(
+              'cursor-help',
+              isWarning
+                ? 'font-medium text-[var(--c-amber)]'
+                : isNew
+                  ? 'font-medium text-[var(--c-accent)]'
+                  : 'text-[var(--c-muted-fg)]',
+            )}
+          >
             {stability.label}
-          </Tag>
+          </span>
         </Tooltip>
       )}
-    </>
+    </span>
   );
 }

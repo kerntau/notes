@@ -62,7 +62,11 @@ function applyDomSettings(resolvedTheme: ResolvedTheme, locale: Locale) {
 }
 
 type DocWithViewTransition = Document & {
-  startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> };
+  startViewTransition?: (cb: () => void) => {
+    ready: Promise<void>;
+    finished: Promise<void>;
+    updateCallbackDone?: Promise<void>;
+  };
 };
 
 export function UiSettingsProvider({ children }: { children: React.ReactNode }) {
@@ -173,9 +177,12 @@ export function UiSettingsProvider({ children }: { children: React.ReactNode }) 
           );
         })
         .catch(() => {});
-      transition.finished.finally(() => {
-        delete root.dataset.themeTransition;
-      });
+      transition.updateCallbackDone?.catch(() => {});
+      transition.finished
+        .catch(() => {})
+        .finally(() => {
+          delete root.dataset.themeTransition;
+        });
     } catch {
       delete root.dataset.themeTransition;
       commitNext();

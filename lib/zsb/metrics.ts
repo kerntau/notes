@@ -187,12 +187,12 @@ export function getPolicyMarkLines(locale: Locale = 'zh') {
   ];
 }
 
-/** 报录比色阶图例（全站统一标准）。 */
+/** 报录比色阶图例（全站统一四梯队标准，被 analysis.ts 与 RateLegend 共用）。 */
 export const RATE_LEGEND_ITEMS = [
   { label: '<30% 激烈', dotClass: 'bg-[var(--c-amber)]' },
   { label: '30–65% 适中', dotClass: 'bg-[var(--c-accent)]' },
   { label: '65–100% 宽松', dotClass: 'bg-[var(--c-emerald)]' },
-  { label: '≥100% 报名不足计划', dotClass: 'bg-[var(--c-emerald)] ring-2 ring-[var(--c-emerald)]/30' },
+  { label: '≥100% 报名不足计划', dotClass: 'bg-[var(--c-emerald)]' },
 ];
 
 export function getRateLegendItems(locale: Locale = 'zh') {
@@ -201,7 +201,7 @@ export function getRateLegendItems(locale: Locale = 'zh') {
     { label: '<30% Competitive', dotClass: 'bg-[var(--c-amber)]' },
     { label: '30–65% Moderate', dotClass: 'bg-[var(--c-accent)]' },
     { label: '65–100% Relaxed', dotClass: 'bg-[var(--c-emerald)]' },
-    { label: '≥100% Surplus', dotClass: 'bg-[var(--c-emerald)] ring-2 ring-[var(--c-emerald)]/30' },
+    { label: '≥100% Surplus', dotClass: 'bg-[var(--c-emerald)]' },
   ];
 }
 

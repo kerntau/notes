@@ -1,11 +1,13 @@
 'use client';
 
-// 通用专科专业检索与教育部 19 大类级联选择条：供「查可报」与「择校分析」共享，保持交互与匹配口径一致。
+// 通用专科专业检索与教育部 19 大类级联选择条：
+// 桌面端使用三列 Cascader，移动端切换为底部步进 Drawer，避免窄屏级联浮层横向出屏。
 
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, AutoComplete, Button, Card, Cascader, Input, Tag } from 'antd';
-import { Search } from 'lucide-react';
+import { Alert, AutoComplete, Button, Card, Cascader, Drawer, Input, Tag } from 'antd';
+import { Check, ChevronLeft, ChevronRight, Layers, Search } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
+import { cn } from '@/components/ui/cn';
 import { scoreFuzzyMatch } from '@/lib/zsb/fuzzy-match';
 import {
   resolveJuniorMajor,
@@ -45,6 +47,10 @@ export function JuniorMajorPicker({
 }) {
   const { t, isEn } = useI18n();
   const [input, setInput] = useState(value);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerQuery, setDrawerQuery] = useState('');
+  const [pickedCatCode, setPickedCatCode] = useState<string | null>(null);
+  const [pickedClassCode, setPickedClassCode] = useState<string | null>(null);
   const resolvedSubmitLabel = submitLabel ?? t('查询', 'Search');
 
   useEffect(() => {
@@ -137,6 +143,55 @@ export function JuniorMajorPicker({
     onCommit(cleaned);
   };
 
+  const openMobileDrawer = () => {
+    setDrawerQuery('');
+    if (resolved?.isStandard && resolved.categoryCode && resolved.classCode) {
+      setPickedCatCode(resolved.categoryCode);
+      setPickedClassCode(resolved.classCode);
+    } else {
+      setPickedCatCode(null);
+      setPickedClassCode(null);
+    }
+    setDrawerOpen(true);
+  };
+
+  const activeCategory = useMemo(
+    () => vocGroups.find((g) => g.categoryCode === pickedCatCode) ?? null,
+    [vocGroups, pickedCatCode],
+  );
+
+  const activeClass = useMemo(
+    () => activeCategory?.classes.find((c) => c.classCode === pickedClassCode) ?? null,
+    [activeCategory, pickedClassCode],
+  );
+
+  const drawerSearchHits = useMemo(() => {
+    const q = drawerQuery.trim().toLowerCase();
+    if (!q) return [];
+    const hits: { code: string; name: string; majorClass: string; category: string }[] = [];
+    for (const g of vocGroups) {
+      for (const cls of g.classes) {
+        for (const m of cls.majors) {
+          if (
+            m.name.toLowerCase().includes(q) ||
+            m.code.toLowerCase().includes(q) ||
+            cls.majorClass.toLowerCase().includes(q) ||
+            g.category.toLowerCase().includes(q)
+          ) {
+            hits.push({ code: m.code, name: m.name, majorClass: cls.majorClass, category: g.category });
+            if (hits.length >= 40) return hits;
+          }
+        }
+      }
+    }
+    return hits;
+  }, [drawerQuery, vocGroups]);
+
+  const placeholderText = t(
+    `按 19 大类级联选择（${vocTotal || '标准目录'}）`,
+    `Browse 19 MOE Categories (${vocTotal || 'Catalog'})`,
+  );
+
   return (
     <Card>
       <div className="space-y-3.5">
@@ -177,7 +232,7 @@ export function JuniorMajorPicker({
         </form>
 
         <div className="flex flex-col gap-2.5 border-t border-[var(--c-border)] pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div className="scroll-x-thin flex items-center gap-1.5 text-xs sm:flex-wrap">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <span className="shrink-0 text-[var(--c-muted-fg)]">{t('常用：', 'Popular:')}</span>
             {hotMajors.map((name) => (
               <Tag.CheckableTag
@@ -197,23 +252,47 @@ export function JuniorMajorPicker({
           </div>
 
           {cascaderOptions.length > 0 && (
-            <Cascader
-              value={cascaderValue}
-              options={cascaderOptions}
-              showSearch={{
-                filter: (inputValue, path) =>
-                  path.some((option) => String(option.label ?? '').toLowerCase().includes(inputValue.toLowerCase())),
-              }}
-              placeholder={t(
-                `按 19 大类级联选择（${vocTotal || '标准目录'}）`,
-                `Browse 19 MOE Categories (${vocTotal || 'Catalog'})`,
-              )}
-              onChange={(val) => {
-                const chosen = val?.[val.length - 1];
-                commit(chosen ? String(chosen) : '');
-              }}
-              className="w-full sm:w-[272px]"
-            />
+            <>
+              {/* 桌面端三列级联 */}
+              <div className="hidden sm:block">
+                <Cascader
+                  value={cascaderValue}
+                  options={cascaderOptions}
+                  showSearch={{
+                    filter: (inputValue, path) =>
+                      path.some((option) => String(option.label ?? '').toLowerCase().includes(inputValue.toLowerCase())),
+                  }}
+                  placeholder={placeholderText}
+                  onChange={(val) => {
+                    const chosen = val?.[val.length - 1];
+                    commit(chosen ? String(chosen) : '');
+                  }}
+                  className="w-[272px]"
+                />
+              </div>
+
+              {/* 移动端底部抽屉触发条 */}
+              <button
+                type="button"
+                onClick={openMobileDrawer}
+                className="flex min-h-[38px] w-full items-center justify-between gap-2 rounded-md border border-[var(--c-border-strong)] bg-[var(--c-card)] px-3 py-1.5 text-left text-xs transition-colors active:bg-[var(--c-bg)] sm:hidden"
+              >
+                <span className="inline-flex min-w-0 items-center gap-2">
+                  <Layers size={14} strokeWidth={1.85} className="shrink-0 text-[var(--c-muted-fg)]" aria-hidden />
+                  <span
+                    className={cn(
+                      'truncate',
+                      resolved?.isStandard ? 'font-medium text-[var(--c-fg)]' : 'text-[var(--c-muted-fg)]',
+                    )}
+                  >
+                    {resolved?.isStandard
+                      ? `${resolved.category} / ${resolved.majorClass} / ${resolved.name}`
+                      : placeholderText}
+                  </span>
+                </span>
+                <ChevronRight size={14} className="shrink-0 text-[var(--c-muted-fg)]" aria-hidden />
+              </button>
+            </>
           )}
         </div>
 
@@ -248,6 +327,158 @@ export function JuniorMajorPicker({
         )}
         {!value.trim() && emptyHint}
       </div>
+
+      {/* 移动端三步钻取式专科目录抽屉 */}
+      <Drawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        placement="bottom"
+        height="76vh"
+        destroyOnHidden
+        title={t('选择高职专科专业（教育部 19 大类）', 'Browse Associate Majors (19 MOE Categories)')}
+        styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column' } }}
+      >
+        <div className="space-y-2 border-b border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-3">
+          <Input
+            allowClear
+            value={drawerQuery}
+            onChange={(e) => setDrawerQuery(e.target.value)}
+            prefix={<Search size={15} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
+            placeholder={t('筛选目录专业名或代码', 'Filter by major name or code')}
+          />
+
+          {!drawerQuery.trim() && (activeCategory || activeClass) && (
+            <div className="flex flex-wrap items-center gap-1 text-xs">
+              <button
+                type="button"
+                onClick={() => { setPickedCatCode(null); setPickedClassCode(null); }}
+                className="inline-flex items-center gap-0.5 font-medium text-[var(--c-accent)]"
+              >
+                <ChevronLeft size={13} aria-hidden />
+                {t('全部门类', 'All Categories')}
+              </button>
+              {activeCategory && (
+                <>
+                  <span className="text-[var(--c-muted-fg)]">/</span>
+                  <button
+                    type="button"
+                    onClick={() => setPickedClassCode(null)}
+                    className={cn(
+                      activeClass ? 'font-medium text-[var(--c-accent)]' : 'font-semibold text-[var(--c-fg)]',
+                    )}
+                  >
+                    {activeCategory.category}
+                  </button>
+                </>
+              )}
+              {activeClass && (
+                <>
+                  <span className="text-[var(--c-muted-fg)]">/</span>
+                  <span className="font-semibold text-[var(--c-fg)]">{activeClass.majorClass}</span>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+          {drawerQuery.trim() ? (
+            drawerSearchHits.length > 0 ? (
+              <ul className="divide-y divide-[var(--c-border)]">
+                {drawerSearchHits.map((m) => {
+                  const selected = value === m.name;
+                  return (
+                    <li key={`${m.code}-${m.name}`}>
+                      <button
+                        type="button"
+                        onClick={() => { commit(m.name); setDrawerOpen(false); }}
+                        className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors active:bg-[var(--c-bg)]"
+                      >
+                        <div className="min-w-0">
+                          <p className={cn('text-sm font-medium', selected ? 'text-[var(--c-accent)]' : 'text-[var(--c-fg)]')}>
+                            {m.name}
+                          </p>
+                          <p className="tnum mt-0.5 text-xs text-[var(--c-muted-fg)]">
+                            {m.code} · {m.category} / {m.majorClass}
+                          </p>
+                        </div>
+                        {selected && <Check size={16} className="shrink-0 text-[var(--c-accent)]" aria-hidden />}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="px-4 py-8 text-center text-xs text-[var(--c-muted-fg)]">
+                {t('未找到匹配的标准专科专业', 'No matching associate major found')}
+              </p>
+            )
+          ) : !activeCategory ? (
+            <ul className="divide-y divide-[var(--c-border)]">
+              {vocGroups.map((g) => (
+                <li key={g.categoryCode}>
+                  <button
+                    type="button"
+                    onClick={() => { setPickedCatCode(g.categoryCode); setPickedClassCode(null); }}
+                    className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors active:bg-[var(--c-bg)]"
+                  >
+                    <span className="min-w-0 truncate text-sm font-medium text-[var(--c-fg)]">
+                      <span className="tnum mr-2 font-mono text-xs text-[var(--c-muted-fg)]">{g.categoryCode}</span>
+                      {g.category}
+                    </span>
+                    <span className="tnum inline-flex shrink-0 items-center gap-1 text-xs text-[var(--c-muted-fg)]">
+                      {g.count}
+                      <ChevronRight size={14} aria-hidden />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : !activeClass ? (
+            <ul className="divide-y divide-[var(--c-border)]">
+              {activeCategory.classes.map((cls) => (
+                <li key={cls.classCode}>
+                  <button
+                    type="button"
+                    onClick={() => setPickedClassCode(cls.classCode)}
+                    className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors active:bg-[var(--c-bg)]"
+                  >
+                    <span className="min-w-0 truncate text-sm font-medium text-[var(--c-fg)]">
+                      <span className="tnum mr-2 font-mono text-xs text-[var(--c-muted-fg)]">{cls.classCode}</span>
+                      {cls.majorClass}
+                    </span>
+                    <span className="tnum inline-flex shrink-0 items-center gap-1 text-xs text-[var(--c-muted-fg)]">
+                      {cls.majors.length}
+                      <ChevronRight size={14} aria-hidden />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul className="divide-y divide-[var(--c-border)]">
+              {activeClass.majors.map((m) => {
+                const selected = value === m.name;
+                return (
+                  <li key={m.code}>
+                    <button
+                      type="button"
+                      onClick={() => { commit(m.name); setDrawerOpen(false); }}
+                      className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors active:bg-[var(--c-bg)]"
+                    >
+                      <span className={cn('min-w-0 text-sm', selected ? 'font-semibold text-[var(--c-accent)]' : 'text-[var(--c-fg)]')}>
+                        <span className="tnum mr-2 font-mono text-xs text-[var(--c-muted-fg)]">{m.code}</span>
+                        {m.name}
+                      </span>
+                      {selected && <Check size={16} className="shrink-0 text-[var(--c-accent)]" aria-hidden />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </Drawer>
     </Card>
   );
 }

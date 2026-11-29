@@ -59,6 +59,20 @@ export function TrendExplorer({
     }
   }, []);
 
+  // 移动端页签横向滑动后，切换或深链时把当前页签带入可视区
+  useEffect(() => {
+    const wrap = document.querySelector<HTMLElement>('.nav-tabs-card .ant-tabs-nav-wrap');
+    const tab = wrap?.querySelector<HTMLElement>('.ant-tabs-tab-active');
+    if (!wrap || !tab) return;
+    const wrapRect = wrap.getBoundingClientRect();
+    const tabRect = tab.getBoundingClientRect();
+    if (tabRect.right > wrapRect.right - 12) {
+      wrap.scrollBy({ left: tabRect.right - wrapRect.right + 24 });
+    } else if (tabRect.left < wrapRect.left + 12) {
+      wrap.scrollBy({ left: tabRect.left - wrapRect.left - 24 });
+    }
+  }, [sectionTab]);
+
   const juniorMajor = prefs.juniorMajor.trim();
 
   useEffect(() => {

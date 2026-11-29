@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Card, Tag } from 'antd';
+import { Tabs } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useI18n } from '@/lib/i18n';
 import { getRateTextClass } from '@/lib/zsb/metrics';
@@ -81,7 +81,9 @@ export function HomeSchoolBoard({
                 </span>
                 <SchoolTypeTag type={s.type} />
                 {s.scoreMinRange2026 && (
-                  <Tag color="blue" className="m-0 hidden text-xs sm:inline-block">{t('含分数线', 'Cutoffs')}</Tag>
+                  <span className="hidden text-xs font-medium text-[var(--c-accent)] sm:inline">
+                    {t('· 含分数线', '· Cutoffs')}
+                  </span>
                 )}
               </div>
               <p className="tnum mt-0.5 truncate text-xs text-[var(--c-muted-fg)]">
@@ -128,42 +130,53 @@ export function HomeSchoolBoard({
   ];
 
   return (
-    <Card
-      styles={{ body: { padding: 0 } }}
-      tabList={[
-        { key: 'public', tab: t(`公办本科 (${publicCount})`, `Public (${publicCount})`) },
-        { key: 'private', tab: t(`热门民办 (${privateCount})`, `Private (${privateCount})`) },
-        { key: 'competitive', tab: t('竞争最热', 'Most Competitive') },
-        { key: 'largest', tab: t('招生规模榜', 'Largest Quota') },
-      ]}
-      activeTabKey={tab}
-      onTabChange={(k) => setTab(k as BoardTab)}
-      tabProps={{ size: 'small' }}
-      tabBarExtraContent={
+    <section aria-labelledby="home-school-board-title" className="space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="home-school-board-title" className="text-md font-bold tracking-tight text-[var(--c-fg)]">
+          {t('在招高校速览', 'Active Universities Overview')}
+        </h2>
         <ActionLink href="/schools" className="hidden sm:inline-flex">
           {t(`全部 ${totalLabelCount} 所院校`, `All ${totalLabelCount} Schools`)}
         </ActionLink>
-      }
-    >
-      <div key={tab} className="soft-fade">
-        <DataTable<HomeSchoolItem>
-          flush
-          rowKey="id"
-          columns={columns}
-          dataSource={list}
-        />
       </div>
-      <div className="border-t border-[var(--c-border)] px-3.5 py-2.5 sm:px-4">
-        <RateLegend />
+
+      <div className="overflow-hidden rounded-lg border border-[var(--c-border)] bg-[var(--c-card)]">
+        <div className="nav-tabs-card border-b border-[var(--c-border)] px-3 sm:px-4">
+          <Tabs
+            size="small"
+            activeKey={tab}
+            onChange={(k) => setTab(k as BoardTab)}
+            items={[
+              { key: 'public', label: t(`公办本科 (${publicCount})`, `Public (${publicCount})`) },
+              { key: 'private', label: t(`热门民办 (${privateCount})`, `Private (${privateCount})`) },
+              { key: 'competitive', label: t('竞争最热', 'Most Competitive') },
+              { key: 'largest', label: t('招生规模榜', 'Largest Quota') },
+            ]}
+          />
+        </div>
+
+        <div key={tab} className="soft-fade">
+          <DataTable<HomeSchoolItem>
+            flush
+            rowKey="id"
+            columns={columns}
+            dataSource={list}
+          />
+        </div>
+
+        <div className="border-t border-[var(--c-border)] px-3.5 py-2.5 sm:px-4">
+          <RateLegend />
+        </div>
+
+        <div className="flex border-t border-[var(--c-border)] sm:hidden">
+          <ActionLink
+            href="/schools"
+            className="flex min-h-[44px] w-full justify-center gap-1 hover:bg-[var(--c-bg)]"
+          >
+            {t(`查看全部 ${totalLabelCount} 所招生院校`, `View All ${totalLabelCount} Universities`)}
+          </ActionLink>
+        </div>
       </div>
-      <div className="flex border-t border-[var(--c-border)] sm:hidden">
-        <ActionLink
-          href="/schools"
-          className="flex min-h-[44px] w-full justify-center gap-1 hover:bg-[var(--c-bg)]"
-        >
-          {t(`查看全部 ${totalLabelCount} 所招生院校`, `View All ${totalLabelCount} Universities`)}
-        </ActionLink>
-      </div>
-    </Card>
+    </section>
   );
 }

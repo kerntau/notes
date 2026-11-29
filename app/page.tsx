@@ -40,10 +40,6 @@ export default function HomePage() {
     publicSharePct: r.publicSharePct,
   }));
 
-  const wallSchools = slimSchools
-    .filter((s) => s.isActive2026)
-    .map((s) => ({ id: s.id, name: s.name, badge: s.badge, type: s.type }));
-
   return (
     <HomeContent
       latestYear={latestYear}
@@ -71,7 +67,6 @@ export default function HomePage() {
       }
       slimSchools={slimSchools}
       slimAnnual={slimAnnual}
-      wallSchools={wallSchools}
       timeline2027={insights.timeline2027}
       topMajors2026={insights.topMajors2026}
       guidance2027={insights.guidance2027}

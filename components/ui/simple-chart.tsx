@@ -162,7 +162,7 @@ export function SimpleChart({
       : {
           fg: '#141b29',
           fgSub: '#435066',
-          muted: '#707d92',
+          muted: '#59667b',
           axisLine: '#cfd8e5',
           splitLine: '#edf1f6',
           markLine: '#94a3b8',

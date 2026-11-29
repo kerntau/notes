@@ -1,12 +1,14 @@
 'use client';
 
-// 开源免费声明与作者赞赏弹窗（点击后按需展示微信/支付宝收款码，不占用首屏流量）。
+// 开源免费声明与作者赞赏弹窗：采用与全站一致的克制切换式单码排版，避免高饱和绿蓝捐赠模板感。
 
 import { useState } from 'react';
-import { Button, Modal, Tag } from 'antd';
+import { Button, Modal, Segmented } from 'antd';
 import { Coffee } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { withBase } from '@/lib/zsb/base-path';
+
+type PayChannel = 'wechat' | 'alipay';
 
 export function SponsorTrigger({
   label,
@@ -21,55 +23,70 @@ export function SponsorTrigger({
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const [channel, setChannel] = useState<PayChannel>('wechat');
   const displayLabel = label ?? t('请作者喝杯咖啡', 'Buy the author a coffee');
 
   return (
     <>
-      <Button
-        type={variant === 'header' ? 'text' : 'default'}
-        size={size}
-        block={block}
-        icon={<Coffee size={14} strokeWidth={1.85} className={variant === 'header' ? 'text-[var(--c-amber)]' : undefined} aria-hidden />}
-        onClick={() => setOpen(true)}
-        className={
-          variant === 'header'
-            ? 'inline-flex items-center justify-center text-[var(--c-fg-sub)] hover:text-[var(--c-fg)]'
-            : 'inline-flex items-center justify-center'
-        }
-      >
-        {displayLabel}
-      </Button>
+      {variant === 'header' ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--c-border-strong)]/80 bg-[var(--c-bg)] px-2.5 text-xs font-medium text-[var(--c-fg-sub)] transition-colors hover:bg-[var(--c-card)] hover:text-[var(--c-fg)] active:scale-95"
+        >
+          <Coffee size={13} strokeWidth={1.85} className="shrink-0 text-[var(--c-muted-fg)]" aria-hidden />
+          <span>{displayLabel}</span>
+        </button>
+      ) : (
+        <Button
+          type="default"
+          size={size}
+          block={block}
+          icon={<Coffee size={14} strokeWidth={1.85} aria-hidden />}
+          onClick={() => setOpen(true)}
+          className="inline-flex items-center justify-center"
+        >
+          {displayLabel}
+        </Button>
+      )}
 
       <Modal
         open={open}
         onCancel={() => setOpen(false)}
         footer={null}
-        width={500}
+        width={400}
         centered
         destroyOnHidden
         title={
           <div className="flex items-center gap-2">
-            <Coffee size={16} strokeWidth={1.85} className="text-[var(--c-amber)]" aria-hidden />
-            <span>{t('支持项目持续维护', 'Support Ongoing Maintenance')}</span>
-            <Tag color="blue" className="m-0 text-xs font-normal">{t('开源免费', 'Free & Open')}</Tag>
+            <Coffee size={15} strokeWidth={1.85} className="text-[var(--c-accent)]" aria-hidden />
+            <span className="text-base font-semibold text-[var(--c-fg)]">
+              {t('支持项目持续维护', 'Support Ongoing Maintenance')}
+            </span>
           </div>
         }
       >
-        <div className="space-y-3.5 pt-2">
+        <div className="space-y-4 pt-2">
           <p className="text-pretty text-xs leading-5 text-[var(--c-fg-sub)]">
             {t(
-              '面向 2027 届湖北专升本考生公益开源。如果这份招考数据整理帮到了你，欢迎随心赞赏支持维护。',
-              'Open-source and free for 2027 Hubei transfer exam candidates. If this dataset helps your preparation, consider supporting its upkeep.',
+              '面向 2027 届湖北专升本考生公益开源、免费使用。若这份招考数据整理帮到了你，欢迎随心赞赏支持后续简章校对与维护。',
+              'Open-source and free for 2027 Hubei transfer exam candidates. If this dataset helps your preparation, consider supporting ongoing charter updates.',
             )}
           </p>
 
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
-            <div className="flex flex-col items-center justify-between rounded-lg border border-[var(--c-border)] bg-[var(--c-bg)] p-2.5 sm:p-3">
-              <div className="mb-2 flex items-center gap-1.5">
-                <Tag color="green" className="m-0 text-xs font-semibold">{t('微信支付', 'WeChat Pay')}</Tag>
-                <span className="hidden text-xs text-[var(--c-muted-fg)] sm:inline">{t('扫码赞赏', 'Scan QR')}</span>
-              </div>
-              <div className="flex w-full max-w-[180px] flex-1 items-center justify-center overflow-hidden rounded-md border border-[var(--c-border)] bg-white">
+          <Segmented<PayChannel>
+            block
+            value={channel}
+            onChange={setChannel}
+            options={[
+              { value: 'wechat', label: t('微信支付', 'WeChat Pay') },
+              { value: 'alipay', label: t('支付宝', 'Alipay') },
+            ]}
+          />
+
+          <div className="flex flex-col items-center rounded-lg border border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-5">
+            <div className="w-[196px] overflow-hidden rounded-md border border-[var(--c-border)] bg-white p-1.5">
+              {channel === 'wechat' ? (
                 <picture className="block w-full">
                   <source srcSet={withBase('/images/sponsor-wechat.webp')} type="image/webp" />
                   <img
@@ -80,15 +97,7 @@ export function SponsorTrigger({
                     className="block h-auto w-full object-contain"
                   />
                 </picture>
-              </div>
-            </div>
-
-            <div className="flex flex-col items-center justify-between rounded-lg border border-[var(--c-border)] bg-[var(--c-bg)] p-2.5 sm:p-3">
-              <div className="mb-2 flex items-center gap-1.5">
-                <Tag color="blue" className="m-0 text-xs font-semibold">{t('支付宝', 'Alipay')}</Tag>
-                <span className="hidden text-xs text-[var(--c-muted-fg)] sm:inline">{t('扫码赞赏', 'Scan QR')}</span>
-              </div>
-              <div className="flex w-full max-w-[180px] flex-1 items-center justify-center overflow-hidden rounded-md border border-[var(--c-border)] bg-white">
+              ) : (
                 <picture className="block w-full">
                   <source srcSet={withBase('/images/sponsor-alipay.webp')} type="image/webp" />
                   <img
@@ -99,20 +108,25 @@ export function SponsorTrigger({
                     className="block h-auto w-full object-contain"
                   />
                 </picture>
-              </div>
+              )}
             </div>
+            <p className="mt-2.5 text-xs text-[var(--c-muted-fg)]">
+              {channel === 'wechat'
+                ? t('使用微信扫一扫赞赏', 'Scan with WeChat to support')
+                : t('使用支付宝扫一扫赞赏', 'Scan with Alipay to support')}
+            </p>
           </div>
 
-          <div className="space-y-1.5 rounded-md bg-[var(--c-bg)] px-3 py-2.5 text-xs leading-5 text-[var(--c-muted-fg)]">
-            <p className="font-semibold text-[var(--c-danger)]">
+          <div className="space-y-1 border-t border-[var(--c-border)] pt-3 text-xs leading-5 text-[var(--c-muted-fg)]">
+            <p>
               {t(
-                'CC BY-NC-SA 4.0：严禁商用、付费引流或二次贩卖；转载及二开须保留署名并同协议开源。',
-                'CC BY-NC-SA 4.0: No commercial use, paid promotion, or resale; derivatives must retain attribution and share alike.',
+                'CC BY-NC-SA 4.0：非商业公益开源，禁止付费引流或二次贩卖。',
+                'CC BY-NC-SA 4.0: Non-commercial open source; no paid promotion or resale.',
               )}
             </p>
             <p className="text-[var(--c-fg-sub)]">
               {t('数据纠错与反馈：', 'Corrections & feedback: ')}
-              <span className="font-mono font-medium text-[var(--c-accent)]">{t('微信 COTWIKI', 'WeChat COTWIKI')}</span>
+              <span className="font-mono font-medium text-[var(--c-fg)]">{t('微信 COTWIKI', 'WeChat COTWIKI')}</span>
             </p>
           </div>
         </div>

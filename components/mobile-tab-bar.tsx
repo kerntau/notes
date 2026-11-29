@@ -10,7 +10,7 @@ import { cn } from '@/components/ui/cn';
 
 const TABS = [
   { href: '/', zh: '首页', en: 'Home', Icon: Home },
-  { href: '/eligible', zh: '查可报', en: 'Eligible', Icon: SearchCheck },
+  { href: '/eligible', zh: '查可报', en: 'Eligibility', Icon: SearchCheck },
   { href: '/analysis', zh: '择校', en: 'Analysis', Icon: Compass },
   { href: '/schools', zh: '院校', en: 'Schools', Icon: Building2 },
   { href: '/trends', zh: '趋势', en: 'Trends', Icon: BarChart3 },

@@ -168,7 +168,7 @@ function buildAntdTheme(isDark: boolean): ThemeConfig {
       colorTextBase: '#141b29',
       colorText: '#141b29',
       colorTextSecondary: '#435066',
-      colorTextTertiary: '#707d92',
+      colorTextTertiary: '#59667b',
       colorBorder: '#d7e0ec',
       colorBorderSecondary: '#e7edf5',
       boxShadowSecondary:
@@ -228,9 +228,9 @@ function buildAntdTheme(isDark: boolean): ThemeConfig {
       },
       Breadcrumb: {
         fontSize: 13,
-        itemColor: '#707d92',
+        itemColor: '#59667b',
         lastItemColor: '#141b29',
-        linkColor: '#707d92',
+        linkColor: '#59667b',
         linkHoverColor: '#1c5bd6',
       },
     },

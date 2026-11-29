@@ -41,7 +41,7 @@
   --c-muted: rgba(20, 27, 41, 0.045);
   --c-border: #e7edf5;
   --c-border-strong: #d7e0ec;
-  --c-muted-fg: #707d92;
+  --c-muted-fg: #59667b;
 
   --c-accent: #1c5bd6;
   --c-accent-hover: #1549b3;
@@ -309,6 +309,33 @@
 
   /* 移动端精致留白、触控舒适度与 AntD 浮层防越界 */
   @media (max-width: 639px) {
+    /* 长标题卡片：标题至少保留 55% 宽度，右侧长说明自动换行，避免标题被挤成竖排 */
+    .ant-card-head-title {
+      min-width: 55%;
+    }
+
+    /* AntD v6 移动端不渲染 Tabs 溢出菜单，改为原生横向滑动，保证隐藏页签可触达 */
+    .ant-tabs-nav-wrap {
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .ant-tabs-nav-wrap::-webkit-scrollbar {
+      display: none;
+    }
+    .ant-tabs-nav-list {
+      transform: none !important;
+    }
+
+    /* iOS Safari 聚焦小于 16px 的输入框会自动放大页面，移动端输入统一 16px */
+    .ant-input,
+    .ant-select-input,
+    .ant-select-selection-search-input {
+      font-size: 16px;
+    }
+
     .ant-card .ant-card-body {
       padding: 14px;
     }
@@ -398,133 +425,35 @@
   .w-content { width: 100%; max-width: var(--w-content); margin-inline: auto; }
   .w-wide { width: 100%; max-width: var(--w-wide); margin-inline: auto; }
 
-  /* 首页门户横幅：午夜墨蓝底色 + 细腻建筑点阵 + 克制柔光，衬托精工校徽漂流墙 */
-  .portal-banner {
+  /* 数据表格横向可滚边缘渐隐提示 */
+  .zsb-table-shell {
     position: relative;
-    background-color: #091629;
-    background-image:
-      radial-gradient(58% 120% at 12% 0%, rgba(36, 102, 235, 0.24) 0%, transparent 62%),
-      radial-gradient(46% 100% at 82% 88%, rgba(244, 193, 98, 0.1) 0%, transparent 60%),
-      radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
-      linear-gradient(112deg, #081426 0%, #0d213e 54%, #112a4f 100%);
-    background-size: auto, auto, 22px 22px, auto;
   }
-
-  /* 校徽漂流墙：纯 GPU 无缝轨道 + 四周柔和羽化蒙版 + 景深微倾 */
-  @keyframes badgeDriftLeft {
-    from {
-      transform: translate3d(0, 0, 0);
-    }
-    to {
-      transform: translate3d(-50%, 0, 0);
-    }
-  }
-
-  @keyframes badgeDriftRight {
-    from {
-      transform: translate3d(-50%, 0, 0);
-    }
-    to {
-      transform: translate3d(0, 0, 0);
-    }
-  }
-
-  .badge-wall-stage {
-    -webkit-mask-image:
-      linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.28) 14%, rgba(0, 0, 0, 0.88) 32%, #000 84%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.28) 14%, rgba(0, 0, 0, 0.88) 32%, #000 84%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
-    mask-composite: intersect;
-  }
-
-  .badge-wall-tilt {
-    transform: rotate(-6deg) scale(1.06);
-    transform-origin: center center;
-  }
-
-  .badge-wall-mask-mobile {
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
-  }
-
-  .badge-drift-track {
-    display: flex;
-    width: max-content;
-    will-change: transform;
-  }
-
-  .badge-drift-left {
-    animation: badgeDriftLeft var(--drift-dur, 58s) linear infinite;
-  }
-
-  .badge-drift-right {
-    animation: badgeDriftRight var(--drift-dur, 64s) linear infinite;
-  }
-
-  .badge-drift-row:hover .badge-drift-track {
-    animation-play-state: paused;
-  }
-
-  /* 校徽墙共享磁吸浮标：单实例常驻 GPU 滑翔，零重新挂载卡顿 */
-  .badge-float-tip {
-    background: rgba(8, 20, 38, 0.9);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.18),
-      0 12px 28px -6px rgba(3, 9, 20, 0.72);
-    backdrop-filter: blur(12px);
-    will-change: transform, opacity;
-    transition:
-      transform 220ms var(--ease-out),
-      opacity 160ms var(--ease-out);
-  }
-
-  /* 纯净圆形校徽本体：零外框零嵌套，仅保留悬浮景深阴影与悬停柔光晕 */
-  .badge-orb {
-    border-radius: 9999px;
-    background: #ffffff;
-    box-shadow: 0 8px 22px -6px rgba(3, 9, 20, 0.72);
-    transition: transform 240ms var(--ease-out), box-shadow 240ms var(--ease-out), opacity 240ms var(--ease-out);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .badge-orb:hover {
-      transform: translateY(-3px) scale(1.14);
-      box-shadow:
-        0 0 0 2px rgba(255, 255, 255, 0.65),
-        0 12px 26px -6px rgba(3, 9, 20, 0.85),
-        0 0 24px -2px rgba(96, 165, 250, 0.55);
-      z-index: 10;
-    }
-    .badge-orb-public:hover {
-      box-shadow:
-        0 0 0 2px rgba(244, 193, 98, 0.85),
-        0 12px 26px -6px rgba(3, 9, 20, 0.85),
-        0 0 24px -2px rgba(244, 193, 98, 0.5);
-    }
-  }
-
-  /* 高校详情页专属实景头图带 */
-  .school-banner {
-    position: relative;
-    background-color: var(--c-banner-bg);
-    background-size: cover;
-    background-position: center;
-  }
-  .school-banner::before {
+  .zsb-table-shell::before,
+  .zsb-table-shell::after {
     content: '';
     position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      100deg,
-      rgba(12, 30, 56, 0.92) 0%,
-      rgba(16, 42, 76, 0.82) 55%,
-      rgba(16, 42, 76, 0.66) 100%
-    );
+    top: 0;
+    bottom: 0;
+    width: 24px;
     pointer-events: none;
+    z-index: 4;
+    opacity: 0;
+    transition: opacity 180ms var(--ease-out);
+  }
+  .zsb-table-shell::before {
+    left: 0;
+    background: linear-gradient(90deg, var(--c-card) 0%, transparent 100%);
+  }
+  .zsb-table-shell::after {
+    right: 0;
+    background: linear-gradient(270deg, var(--c-card) 0%, transparent 100%);
+  }
+  .zsb-table-shell[data-scroll-left='true']::before {
+    opacity: 0.92;
+  }
+  .zsb-table-shell[data-scroll-right='true']::after {
+    opacity: 0.95;
   }
 
   .skip-link {

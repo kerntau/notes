@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { Button, Drawer, Segmented, Tooltip } from 'antd';
-import { Menu as MenuIcon, Monitor, Moon, Sun } from 'lucide-react';
+import { BookOpen, Menu as MenuIcon, Monitor, Moon, Sun } from 'lucide-react';
 import { cn } from '@/components/ui/cn';
 import { useI18n } from '@/lib/i18n';
 import { useUiSettings, type ThemeMode } from '@/lib/ui-settings';
@@ -51,7 +51,7 @@ export function SiteHeader() {
               <span className="text-md font-bold tracking-tight text-[var(--c-fg)]">
                 {t('湖北专升本', 'Hubei ZSB')}
               </span>
-              <span className="tnum text-xs font-semibold text-[var(--c-accent)]">
+              <span className="tnum hidden text-xs font-semibold text-[var(--c-accent)] min-[360px]:inline">
                 2027
               </span>
             </span>
@@ -68,7 +68,7 @@ export function SiteHeader() {
                   className={cn(
                     'relative flex h-full items-center whitespace-nowrap px-2.5 text-sm transition-[color] duration-150 lg:px-3.5',
                     active
-                      ? 'font-semibold text-[var(--c-accent)] after:absolute after:right-2.5 after:bottom-0 after:left-2.5 after:h-[2.5px] after:rounded-full after:bg-[var(--c-accent)] lg:after:right-3.5 lg:after:left-3.5'
+                      ? 'font-semibold text-[var(--c-accent)] after:absolute after:right-2.5 after:bottom-0 after:left-2.5 after:h-[2px] after:rounded-full after:bg-[var(--c-accent)] lg:after:right-3.5 lg:after:left-3.5'
                       : 'text-[var(--c-fg-sub)] hover:text-[var(--c-fg)]',
                   )}
                 >
@@ -79,14 +79,15 @@ export function SiteHeader() {
           </nav>
         </div>
 
-        <div className="hidden shrink-0 items-center gap-2 md:flex">
-          <div className="inline-flex h-8 items-center rounded-full border border-[var(--c-border-strong)]/70 bg-[var(--c-bg)] p-0.5">
+        {/* 桌面端工具区：统一轻量胶囊形态，移除与主导航重复的核对入口 */}
+        <div className="hidden shrink-0 items-center gap-1.5 md:flex">
+          <div className="inline-flex h-8 items-center rounded-md border border-[var(--c-border-strong)]/80 bg-[var(--c-bg)] p-0.5">
             <Tooltip title={isEn ? '切换至简体中文' : 'Switch to English'}>
               <button
                 type="button"
                 onClick={toggleLocale}
                 aria-label={isEn ? '切换至简体中文' : 'Switch to English'}
-                className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs transition-colors duration-150 hover:bg-[var(--c-card)] active:scale-95"
+                className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-sm px-2 text-xs transition-colors duration-150 hover:bg-[var(--c-card)] active:scale-95"
               >
                 <span className={cn(!isEn ? 'font-semibold text-[var(--c-fg)]' : 'text-[var(--c-muted-fg)]')}>中</span>
                 <span className="text-[var(--c-border-strong)]" aria-hidden>/</span>
@@ -101,7 +102,7 @@ export function SiteHeader() {
                 type="button"
                 onClick={handleThemeToggle}
                 aria-label={isDark ? t('切换浅色模式', 'Switch to light mode') : t('切换暗色模式', 'Switch to dark mode')}
-                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-all duration-150 hover:bg-[var(--c-card)] active:scale-95"
+                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm transition-colors duration-150 hover:bg-[var(--c-card)] active:scale-95"
               >
                 {isDark ? (
                   <Sun size={14} strokeWidth={2} className="text-[var(--c-amber)]" aria-hidden />
@@ -113,22 +114,18 @@ export function SiteHeader() {
           </div>
 
           <span className="hidden lg:inline-flex">
-            <SponsorTrigger label={t('赞赏支持', 'Support')} size="small" variant="header" />
+            <SponsorTrigger label={t('赞赏支持', 'Support')} variant="header" />
           </span>
-          <Link href="/eligible" className="hidden xl:inline-flex">
-            <Button type="primary" ghost size="small">
-              {t('专科专业核对入口', 'Check Eligibility')}
-            </Button>
-          </Link>
         </div>
 
+        {/* 移动端工具区：高频切换 + 更多抽屉（承载底栏未覆盖的专业库与系统偏好） */}
         <div className="flex items-center gap-1.5 md:hidden">
-          <div className="inline-flex h-8 items-center rounded-full border border-[var(--c-border-strong)]/70 bg-[var(--c-bg)] p-0.5">
+          <div className="inline-flex h-9 items-center rounded-md border border-[var(--c-border-strong)]/80 bg-[var(--c-bg)] p-0.5">
             <button
               type="button"
               onClick={toggleLocale}
               aria-label={isEn ? '切换至简体中文' : 'Switch to English'}
-              className="inline-flex h-7 cursor-pointer items-center gap-0.5 rounded-full px-2 text-xs transition-colors active:bg-[var(--c-card)]"
+              className="inline-flex h-8 cursor-pointer items-center gap-0.5 rounded-sm px-2 text-xs transition-colors active:bg-[var(--c-card)]"
             >
               <span className={cn(!isEn ? 'font-semibold text-[var(--c-fg)]' : 'text-[var(--c-muted-fg)]')}>中</span>
               <span className="text-[var(--c-border-strong)]" aria-hidden>/</span>
@@ -139,7 +136,7 @@ export function SiteHeader() {
               type="button"
               onClick={handleThemeToggle}
               aria-label={isDark ? t('切换浅色模式', 'Switch to light mode') : t('切换暗色模式', 'Switch to dark mode')}
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors active:bg-[var(--c-card)]"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm transition-colors active:bg-[var(--c-card)]"
             >
               {isDark ? (
                 <Sun size={14} strokeWidth={2} className="text-[var(--c-amber)]" aria-hidden />
@@ -150,10 +147,10 @@ export function SiteHeader() {
           </div>
           <Button
             type="text"
-            aria-label={t('打开导航菜单', 'Open navigation menu')}
+            aria-label={t('打开更多菜单', 'Open more menu')}
             icon={<MenuIcon size={19} strokeWidth={1.85} aria-hidden />}
             onClick={() => setOpen(true)}
-            className="flex h-9 w-9 items-center justify-center"
+            className="flex h-10 w-10 items-center justify-center"
           />
         </div>
       </div>
@@ -162,7 +159,7 @@ export function SiteHeader() {
         title={
           <span className="flex items-center gap-2">
             <img src={withBase('/logo.svg')} alt="" width={22} height={22} className="h-[22px] w-[22px] shrink-0" />
-            <span className="text-sm font-bold text-[var(--c-fg)]">{t('2027 湖北专升本', '2027 Hubei ZSB')}</span>
+            <span className="text-sm font-bold text-[var(--c-fg)]">{t('更多与偏好设置', 'More & Preferences')}</span>
           </span>
         }
         placement="right"
@@ -173,26 +170,25 @@ export function SiteHeader() {
       >
         <div className="flex h-full flex-col justify-between gap-6 pb-[env(safe-area-inset-bottom)]">
           <div className="space-y-5">
-            <nav className="flex flex-col gap-1" aria-label={t('移动端导航', 'Mobile navigation')}>
-              {NAV.map((link) => {
-                const active = isActive(pathname, link.href);
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setOpen(false)}
-                    className={cn(
-                      'flex min-h-[44px] items-center rounded-md px-3.5 text-sm transition-colors',
-                      active
-                        ? 'bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]'
-                        : 'text-[var(--c-fg-sub)] hover:bg-[var(--c-bg)] hover:text-[var(--c-fg)]',
-                    )}
-                  >
-                    {isEn ? link.en : link.zh}
-                  </Link>
-                );
-              })}
-            </nav>
+            {/* 突出底部栏未直达的专业库，避免与底栏 5 项平铺重复 */}
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-[var(--c-muted-fg)]">
+                {t('更多目录', 'Additional Catalog')}
+              </p>
+              <Link
+                href="/majors"
+                onClick={() => setOpen(false)}
+                className={cn(
+                  'flex min-h-[44px] items-center gap-2.5 rounded-md border px-3.5 text-sm transition-colors',
+                  isActive(pathname, '/majors')
+                    ? 'border-[var(--c-accent)]/40 bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]'
+                    : 'border-[var(--c-border)] bg-[var(--c-bg)] text-[var(--c-fg)] hover:border-[var(--c-border-strong)]',
+                )}
+              >
+                <BookOpen size={15} strokeWidth={1.85} className="shrink-0" aria-hidden />
+                <span className="flex-1">{t('本科专业库', 'Bachelor Majors Catalog')}</span>
+              </Link>
+            </div>
 
             <div className="space-y-3 rounded-lg border border-[var(--c-border)] bg-[var(--c-bg)] p-3">
               <p className="text-xs font-semibold text-[var(--c-muted-fg)]">
@@ -230,13 +226,8 @@ export function SiteHeader() {
             </div>
           </div>
 
-          <div className="space-y-2.5 border-t border-[var(--c-border)] pt-4">
-            <Link href="/eligible" onClick={() => setOpen(false)} className="block">
-              <Button type="primary" block size="large">
-                {t('专科专业核对入口', 'Check Major Eligibility')}
-              </Button>
-            </Link>
-            <SponsorTrigger label={t('开源免费 · 赞赏支持', 'Open Source · Support')} size="middle" block />
+          <div className="space-y-2 border-t border-[var(--c-border)] pt-4">
+            <SponsorTrigger label={t('公益开源 · 赞赏支持', 'Open Source · Support')} size="middle" block />
           </div>
         </div>
       </Drawer>
