@@ -19,6 +19,10 @@ next-env.d.ts
 .docusaurus
 .cache-loader
 
+# Playwright artifacts
+/test-results/
+/playwright-report/
+
 # Misc
 .DS_Store
 .env*.local
