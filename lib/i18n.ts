@@ -1,9 +1,44 @@
 'use client';
 
-// 轻量中英双语工具与领域词汇表：覆盖导航、通用文案、学科门类、湖北城市、办学性质、考生通道与 2027 政策节点。
+// 全站中英双语工具与领域词汇表：统一导出导航、领域词典（53 校、203 本科专业、19 高职大类、高频科目）与结构化文本翻译器。
 
 import { useCallback } from 'react';
 import { useUiSettings, type Locale } from './ui-settings';
+import {
+  POLICY_2026_EN,
+  trAuthority,
+  trCourseName,
+  trJuniorMajorName,
+  trMajorName,
+  trMatchReason,
+  trPolicyNode,
+  trRawSchoolName,
+  trSchoolName,
+  trSingleCourseLine,
+  trSourceType,
+  trTotalScoreText,
+  trTransitionEvent,
+  trTuitionText,
+  trVocCategory,
+} from './i18n-data';
+
+export {
+  POLICY_2026_EN,
+  trAuthority,
+  trCourseName,
+  trJuniorMajorName,
+  trMajorName,
+  trMatchReason,
+  trPolicyNode,
+  trRawSchoolName,
+  trSchoolName,
+  trSingleCourseLine,
+  trSourceType,
+  trTotalScoreText,
+  trTransitionEvent,
+  trTuitionText,
+  trVocCategory,
+};
 
 const SCHOOL_TYPE_EN: Record<string, string> = {
   公办: 'Public',
@@ -207,6 +242,21 @@ export function useI18n() {
     trTrack: (track: string) => trTrack(track, locale),
     trCategory: (cat?: string | null) => trCategory(cat, locale),
     trCity: (city?: string | null) => trCity(city, locale),
+    trSchool: (name?: string | null) => trSchoolName(name, locale),
+    trRawSchool: (raw?: string | null) => trRawSchoolName(raw, locale),
+    trMajor: (name?: string | null) => trMajorName(name, locale),
+    trJuniorMajor: (name?: string | null) => trJuniorMajorName(name, locale),
+    trVocCategory: (name?: string | null) => trVocCategory(name, locale),
+    trCourse: (name?: string | null) => trCourseName(name, locale),
+    trAuthority: (auth?: string | null) => trAuthority(auth, locale),
+    trEvent: (ev?: string | null) => trTransitionEvent(ev, locale),
+    trSourceType: (src?: string | null) => trSourceType(src, locale),
+    trTotalScore: (txt?: string | null) => trTotalScoreText(txt, locale),
+    trSingleCourseLine: (txt?: string | null) => trSingleCourseLine(txt, locale),
+    trTuition: (txt?: string | null) => trTuitionText(txt, locale),
+    trMatchReason: (reason?: string | null) => trMatchReason(reason, locale),
+    trPolicyNode: (node: { year: number; direction: string; title: string; detail: string }) =>
+      trPolicyNode(node, locale),
     trTimelineNode: (node: { step: number | string; window: string; title: string; detail: string }) =>
       trTimelineNode(node, locale),
     trGuidanceItem: (item: { tag: string; title: string; body: string }) =>

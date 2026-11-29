@@ -37,7 +37,7 @@ export function HomeSchoolBoard({
   schools: HomeSchoolItem[];
   totalSchools?: number;
 }) {
-  const { t, fmt, isEn, trCity } = useI18n();
+  const { t, fmt, isEn, trCity, trSchool } = useI18n();
   const [tab, setTab] = useState<BoardTab>('public');
 
   const active = useMemo(() => schools.filter((s) => s.isActive2026), [schools]);
@@ -77,7 +77,7 @@ export function HomeSchoolBoard({
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="truncate text-sm font-bold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]">
-                  {s.name}
+                  {trSchool(s.name)}
                 </span>
                 <SchoolTypeTag type={s.type} />
                 {s.scoreMinRange2026 && (

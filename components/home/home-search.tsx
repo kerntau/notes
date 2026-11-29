@@ -33,7 +33,7 @@ const HOT_BY_MODE: Record<SearchMode, string[]> = {
 
 export function HomeSearch() {
   const router = useRouter();
-  const { t, isEn } = useI18n();
+  const { t, isEn, trSchool, trMajor, trJuniorMajor, trSchoolType, trCity } = useI18n();
   const { ready, prefs, setPrefs } = useZsbPrefs();
   const [mode, setMode] = useState<SearchMode>('eligible');
   const [text, setText] = useState('');
@@ -45,17 +45,17 @@ export function HomeSearch() {
     () => ({
       eligible: {
         label: t('查可报专业', 'Eligibility'),
-        placeholder: t('输入专科专业或首字母，如：护理、jsj', 'Enter associate major or pinyin, e.g., 护理, jsj'),
+        placeholder: t('输入专科专业或首字母，如：护理、jsj', 'Enter associate major, e.g., Nursing, 护理, jsj'),
         btn: t('查可报院校', 'Check Schools'),
       },
       school: {
         label: t('查招生院校', 'Schools'),
-        placeholder: t('输入高校名或简拼，如：湖北师范大学、hbsf', 'Enter university or pinyin, e.g., 湖北师范大学, hbsf'),
+        placeholder: t('输入高校名或简拼，如：湖北师范大学、hbsf', 'Enter university, e.g., Hubei Normal, hbsf'),
         btn: t('搜院校', 'Find School'),
       },
       major: {
         label: t('查本科专业', 'Majors'),
-        placeholder: t('输入本科专业或简拼，如：护理学、cwgl', 'Enter bachelor major or pinyin, e.g., 护理学, cwgl'),
+        placeholder: t('输入本科专业或简拼，如：护理学、cwgl', 'Enter bachelor major, e.g., Nursing, cwgl'),
         btn: t('搜专业', 'Find Major'),
       },
     }),
@@ -163,7 +163,7 @@ export function HomeSearch() {
       const jHits = juniors
         .map((n) => ({
           item: n,
-          score: scoreFuzzyMatch(q, n.name, [n.meta, ...(n.aliases ?? [])], n),
+          score: scoreFuzzyMatch(q, n.name, [trJuniorMajor(n.name), n.meta, ...(n.aliases ?? [])], n),
         }))
         .filter((x) => x.score > 0)
         .sort((a, b) => b.score - a.score)
@@ -177,7 +177,7 @@ export function HomeSearch() {
             isJunior: true,
             label: (
               <div className="flex items-center justify-between gap-3 py-0.5">
-                <span className="truncate font-medium text-[var(--c-fg)]">{item.name}</span>
+                <span className="truncate font-medium text-[var(--c-fg)]">{trJuniorMajor(item.name)}</span>
                 <span className="tnum hidden shrink-0 text-xs text-[var(--c-muted-fg)] sm:inline">{item.meta}</span>
               </div>
             ),
@@ -192,10 +192,13 @@ export function HomeSearch() {
         if (mode === 'major' && e.kind !== 'major') return false;
         return true;
       })
-      .map((e) => ({
-        item: e,
-        score: scoreFuzzyMatch(q, e.name, [...(e.aliases ?? []), e.sub], e),
-      }))
+      .map((e) => {
+        const displayName = e.kind === 'school' ? trSchool(e.name) : trMajor(e.name);
+        return {
+          item: e,
+          score: scoreFuzzyMatch(q, e.name, [displayName, ...(e.aliases ?? []), e.sub], e),
+        };
+      })
       .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, 6)
@@ -220,16 +223,22 @@ export function HomeSearch() {
                 ) : (
                   <MajorCategoryBadge name={e.name} category={e.category} size="xs" />
                 )}
-                <span className="truncate font-medium text-[var(--c-fg)]">{e.name}</span>
+                <span className="truncate font-medium text-[var(--c-fg)]">
+                  {e.kind === 'school' ? trSchool(e.name) : trMajor(e.name)}
+                </span>
               </span>
-              <span className="tnum hidden shrink-0 text-xs text-[var(--c-muted-fg)] sm:inline">{e.sub}</span>
+              <span className="tnum hidden shrink-0 text-xs text-[var(--c-muted-fg)] sm:inline">
+                {isEn && e.kind === 'school'
+                  ? [trSchoolType(e.type), e.sub.includes('·') ? trCity(e.sub.split('·')[1]?.trim()) : null].filter(Boolean).join(' · ')
+                  : e.sub}
+              </span>
             </div>
           ),
         })),
       });
     }
     return groups;
-  }, [text, mode, juniors, entities, isEn]);
+  }, [text, mode, juniors, entities, isEn, trJuniorMajor, trSchool, trMajor, trSchoolType, trCity]);
 
   const current = modes[mode];
 
@@ -298,7 +307,7 @@ export function HomeSearch() {
             onClick={() => runHot(item)}
             className="cursor-pointer rounded-sm px-1 py-0.5 text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]"
           >
-            {item}
+            {mode === 'school' ? trSchool(item) : mode === 'major' ? trMajor(item) : trJuniorMajor(item)}
           </button>
         ))}
       </Space>

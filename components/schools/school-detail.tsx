@@ -45,7 +45,7 @@ export function SchoolDetail({
   latestYear: number;
   plansByYear: Record<number, PlanRow[]>;
 }) {
-  const { t, fmt, locale, isEn, trSchoolType, trCity } = useI18n();
+  const { t, fmt, locale, isEn, trSchoolType, trCity, trSchool, trMajor, trJuniorMajor, trAuthority, trTuition, trSingleCourseLine, trEvent } = useI18n();
   const { prefs } = useZsbPrefs();
   const availableYears = useMemo(
     () => Object.keys(plansByYear).map(Number).sort((a, b) => b - a),
@@ -178,7 +178,7 @@ export function SchoolDetail({
         render: (_, row) => (
           <Link href={`/majors/${row.majorId}`} className="inline-flex max-w-[120px] items-center gap-1.5 font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] sm:max-w-none sm:gap-2">
             <MajorCategoryBadge name={row.major} category={row.category} size="xs" />
-            <span className="truncate">{row.major}</span>
+            <span className="truncate">{trMajor(row.major)}</span>
           </Link>
         ),
       },
@@ -265,7 +265,7 @@ export function SchoolDetail({
             <span aria-hidden>/</span>
             <Link href="/schools" className="transition-colors hover:text-[var(--c-accent)]">{t('院校库', 'Schools')}</Link>
             <span aria-hidden>/</span>
-            <span aria-current="page" className="text-[var(--c-fg)]">{entity.name}</span>
+            <span aria-current="page" className="text-[var(--c-fg)]">{trSchool(entity.name)}</span>
           </nav>
 
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
@@ -283,7 +283,7 @@ export function SchoolDetail({
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-xl font-bold tracking-tight text-[var(--c-fg)] sm:text-2xl">
-                    {entity.name}
+                    {trSchool(entity.name)}
                   </h1>
                   {entity.type && (
                     <span
@@ -310,16 +310,16 @@ export function SchoolDetail({
                 </div>
 
                 <p className="text-xs leading-5 text-[var(--c-fg-sub)]">
-                  {trCity(entity.location)} · {t('主管部门：', 'Authority: ')}{entity.authority ?? '—'} ·{' '}
+                  {trCity(entity.location)} · {t('主管部门：', 'Authority: ')}{trAuthority(entity.authority)} ·{' '}
                   {t(
                     `在招 ${entity.years.length} 年（${entity.firstYear ?? '—'}—${entity.lastYear ?? '—'}）`,
                     `${entity.years.length} yrs (${entity.firstYear ?? '—'}–${entity.lastYear ?? '—'})`,
                   )}
-                  {entity.aliases.length > 0 && t(` · 曾用名：${entity.aliases.join('、')}`, ` · Formerly: ${entity.aliases.join(', ')}`)}
+                  {entity.aliases.length > 0 && t(` · 曾用名：${entity.aliases.join('、')}`, ` · Formerly: ${entity.aliases.map((a) => trSchool(a)).join(', ')}`)}
                 </p>
                 {entity.latestTuitionText && (
                   <p className="max-w-[66ch] text-pretty text-xs leading-5 text-[var(--c-muted-fg)]">
-                    {t('学费说明：', 'Tuition: ')}{entity.latestTuitionText}
+                    {t('学费说明：', 'Tuition: ')}{trTuition(entity.latestTuitionText)}
                   </p>
                 )}
               </div>
@@ -411,16 +411,16 @@ export function SchoolDetail({
                     </span>
                   )}
                   {changes.addedMajors.length > 0 && (
-                    <Tooltip title={changes.addedMajors.join('、')}>
+                    <Tooltip title={changes.addedMajors.map((m) => trMajor(m)).join(isEn ? ', ' : '、')}>
                       <Tag color="blue" className="m-0 cursor-help text-xs">
-                        {t('新增 ', 'Added ')}{changes.addedMajors.length} {t('专业', 'majors')}（{changes.addedMajors.slice(0, 2).join('、')}{changes.addedMajors.length > 2 ? '…' : ''}）
+                        {t('新增 ', 'Added ')}{changes.addedMajors.length} {t('专业', 'majors')}（{changes.addedMajors.slice(0, 2).map((m) => trMajor(m)).join(isEn ? ', ' : '、')}{changes.addedMajors.length > 2 ? '…' : ''}）
                       </Tag>
                     </Tooltip>
                   )}
                   {changes.removedMajors.length > 0 && (
-                    <Tooltip title={changes.removedMajors.join('、')}>
+                    <Tooltip title={changes.removedMajors.map((m) => trMajor(m)).join(isEn ? ', ' : '、')}>
                       <Tag color="red" className="m-0 cursor-help text-xs">
-                        {t('停招 ', 'Removed ')}{changes.removedMajors.length} {t('专业', 'majors')}（{changes.removedMajors.slice(0, 2).join('、')}{changes.removedMajors.length > 2 ? '…' : ''}）
+                        {t('停招 ', 'Removed ')}{changes.removedMajors.length} {t('专业', 'majors')}（{changes.removedMajors.slice(0, 2).map((m) => trMajor(m)).join(isEn ? ', ' : '、')}{changes.removedMajors.length > 2 ? '…' : ''}）
                       </Tag>
                     </Tooltip>
                   )}
@@ -439,7 +439,7 @@ export function SchoolDetail({
                   title={
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span>
-                        <strong>{t(`${latestYear} 单科控线：`, `${latestYear} Subject Cutoff: `)}</strong>{entity.latestLine}
+                        <strong>{t(`${latestYear} 单科控线：`, `${latestYear} Subject Cutoff: `)}</strong>{trSingleCourseLine(entity.latestLine)}
                         {entity.scoreMinRange2026 && (
                           <Tag color="green" className="tnum ml-2 mr-0 font-semibold">
                             {t(
@@ -503,7 +503,7 @@ export function SchoolDetail({
                           color={tr.event === '停招' ? 'red' : tr.event === '转设' || tr.event === '更名' ? 'orange' : 'blue'}
                           className="m-0 text-xs"
                         >
-                          {tr.event}
+                          {trEvent(tr.event)}
                         </Tag>
                       </div>
                       <p className="mt-1.5 leading-relaxed text-[var(--c-fg-sub)]">{tr.detail}</p>
@@ -576,7 +576,7 @@ export function SchoolDetail({
                 {viewMode === 'cards' && juniorTerm.length >= 2 && (
                   <>
                     <Tag color="blue" className="m-0 text-xs">
-                      {t(`「${juniorTerm}」可报 ${eligibleCount} 个`, `${eligibleCount} eligible for ${juniorTerm}`)}
+                      {t(`「${juniorTerm}」可报 ${eligibleCount} 个`, `${eligibleCount} eligible for ${trJuniorMajor(juniorTerm)}`)}
                     </Tag>
                     <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
                       <span className="text-xs">{t('仅看可报', 'Eligible Only')}</span>
@@ -621,7 +621,7 @@ export function SchoolDetail({
                           className="inline-flex min-w-0 items-center gap-2 text-sm font-bold text-[var(--c-fg)] hover:text-[var(--c-accent)]"
                         >
                           <MajorCategoryBadge name={row.major} category={row.category} size="xs" />
-                          <span className="truncate">{row.major}</span>
+                          <span className="truncate">{trMajor(row.major)}</span>
                         </Link>
                         {row.activeInLatest ? (
                           <Tag color="green" className="m-0 shrink-0 text-xs">{t(`${latestYear}在招`, `${latestYear} Active`)}</Tag>
@@ -708,7 +708,7 @@ export function SchoolDetail({
                     {discontinuedMajors.map((m) => (
                       <Link key={m.majorId} href={`/majors/${m.majorId}`}>
                         <Tag className="tnum m-0 cursor-pointer hover:border-[var(--c-accent)] hover:text-[var(--c-accent)]">
-                          <strong>{m.major}</strong> · {t(`最近 ${m.lastYear} 年招 ${fmt(m.byYear[m.lastYear]?.total)} 人`, `Last ${m.lastYear}: ${fmt(m.byYear[m.lastYear]?.total)}`)}
+                          <strong>{trMajor(m.major)}</strong> · {t(`最近 ${m.lastYear} 年招 ${fmt(m.byYear[m.lastYear]?.total)} 人`, `Last ${m.lastYear}: ${fmt(m.byYear[m.lastYear]?.total)}`)}
                         </Tag>
                       </Link>
                     ))}

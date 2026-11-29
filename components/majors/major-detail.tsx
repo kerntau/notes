@@ -44,7 +44,7 @@ export function MajorDetail({
   latestYear: number;
   plansByYear: Record<number, PlanRow[]>;
 }) {
-  const { t, fmt, locale, isEn, trCategory } = useI18n();
+  const { t, fmt, locale, isEn, trCategory, trSchool, trCourse, trJuniorMajor } = useI18n();
   const { prefs } = useZsbPrefs();
   const availableYears = useMemo(
     () => Object.keys(plansByYear).map(Number).sort((a, b) => b - a),
@@ -139,7 +139,7 @@ export function MajorDetail({
     [visible],
   );
 
-  const tuitionTiers = useMemo(() => buildTuitionCompetitionTiers(asQueryItems), [asQueryItems]);
+  const tuitionTiers = useMemo(() => buildTuitionCompetitionTiers(asQueryItems, locale), [asQueryItems, locale]);
   const courseClusters = useMemo(() => buildCourseClusters(asQueryItems), [asQueryItems]);
 
   const matrixYears = useMemo(() => {
@@ -198,7 +198,7 @@ export function MajorDetail({
         render: (_, row) => (
           <Link href={`/schools/${row.schoolId}`} className="inline-flex max-w-[126px] items-center gap-1.5 font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] sm:max-w-none sm:gap-2">
             <SchoolEmblem schoolId={row.schoolId} badge={row.badge} name={row.school} type={row.type} size="xs" />
-            <span className="truncate">{row.school}</span>
+            <span className="truncate">{trSchool(row.school)}</span>
             <SchoolTypeTag type={row.type} className="hidden sm:inline-block" />
           </Link>
         ),
@@ -275,7 +275,7 @@ export function MajorDetail({
               </div>
               {entity.topCourses.length > 0 && (
                 <p className="text-xs leading-5 text-[var(--c-fg-sub)]">
-                  {t('高频专业课：', 'Common exams: ')}{entity.topCourses.join(isEn ? ', ' : '、')}
+                  {t('高频专业课：', 'Common exams: ')}{entity.topCourses.map((c) => trCourse(c)).join(isEn ? ', ' : '、')}
                 </p>
               )}
               {entity.tuitionRange && (
@@ -441,7 +441,7 @@ export function MajorDetail({
               {viewMode !== 'matrix' && juniorTerm.length >= 2 && (
                 <>
                   <Tag color="blue" className="m-0 text-xs">
-                    {t(`「${juniorTerm}」可报 ${eligibleCount} 所`, `${eligibleCount} eligible for ${juniorTerm}`)}
+                    {t(`「${juniorTerm}」可报 ${eligibleCount} 所`, `${eligibleCount} eligible for ${trJuniorMajor(juniorTerm)}`)}
                   </Tag>
                   <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
                     <span className="text-xs">{t('仅看可报', 'Eligible Only')}</span>
@@ -486,7 +486,7 @@ export function MajorDetail({
                     <div key={cluster.course} className="space-y-3 p-4 sm:p-5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold text-[var(--c-fg)]">{cluster.course}</span>
+                          <span className="text-sm font-bold text-[var(--c-fg)]">{trCourse(cluster.course)}</span>
                           {cluster.hasMath && <Tag color="orange" className="m-0 text-xs">{t('高数类', 'Math')}</Tag>}
                           <Tag color="blue" className="tnum m-0 text-xs">
                             {t(
@@ -568,7 +568,7 @@ export function MajorDetail({
                   {discontinuedSchools.map((s) => (
                     <Link key={s.schoolId} href={`/schools/${s.schoolId}`}>
                       <Tag className="tnum m-0 cursor-pointer hover:border-[var(--c-accent)] hover:text-[var(--c-accent)]">
-                        <strong>{s.school}</strong> · {t(`最近 ${s.lastYear} 年招 ${fmt(s.byYear[s.lastYear]?.plan)} 人`, `Last ${s.lastYear}: ${fmt(s.byYear[s.lastYear]?.plan)}`)}
+                        <strong>{trSchool(s.school)}</strong> · {t(`最近 ${s.lastYear} 年招 ${fmt(s.byYear[s.lastYear]?.plan)} 人`, `Last ${s.lastYear}: ${fmt(s.byYear[s.lastYear]?.plan)}`)}
                       </Tag>
                     </Link>
                   ))}

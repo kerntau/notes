@@ -19,7 +19,7 @@ import {
   type TransitionRow,
 } from '@/lib/zsb/data';
 import { buildTrackHistorySeries } from '@/lib/zsb/analysis';
-import { useI18n } from '@/lib/i18n';
+import { POLICY_2026_EN, useI18n } from '@/lib/i18n';
 import { getPolicyMarkLines, buildGuidanceMetrics, getRateTextClass } from '@/lib/zsb/metrics';
 import { buildItems, type PlanRow } from '@/lib/zsb/query';
 import { useZsbPrefs } from '@/lib/zsb/store';
@@ -38,7 +38,22 @@ export function TrendExplorer({
   transitions: TransitionRow[];
   insights: SiteInsights;
 }) {
-  const { t, fmt, locale, isEn, trCategory, trGuidanceItem } = useI18n();
+  const {
+    t,
+    fmt,
+    locale,
+    isEn,
+    trCategory,
+    trGuidanceItem,
+    trSchool,
+    trRawSchool,
+    trMajor,
+    trJuniorMajor,
+    trTotalScore,
+    trSingleCourseLine,
+    trEvent,
+    trPolicyNode,
+  } = useI18n();
   const { ready: prefsReady, prefs } = useZsbPrefs();
   const [sectionTab, setSectionTab] = useState('charts');
   const [chartTab, setChartTab] = useState('scale');
@@ -119,7 +134,14 @@ export function TrendExplorer({
     const q = lineQuery.trim().toLowerCase();
     return schoolLines.filter((s) => {
       if (lineTypeFilter !== 'all' && s.type !== lineTypeFilter) return false;
-      if (q && !s.school.toLowerCase().includes(q) && !(s.location ?? '').toLowerCase().includes(q) && !s.singleCourseLine.toLowerCase().includes(q)) {
+      if (
+        q &&
+        !s.school.toLowerCase().includes(q) &&
+        !trSchool(s.school).toLowerCase().includes(q) &&
+        !(s.location ?? '').toLowerCase().includes(q) &&
+        !s.singleCourseLine.toLowerCase().includes(q) &&
+        !trSingleCourseLine(s.singleCourseLine).toLowerCase().includes(q)
+      ) {
         return false;
       }
       return true;
@@ -174,7 +196,7 @@ export function TrendExplorer({
         <div className="inline-flex max-w-[196px] items-center gap-1.5 sm:max-w-none sm:gap-2">
           <MajorCategoryBadge name={r.major} category={r.majorCategory} size="xs" />
           <Link href={`/majors/${r.majorId}`} className="truncate font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)]">
-            {r.major}
+            {trMajor(r.major)}
           </Link>
           {r.majorCategory && (
             <span className="hidden shrink-0 whitespace-nowrap text-xs text-[var(--c-muted-fg)] sm:inline">
@@ -233,13 +255,13 @@ export function TrendExplorer({
       render: (_, s) => (
         <Link href={`/schools/${s.schoolId}`} className="inline-flex max-w-[130px] items-center gap-1.5 font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] sm:max-w-none sm:gap-2">
           <SchoolEmblem schoolId={s.schoolId} badge={s.badge} name={s.school} type={s.type} size="xs" />
-          <span className="truncate">{s.school}</span>
+          <span className="truncate">{trSchool(s.school)}</span>
           <SchoolTypeTag type={s.type} className="hidden sm:inline-block" />
         </Link>
       ),
     },
-    { title: t('卷面总分', 'Full Score'), dataIndex: 'totalScoreText', key: 'total', width: 100, render: (v: string) => <span className="tnum text-xs text-[var(--c-fg-sub)]">{v}</span> },
-    { title: t('2026 单科最低控制线', '2026 Single-Subject Floor'), dataIndex: 'singleCourseLine', key: 'line', render: (v: string) => <span className="text-xs text-[var(--c-fg)]">{v}</span> },
+    { title: t('卷面总分', 'Full Score'), dataIndex: 'totalScoreText', key: 'total', width: 100, render: (v: string) => <span className="tnum text-xs text-[var(--c-fg-sub)]">{trTotalScore(v)}</span> },
+    { title: t('2026 单科最低控制线', '2026 Single-Subject Floor'), dataIndex: 'singleCourseLine', key: 'line', render: (v: string) => <span className="text-xs text-[var(--c-fg)]">{trSingleCourseLine(v)}</span> },
     {
       title: t('总分录取线', 'Total Cutoff'),
       key: 'minRange',
@@ -424,7 +446,7 @@ export function TrendExplorer({
           <Card
             title={
               trackTrendMode === 'mine' && juniorMajor.length >= 2
-                ? t(`我的专科赛道历年趋势（${juniorMajor}）`, `My Associate Major Trend (${juniorMajor})`)
+                ? t(`我的专科赛道历年趋势（${juniorMajor}）`, `My Associate Major Trend (${trJuniorMajor(juniorMajor)})`)
                 : t('第一大专业赛道：计算机类十年计划趋势', 'Largest Track: Computer Science 10-Year Trend')
             }
             extra={
@@ -436,7 +458,7 @@ export function TrendExplorer({
                   options={[
                     {
                       value: 'mine',
-                      label: juniorMajor.length >= 2 ? t(`我的专科（${juniorMajor}）`, `My Track (${juniorMajor})`) : t('我的专科赛道', 'My Track'),
+                      label: juniorMajor.length >= 2 ? t(`我的专科（${juniorMajor}）`, `My Track (${trJuniorMajor(juniorMajor)})`) : t('我的专科赛道', 'My Track'),
                     },
                     { value: 'cs', label: t('计算机类趋势', 'CS Track') },
                   ]}
@@ -563,7 +585,7 @@ export function TrendExplorer({
                         className="inline-flex min-w-0 items-center gap-2 text-sm font-bold text-[var(--c-fg)] hover:text-[var(--c-accent)]"
                       >
                         <MajorCategoryBadge name={r.major} category={r.majorCategory} size="xs" />
-                        <span className="truncate">{r.major}</span>
+                        <span className="truncate">{trMajor(r.major)}</span>
                       </Link>
                       {r.planRatePct != null && (
                         <span className={cn('shrink-0 font-mono font-semibold', getRateTextClass(r.planRatePct))}>
@@ -642,14 +664,14 @@ export function TrendExplorer({
                       className="inline-flex min-w-0 items-center gap-2 text-sm font-bold text-[var(--c-fg)] hover:text-[var(--c-accent)]"
                     >
                       <SchoolEmblem schoolId={s.schoolId} badge={s.badge} name={s.school} type={s.type} size="xs" />
-                      <span className="truncate">{s.school}</span>
+                      <span className="truncate">{trSchool(s.school)}</span>
                       <SchoolTypeTag type={s.type} />
                     </Link>
                     {s.sourceUrl && <ExternalActionLink href={s.sourceUrl}>{t('公告', 'Notice')}</ExternalActionLink>}
                   </div>
-                  <p className="text-[var(--c-fg)]">{s.singleCourseLine}</p>
+                  <p className="text-[var(--c-fg)]">{trSingleCourseLine(s.singleCourseLine)}</p>
                   <div className="tnum flex flex-wrap items-center justify-between gap-2 text-[var(--c-muted-fg)]">
-                    <span>{t('卷面总分：', 'Full: ')}{s.totalScoreText}</span>
+                    <span>{t('卷面总分：', 'Full: ')}{trTotalScore(s.totalScoreText)}</span>
                     {s.minScoreRange ? (
                       <Tag color="green" className="m-0 font-semibold">
                         {t('总分线 ', 'Min ')}{s.minScoreRange[0]}—{s.minScoreRange[1]}
@@ -712,12 +734,12 @@ export function TrendExplorer({
               <Collapse
                 defaultActiveKey={['0', '1']}
                 items={[
-                  { title: t('四类考生报考资格', 'Eligibility for 4 Candidate Tracks'), summary: t('普通 · 专项 · 退役士兵 · 技能大赛免试', 'Regular · Special · Veterans · Skills'), text: latest.policy.eligibility },
-                  { title: t('四类计划分配与调剂规则', 'Quota Allocation & Adjustment'), summary: t('专项未录可转普通 · 技能单列不调剂', 'Unmatched Special falls back to Regular'), text: latest.policy.categories },
-                  { title: t('网上报名、审核与志愿更正', 'Registration, Review & Correction'), summary: latest.regTime ?? 'zsb.e21.cn', text: `${latest.regTime ?? ''}\n${latest.policy.review ?? ''}` },
-                  { title: t('考试科目、分值与禁设题型', 'Subjects, Scoring & Format Bans'), summary: latest.examTime ?? t('英语 100 分 + 专业课', 'English 100 + Major'), text: `${latest.examTime ?? ''}\n${latest.examSubjects ?? ''}` },
-                  { title: t('双单科控线、录取顺序与补录', 'Floors, Admission Order & Clearing'), summary: t('首轮未完成计划统一补录（按英语排序）', 'Clearing ranked by English score'), text: latest.policy.admission },
-                  { title: t('学制、毕业证、报名费与学费', 'Duration, Diploma, Fees & Tuition'), summary: t('全日制本科 2 年 · 标注专科起点', '2-year full-time bachelor'), text: `${latest.policy.durationYears ?? ''}\n${latest.policy.fee ?? ''}\n${latest.policy.tuitionAid ?? ''}` },
+                  { title: t('四类考生报考资格', 'Eligibility for 4 Candidate Tracks'), summary: t('普通 · 专项 · 退役士兵 · 技能大赛免试', 'Regular · Special · Veterans · Skills'), text: isEn ? POLICY_2026_EN.eligibility : latest.policy.eligibility },
+                  { title: t('四类计划分配与调剂规则', 'Quota Allocation & Adjustment'), summary: t('专项未录可转普通 · 技能单列不调剂', 'Unmatched Special falls back to Regular'), text: isEn ? POLICY_2026_EN.categories : latest.policy.categories },
+                  { title: t('网上报名、审核与志愿更正', 'Registration, Review & Correction'), summary: isEn ? 'zsb.e21.cn · Mar 2026' : (latest.regTime ?? 'zsb.e21.cn'), text: isEn ? POLICY_2026_EN.review : `${latest.regTime ?? ''}\n${latest.policy.review ?? ''}` },
+                  { title: t('考试科目、分值与禁设题型', 'Subjects, Scoring & Format Bans'), summary: isEn ? 'English 100 + Major (No MCQ)' : (latest.examTime ?? '英语 100 分 + 专业课'), text: isEn ? POLICY_2026_EN.exams : `${latest.examTime ?? ''}\n${latest.examSubjects ?? ''}` },
+                  { title: t('双单科控线、录取顺序与补录', 'Floors, Admission Order & Clearing'), summary: t('首轮未完成计划统一补录（按英语排序）', 'Clearing ranked by English score'), text: isEn ? POLICY_2026_EN.admission : latest.policy.admission },
+                  { title: t('学制、毕业证、报名费与学费', 'Duration, Diploma, Fees & Tuition'), summary: t('全日制本科 2 年 · 标注专科起点', '2-year full-time bachelor'), text: isEn ? POLICY_2026_EN.feesAndStudy : `${latest.policy.durationYears ?? ''}\n${latest.policy.fee ?? ''}\n${latest.policy.tuitionAid ?? ''}` },
                 ].filter((item) => item.text && item.text.trim()).map((item, idx) => ({
                   key: String(idx),
                   label: (
@@ -734,18 +756,21 @@ export function TrendExplorer({
 
           <Card title={t('2020—2026 关键制度变革节点', '2020–2026 Policy Reform Milestones')}>
             <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {insights.policyNodes.map((n) => (
-                <li key={n.year} className="rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] p-3.5 sm:p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="tnum text-sm font-bold text-[var(--c-fg)]">{n.year}{t(' 年', '')}</span>
-                    <Tag color={n.direction === '放宽' ? 'green' : n.direction === '收紧' ? 'orange' : 'blue'} className="m-0 text-xs">
-                      {n.direction === '放宽' ? t('放宽', 'Eased') : n.direction === '收紧' ? t('收紧', 'Tightened') : n.direction}
-                    </Tag>
-                  </div>
-                  <p className="mt-2 text-xs font-bold text-[var(--c-fg)]">{n.title}</p>
-                  <p className="mt-1 text-pretty text-xs leading-5 text-[var(--c-fg-sub)]">{n.detail}</p>
-                </li>
-              ))}
+              {insights.policyNodes.map((n) => {
+                const localized = trPolicyNode(n);
+                return (
+                  <li key={n.year} className="rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] p-3.5 sm:p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="tnum text-sm font-bold text-[var(--c-fg)]">{n.year}{t(' 年', '')}</span>
+                      <Tag color={n.direction === '放宽' ? 'green' : n.direction === '收紧' ? 'orange' : 'blue'} className="m-0 text-xs">
+                        {localized.direction}
+                      </Tag>
+                    </div>
+                    <p className="mt-2 text-xs font-bold text-[var(--c-fg)]">{localized.title}</p>
+                    <p className="mt-1 text-pretty text-xs leading-5 text-[var(--c-fg-sub)]">{localized.detail}</p>
+                  </li>
+                );
+              })}
             </ol>
           </Card>
         </div>
@@ -782,7 +807,7 @@ export function TrendExplorer({
                     color={tr.event === '停招' ? 'red' : tr.event === '转设' || tr.event === '更名' ? 'orange' : tr.event === '新增招生' ? 'green' : 'blue'}
                     className="m-0 text-xs"
                   >
-                    {tr.event}
+                    {trEvent(tr.event)}
                   </Tag>
                 </div>
                 <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -793,9 +818,9 @@ export function TrendExplorer({
                     <p className="text-sm font-bold text-[var(--c-fg)]">
                       {tr.schoolId ? (
                         <Link href={`/schools/${tr.schoolId}`} className="transition-colors hover:text-[var(--c-accent)]">
-                          {tr.rawSchool}
+                          {trRawSchool(tr.rawSchool)}
                         </Link>
-                      ) : tr.rawSchool}
+                      ) : trRawSchool(tr.rawSchool)}
                     </p>
                     <p className="mt-1 text-pretty text-xs leading-5 text-[var(--c-fg-sub)]">{tr.detail}</p>
                   </div>

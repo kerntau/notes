@@ -77,7 +77,7 @@ export function HomeContent({
   topMajors2026,
   guidance2027,
 }: HomeContentProps) {
-  const { t, fmt, locale, trTimelineNode, trGuidanceItem } = useI18n();
+  const { t, fmt, locale, trMajor, trJuniorMajor, trTimelineNode, trGuidanceItem } = useI18n();
   const guidanceMetrics = buildGuidanceMetrics(latest, locale);
 
   return (
@@ -230,7 +230,7 @@ export function HomeContent({
                           <MajorCategoryBadge name={m.name} category={m.majorCategory} size="xs" />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold text-[var(--c-fg)] group-hover:text-[var(--c-accent)]">
-                              {m.name}
+                              {trMajor(m.name)}
                             </p>
                             <div className="mt-1 flex items-center gap-2">
                               <Progress
@@ -300,7 +300,7 @@ export function HomeContent({
                     href={`/eligible/?major=${encodeURIComponent(name)}`}
                     className="rounded-sm border border-[var(--c-border-strong)] bg-[var(--c-card)] px-2.5 py-1 text-xs text-[var(--c-fg-sub)] transition-colors hover:border-[var(--c-accent)] hover:text-[var(--c-accent)]"
                   >
-                    {name}
+                    {trJuniorMajor(name)}
                   </Link>
                 ))}
               </div>

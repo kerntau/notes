@@ -18,7 +18,7 @@ import { RateLegend } from '@/components/ui/rate-legend';
 const DEFAULTS = { q: '', category: '', status: 'active', sort: 'latestPlan' };
 
 export function MajorDirectory() {
-  const { t, fmt, isEn, trCategory } = useI18n();
+  const { t, fmt, isEn, trCategory, trMajor, trCourse, trJuniorMajor } = useI18n();
   const [rows, setRows] = useState<MajorEntity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +60,7 @@ export function MajorDirectory() {
         if (params.category && row.majorCategory !== params.category) return false;
         if (onlyEligible && hasJunior && readySummary && !byMajor.has(row.id)) return false;
         if (needle) {
-          if (!matchesFuzzy(needle, row.name, [row.code, row.majorCategory, ...row.topCourses], row)) {
+          if (!matchesFuzzy(needle, row.name, [trMajor(row.name), row.code, row.majorCategory, trCategory(row.majorCategory), ...row.topCourses, ...row.topCourses.map((c) => trCourse(c))], row)) {
             return false;
           }
         }
@@ -177,7 +177,7 @@ export function MajorDirectory() {
                 <>
                   <span className="text-[var(--c-border-strong)]" aria-hidden>|</span>
                   <Tag color="blue" className="m-0 text-xs">
-                    {t(`已联动「${juniorMajor}」`, `Linked: ${juniorMajor}`)}
+                    {t(`已联动「${juniorMajor}」`, `Linked: ${trJuniorMajor(juniorMajor)}`)}
                     {readySummary ? t(` · 可报 ${byMajor.size} 个专业`, ` · ${byMajor.size} eligible`) : t(' · 计算中…', ' · Calculating…')}
                   </Tag>
                   <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
@@ -220,7 +220,7 @@ export function MajorDirectory() {
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="truncate text-base font-bold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]">
-                          {major.name}
+                          {trMajor(major.name)}
                         </h3>
                         {major.majorCategory && (
                           <Tag className="m-0 shrink-0 text-xs">{trCategory(major.majorCategory)}</Tag>
@@ -261,7 +261,7 @@ export function MajorDirectory() {
                     />
                     {major.topCourses.length > 0 && (
                       <p className="truncate text-xs text-[var(--c-muted-fg)]">
-                        {t('常见科目：', 'Common exams: ')}{major.topCourses.join(isEn ? ', ' : '、')}
+                        {t('常见科目：', 'Common exams: ')}{major.topCourses.map((c) => trCourse(c)).join(isEn ? ', ' : '、')}
                       </p>
                     )}
                   </div>

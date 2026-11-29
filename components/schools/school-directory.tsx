@@ -20,7 +20,7 @@ import { SchoolTypeTag } from '@/components/zsb/plan-badges';
 const DEFAULTS = { q: '', type: 'all', status: 'active', city: '', sort: 'latestPlan' };
 
 export function SchoolDirectory() {
-  const { t, fmt, isEn, trCity } = useI18n();
+  const { t, fmt, isEn, trCity, trSchool, trJuniorMajor } = useI18n();
   const [rows, setRows] = useState<SchoolEntity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +58,7 @@ export function SchoolDirectory() {
         if (params.city && row.location !== params.city) return false;
         if (onlyEligible && hasJunior && readySummary && !bySchool.has(row.id)) return false;
         if (needle) {
-          if (!matchesFuzzy(needle, row.name, [...(row.aliases ?? []), row.location, row.type], row)) {
+          if (!matchesFuzzy(needle, row.name, [trSchool(row.name), ...(row.aliases ?? []), row.location, trCity(row.location), row.type], row)) {
             return false;
           }
         }
@@ -176,7 +176,7 @@ export function SchoolDirectory() {
                 <>
                   <span className="text-[var(--c-border-strong)]" aria-hidden>|</span>
                   <Tag color="blue" className="m-0 text-xs">
-                    {t(`已联动「${juniorMajor}」`, `Linked: ${juniorMajor}`)}
+                    {t(`已联动「${juniorMajor}」`, `Linked: ${trJuniorMajor(juniorMajor)}`)}
                     {readySummary ? t(` · 可报 ${bySchool.size} 校`, ` · ${bySchool.size} eligible`) : t(' · 计算中…', ' · Calculating…')}
                   </Tag>
                   <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
@@ -243,7 +243,7 @@ export function SchoolDirectory() {
                               <h3
                                 className="truncate text-base font-bold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]"
                               >
-                                {school.name}
+                                {trSchool(school.name)}
                               </h3>
                               {!school.isActive2026 ? (
                                 <Tag color="orange" className="m-0 shrink-0 text-xs">{t('已停招', 'Paused')}</Tag>

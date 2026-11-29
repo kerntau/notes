@@ -90,7 +90,7 @@ function buildEligibleUrl(
 }
 
 export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
-  const { t, fmt, locale, isEn, trTrack } = useI18n();
+  const { t, fmt, locale, isEn, trTrack, trSchool, trMajor, trCourse, trJuniorMajor, trTuition } = useI18n();
   const { params, update, ready: urlReady } = useUrlParams(URL_DEFAULTS);
   const { ready: prefsReady, prefs, setPrefs } = useZsbPrefs();
 
@@ -183,11 +183,11 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
   const diag = queryResult.diagnostics;
   const isRegularRateRef = track !== 'regular' && track !== 'all';
 
-  const rateTiers = useMemo(() => buildRateTiers(matchedItems), [matchedItems]);
+  const rateTiers = useMemo(() => buildRateTiers(matchedItems, locale), [matchedItems, locale]);
   const courseClusters = useMemo(() => buildCourseClusters(matchedItems), [matchedItems]);
-  const structureStats = useMemo(() => buildExamStructureStats(matchedItems), [matchedItems]);
+  const structureStats = useMemo(() => buildExamStructureStats(matchedItems, locale), [matchedItems, locale]);
   const deltaLists = useMemo(() => buildPlanDeltaLists(matchedItems, 20), [matchedItems]);
-  const tuitionTiers = useMemo(() => buildTuitionCompetitionTiers(matchedItems), [matchedItems]);
+  const tuitionTiers = useMemo(() => buildTuitionCompetitionTiers(matchedItems, locale), [matchedItems, locale]);
 
   const stabilityWarnings = useMemo(() => {
     const order: Record<string, number> = { course_changed: 0, book_changed: 1, new: 2 };
@@ -246,11 +246,6 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
   const trackShort = isEn ? trTrack(track) : (TRACKS.find((tr) => tr.value === track)?.short ?? '普通');
   const baseParams = { major: juniorMajor, track, type: schoolType };
 
-  const tierTitleEn: Record<string, { title: string; subtitle: string }> = {
-    public: { title: 'Public (Best Value)', subtitle: 'Standard ¥4k–5.85k/yr tuition; tighter competition.' },
-    valuePrivate: { title: 'Mid-Tuition Private', subtitle: 'Private colleges ≤ ¥22k/yr balancing cost and odds.' },
-    relaxedPrivate: { title: 'High-Odds Safety Net', subtitle: 'Relaxed ratio ≥ 65% or quota-surplus safety choices.' },
-  };
   const rateLevelLabelEn: Record<string, string> = {
     tight: 'Competitive (<30%)',
     moderate: 'Moderate (30–65%)',
@@ -271,7 +266,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
             onClick={() => toggleCourseExpand(c.course)}
             className="text-left text-sm font-bold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)]"
           >
-            {c.course}
+            {trCourse(c.course)}
           </button>
           {c.hasMath && <Tag color="orange" className="m-0 text-xs">{t('高数类', 'Math')}</Tag>}
         </div>
@@ -481,7 +476,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                 <TrendingUp size={16} strokeWidth={1.85} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
                 <span>
                   {juniorMajor.trim()
-                    ? t(`「${juniorMajor.trim()}」赛道格局诊断`, `Track Diagnosis: ${juniorMajor.trim()}`)
+                    ? t(`「${juniorMajor.trim()}」赛道格局诊断`, `Track Diagnosis: ${trJuniorMajor(juniorMajor.trim())}`)
                     : t('全省 2026 招考格局诊断', '2026 Provincial Admissions Baseline')}
                 </span>
                 <Tag color="blue" className="tnum m-0 text-xs">
@@ -714,7 +709,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                           <span className="font-semibold text-[var(--c-fg)]">
                             {t(
                               `同考「${cluster.course}」院校梯度（公办优先 · 共 ${cluster.items.length} 条）`,
-                              `Schools sharing "${cluster.course}" (Public first · ${cluster.items.length} plans)`,
+                              `Schools sharing "${trCourse(cluster.course)}" (Public first · ${cluster.items.length} plans)`,
                             )}
                           </span>
                           <ActionLink href={buildEligibleUrl(baseParams, { course: cluster.course })}>
@@ -832,11 +827,11 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                                   <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center gap-1.5">
                                       <Link href={`/schools/${d.item.row.schoolId}`} className="font-bold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
-                                        {d.item.row.school}
+                                        {trSchool(d.item.row.school)}
                                       </Link>
                                       <span className="text-[var(--c-muted-fg)]">/</span>
                                       <Link href={`/majors/${d.item.row.majorId}`} className="text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
-                                        {d.item.row.major}
+                                        {trMajor(d.item.row.major)}
                                       </Link>
                                       <SchoolTypeTag type={d.item.row.type} />
                                     </div>
@@ -874,18 +869,18 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                               <div className="min-w-0 flex-1 space-y-1">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   <Link href={`/schools/${item.row.schoolId}`} className="font-bold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
-                                    {item.row.school}
+                                    {trSchool(item.row.school)}
                                   </Link>
                                   <span className="text-[var(--c-muted-fg)]">/</span>
                                   <Link href={`/majors/${item.row.majorId}`} className="font-medium text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
-                                    {item.row.major}
+                                    {trMajor(item.row.major)}
                                   </Link>
                                   {meta && <Tag color={meta.color} className="m-0 text-xs">{meta.label}</Tag>}
                                   <SchoolTypeTag type={item.row.type} />
                                 </div>
                                 <p className="text-[var(--c-fg-sub)]">
-                                  {item.row.examStabilityNote ?? meta?.tip}
-                                  {item.courses.length > 0 && t(` · 2026 科目：${item.courses.join(' + ')}`, ` · 2026 Exam: ${item.courses.join(' + ')}`)}
+                                  {isEn ? meta?.tip : (item.row.examStabilityNote ?? meta?.tip)}
+                                  {item.courses.length > 0 && t(` · 2026 科目：${item.courses.join(' + ')}`, ` · 2026 Exam: ${item.courses.map((c) => trCourse(c)).join(' + ')}`)}
                                 </p>
                               </div>
                               <span className="tnum shrink-0 font-mono font-semibold text-[var(--c-fg)]">
@@ -927,21 +922,21 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                                 <div className="min-w-0 flex-1 space-y-0.5">
                                   <div className="flex flex-wrap items-center gap-1.5">
                                     <Link href={`/schools/${item.row.schoolId}`} className="font-bold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
-                                      {item.row.school}
+                                      {trSchool(item.row.school)}
                                     </Link>
                                     <span className="text-[var(--c-muted-fg)]">/</span>
                                     <Link href={`/majors/${item.row.majorId}`} className="text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
-                                      {item.row.major}
+                                      {trMajor(item.row.major)}
                                     </Link>
                                     <SchoolTypeTag type={item.row.type} />
                                     <Tag color={rv.tagColor} className="m-0 text-xs">{rv.label}</Tag>
                                   </div>
                                   <p className="tnum text-[var(--c-muted-fg)]">
-                                    {item.courses.length ? item.courses.join(' + ') : t('科目未公布', 'Subjects N/A')}
+                                    {item.courses.length ? item.courses.map((c) => trCourse(c)).join(' + ') : t('科目未公布', 'Subjects N/A')}
                                     {' · '}
                                     {item.row.tuitionNum
                                       ? t(`¥${fmt(item.row.tuitionNum)}/年`, `¥${fmt(item.row.tuitionNum)}/yr`)
-                                      : (item.row.tuition || t('学费见简章', 'See charter'))}
+                                      : (trTuition(item.row.tuition) || t('学费见简章', 'See charter'))}
                                   </p>
                                 </div>
                                 <div className="tnum shrink-0 text-right">
@@ -996,11 +991,11 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <div className="flex flex-wrap items-center gap-1.5">
                                     <Link href={`/schools/${item.row.schoolId}`} className="font-bold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
-                                      {item.row.school}
+                                      {trSchool(item.row.school)}
                                     </Link>
                                     <span className="text-[var(--c-muted-fg)]">/</span>
                                     <Link href={`/majors/${item.row.majorId}`} className="font-medium text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
-                                      {item.row.major}
+                                      {trMajor(item.row.major)}
                                     </Link>
                                     <Tag color={isVague ? 'orange' : 'default'} className="m-0 text-xs">
                                       {isVague ? t('模糊/前置条件', 'Ambiguous') : t('范围未公布', 'Unspecified')}
@@ -1035,18 +1030,17 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
               {tuitionTiers.map((tier) => {
                 const rv = getRateVisual(tier.weightedRatePct, locale);
                 const share = queryResult.seats > 0 ? Math.round((tier.seats / queryResult.seats) * 100) : 0;
-                const enMeta = tierTitleEn[tier.key];
                 return (
                   <div key={tier.key} className="flex flex-col justify-between rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] p-4">
                     <div className="space-y-3">
                       <div>
                         <div className="flex items-center justify-between gap-2">
-                          <h3 className="text-sm font-bold text-[var(--c-fg)]">{isEn && enMeta ? enMeta.title : tier.title}</h3>
+                          <h3 className="text-sm font-bold text-[var(--c-fg)]">{tier.title}</h3>
                           <span className={cn('tnum font-mono text-sm font-bold', rv.textClass)}>
                             {tier.weightedRatePct != null ? `${tier.weightedRatePct}%` : '—'}
                           </span>
                         </div>
-                        <p className="mt-1 text-xs leading-5 text-[var(--c-muted-fg)]">{isEn && enMeta ? enMeta.subtitle : tier.subtitle}</p>
+                        <p className="mt-1 text-xs leading-5 text-[var(--c-muted-fg)]">{tier.subtitle}</p>
                       </div>
 
                       <div className="tnum space-y-1.5 rounded-md bg-[var(--c-card)] px-3 py-2.5 text-xs">
@@ -1092,7 +1086,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                                   href={`/schools/${item.row.schoolId}`}
                                   className="block truncate font-semibold text-[var(--c-fg)] hover:text-[var(--c-accent)]"
                                 >
-                                  {item.row.school} · {item.row.major}
+                                  {trSchool(item.row.school)} · {trMajor(item.row.major)}
                                 </Link>
                                 <span className="tnum text-[var(--c-muted-fg)]">
                                   {t(`${fmt(item.plan)} 人`, `${fmt(item.plan)} seats`)}

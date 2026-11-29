@@ -69,7 +69,7 @@ const URL_DEFAULTS = {
 };
 
 export function EligibleExplorer() {
-  const { t, fmt, isEn, trTrack, trCategory, trCity } = useI18n();
+  const { t, fmt, isEn, trTrack, trCategory, trCity, trSchool, trMajor, trCourse } = useI18n();
   const { params, update, ready: urlReady } = useUrlParams(URL_DEFAULTS);
   const { ready: prefsReady, prefs, setPrefs } = useZsbPrefs();
 
@@ -210,8 +210,14 @@ export function EligibleExplorer() {
           : groupMode === 'schoolType'
             ? (item.row.type === '公办' ? t('公办院校', 'Public Universities') : item.row.type === '民办' ? t('民办院校', 'Private Universities') : t('其他', 'Other'))
             : (item.primaryCourse ?? t('专业课未公布', 'Exam Subject N/A'));
+      const displayTitle =
+        groupMode === 'major'
+          ? trMajor(item.row.major)
+          : groupMode === 'course' && item.primaryCourse
+            ? trCourse(item.primaryCourse)
+            : key;
       const g = map.get(key) ?? {
-        title: key,
+        title: displayTitle,
         href: groupMode === 'major' ? `/majors/${item.row.majorId}` : '',
         items: [],
       };
@@ -635,7 +641,7 @@ export function EligibleExplorer() {
                           }}
                           className="tnum shrink-0"
                         >
-                          {c.course} ({isEn ? `${c.schools}` : `${c.schools}校`})
+                          {trCourse(c.course)} ({isEn ? `${c.schools}` : `${c.schools}校`})
                         </Tag.CheckableTag>
                       );
                     })}
@@ -748,11 +754,11 @@ export function EligibleExplorer() {
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <Link href={`/schools/${item.row.schoolId}`} className="font-bold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
-                                  {item.row.school}
+                                  {trSchool(item.row.school)}
                                 </Link>
                                 <span className="text-[var(--c-muted-fg)]">/</span>
                                 <Link href={`/majors/${item.row.majorId}`} className="text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
-                                  {item.row.major}
+                                  {trMajor(item.row.major)}
                                 </Link>
                                 <SchoolTypeTag type={item.row.type} />
                                 <Tag color={isVague ? 'orange' : 'default'} className="m-0 text-xs">

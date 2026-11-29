@@ -6,6 +6,7 @@ import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { MobileTabBar } from '@/components/mobile-tab-bar';
 import { PwaManager } from '@/components/pwa-manager';
+import { SkipLink } from '@/components/ui/skip-link';
 import { withBase } from '@/lib/zsb/base-path';
 import { UI_INIT_SCRIPT } from '@/lib/ui-settings-script';
 
@@ -86,7 +87,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <body className="flex min-h-dvh flex-col">
         <Providers>
           <div className="flex min-h-dvh flex-col">
-            <a href="#main-content" className="skip-link">跳到主要内容</a>
+            <SkipLink />
             <SiteHeader />
             <div id="main-content" className="flex-1" tabIndex={-1}>{children}</div>
             <SiteFooter />

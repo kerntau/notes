@@ -56,8 +56,8 @@ export function PlanRowItem({
     rateScopeNote?: string | null;
   };
 }) {
-  const { t, fmt, trCategory, trCity } = useI18n();
-  const courseText = courses.length ? courses.join(' + ') : t('科目未公布', 'Subjects N/A');
+  const { t, fmt, trCategory, trCity, trSchool, trMajor, trCourse, trSourceType, trTuition, trSingleCourseLine } = useI18n();
+  const courseText = courses.length ? courses.map((c) => trCourse(c)).join(' + ') : t('科目未公布', 'Subjects N/A');
   const effectiveLine =
     row.examLine && (!schoolDefaultLine || row.examLine !== schoolDefaultLine) ? row.examLine : null;
 
@@ -121,7 +121,7 @@ export function PlanRowItem({
                     href={`/schools/${row.schoolId}`}
                     className="text-base font-bold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)]"
                   >
-                    {row.school}
+                    {trSchool(row.school)}
                   </Link>
                   {showMajor && (
                     <>
@@ -130,7 +130,7 @@ export function PlanRowItem({
                         href={`/majors/${row.majorId}`}
                         className="text-base font-semibold text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]"
                       >
-                        {row.major}
+                        {trMajor(row.major)}
                       </Link>
                     </>
                   )}
@@ -142,7 +142,7 @@ export function PlanRowItem({
                     href={`/majors/${row.majorId}`}
                     className="text-base font-bold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)]"
                   >
-                    {row.major}
+                    {trMajor(row.major)}
                   </Link>
                   {row.code && <span className="tnum font-mono text-xs text-[var(--c-muted-fg)]">{row.code}</span>}
                   {row.majorCategory && (
@@ -186,7 +186,7 @@ export function PlanRowItem({
               <span>
                 {row.tuitionNum
                   ? t(`¥${fmt(row.tuitionNum)}/年`, `¥${fmt(row.tuitionNum)}/yr`)
-                  : (row.tuition || t('按本科标准', 'Standard tuition'))}
+                  : (trTuition(row.tuition) || t('按本科标准', 'Standard tuition'))}
               </span>
               {showTrackBreakdownInline && (
                 <>
@@ -267,7 +267,7 @@ export function PlanRowItem({
                                 ? t('专业单科线：', 'Program Floor: ')
                                 : t('录取与单科线：', 'Admission & Subject Floor: ')}
                             </strong>
-                            {effectiveLine}
+                            {trSingleCourseLine(effectiveLine)}
                           </p>
                         )}
                         {row.examQuestionLimit && (
@@ -290,7 +290,7 @@ export function PlanRowItem({
                             <strong className="font-semibold text-[var(--c-fg-sub)]">{t('数据来源：', 'Source: ')}</strong>
                             {t(
                               `招生计划（${row.sourceType ?? '公开简章'}） · 网报人数（${applicantsSourceLabel}）`,
-                              `Quota (${row.sourceType ?? 'Public charter'}) · Applicants (${applicantsSourceLabel})`,
+                              `Quota (${trSourceType(row.sourceType)}) · Applicants (${applicantsSourceLabel})`,
                             )}
                           </p>
                         )}
@@ -345,7 +345,7 @@ export function CourseSchoolCard({
   showMatch?: boolean;
   surface?: 'card' | 'bg';
 }) {
-  const { t, fmt, locale } = useI18n();
+  const { t, fmt, locale, trSchool, trMajor, trCourse, trTuition } = useI18n();
   const rv = getRateVisual(item.row.planRatePct, locale);
   const planVal = showMajor ? item.plan : item.row.planTotalNum;
 
@@ -371,7 +371,7 @@ export function CourseSchoolCard({
               href={`/schools/${item.row.schoolId}`}
               className="truncate text-sm font-bold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)]"
             >
-              {item.row.school}
+              {trSchool(item.row.school)}
             </Link>
             <SchoolTypeTag type={item.row.type} />
             {showMajor && (
@@ -379,19 +379,19 @@ export function CourseSchoolCard({
                 href={`/majors/${item.row.majorId}`}
                 className="truncate text-xs text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]"
               >
-                {item.row.major}
+                {trMajor(item.row.major)}
               </Link>
             )}
             {showMatch && <MatchLevelTag level={item.match} compact />}
           </div>
           <p className="tnum text-xs text-[var(--c-fg-sub)]">
-            {item.courses.join(' + ')}
+            {item.courses.map((c) => trCourse(c)).join(' + ')}
             {item.row.examTotalScoreNum ? t(` · ${item.row.examTotalScoreNum}分`, ` · ${item.row.examTotalScoreNum} pts`) : ''}
             {' · '}
             <span className="text-[var(--c-muted-fg)]">
               {item.row.tuitionNum
                 ? t(`¥${fmt(item.row.tuitionNum)}/年`, `¥${fmt(item.row.tuitionNum)}/yr`)
-                : (item.row.tuition || t('按本科标准', 'Standard tuition'))}
+                : (trTuition(item.row.tuition) || t('按本科标准', 'Standard tuition'))}
             </span>
           </p>
           <ExamMetaTags

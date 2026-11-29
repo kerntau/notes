@@ -52,14 +52,15 @@ export function MatchLevelTag({
   reason?: string | null;
   compact?: boolean;
 }) {
-  const { isEn } = useI18n();
+  const { isEn, trMatchReason } = useI18n();
   if (!level || level === 'no') return null;
   const meta = MATCH_META[level];
   const label = compact ? (isEn ? meta.shortLabelEn : meta.shortLabel) : (isEn ? meta.labelEn : meta.label);
+  const localizedReason = trMatchReason(reason);
   return (
     <Tag color={meta.color} className="m-0 text-xs">
       {label}
-      {!compact && reason ? ` · ${reason}` : ''}
+      {!compact && localizedReason ? ` · ${localizedReason}` : ''}
     </Tag>
   );
 }

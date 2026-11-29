@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { PageShell } from '@/components/page-shell';
 import { MajorDetail } from '@/components/majors/major-detail';
+import { trMajorName } from '@/lib/i18n-data';
 import { findMajor, readMajorPlansByYears, readMajors } from '@/lib/zsb/server';
 
 export const dynamicParams = false;
@@ -22,11 +23,14 @@ export default async function MajorDetailPage({ params }: { params: Promise<{ id
   const latestYear = entity.lastYear ?? 2026;
   const plansByYear = readMajorPlansByYears(entity.id, entity.years);
 
+  const nameEn = trMajorName(entity.name, 'en');
+
   return (
     <PageShell
       fluid
       title={entity.name}
-      breadcrumb={[{ href: '/majors', label: '专业库', labelEn: 'Majors' }, { label: entity.name }]}
+      titleEn={nameEn}
+      breadcrumb={[{ href: '/majors', label: '专业库', labelEn: 'Majors' }, { label: entity.name, labelEn: nameEn }]}
     >
       <MajorDetail entity={entity} latestYear={latestYear} plansByYear={plansByYear} />
     </PageShell>

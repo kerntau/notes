@@ -45,7 +45,7 @@ export function JuniorMajorPicker({
   extraControls?: React.ReactNode;
   emptyHint?: React.ReactNode;
 }) {
-  const { t, isEn } = useI18n();
+  const { t, isEn, trVocCategory, trJuniorMajor } = useI18n();
   const [input, setInput] = useState(value);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerQuery, setDrawerQuery] = useState('');
@@ -66,7 +66,7 @@ export function JuniorMajorPicker({
       const ranked = vocIndex.items
         .map((it) => {
           const aliasHit = (it.aliases ?? []).find((a) => a.toLowerCase().includes(q));
-          const score = scoreFuzzyMatch(q, it.name, [it.code, it.majorClass, ...(it.aliases ?? [])], it);
+          const score = scoreFuzzyMatch(q, it.name, [trJuniorMajor(it.name), it.code, it.majorClass, trJuniorMajor(it.majorClass), ...(it.aliases ?? [])], it);
           return { it, aliasHit, score };
         })
         .filter((x) => x.score > 0)
@@ -80,9 +80,9 @@ export function JuniorMajorPicker({
           value: it.name,
           label: (
             <div className="flex items-center justify-between gap-3">
-              <span className="font-medium text-[var(--c-fg)]">{it.name}</span>
+              <span className="font-medium text-[var(--c-fg)]">{trJuniorMajor(it.name)}</span>
               <span className="tnum text-xs text-[var(--c-muted-fg)]">
-                {it.code} · {it.majorClass}{aliasHit ? (isEn ? ` · formerly ${aliasHit}` : ` · 原「${aliasHit}」`) : ''}
+                {it.code} · {trJuniorMajor(it.majorClass)}{aliasHit ? (isEn ? ` · formerly ${trJuniorMajor(aliasHit)}` : ` · 原「${aliasHit}」`) : ''}
               </span>
             </div>
           ),
@@ -114,17 +114,17 @@ export function JuniorMajorPicker({
     () =>
       vocGroups.map((g) => ({
         value: g.categoryCode,
-        label: `${g.categoryCode} ${g.category}（${g.count}）`,
+        label: isEn ? `${g.categoryCode} ${trVocCategory(g.category)} (${g.count})` : `${g.categoryCode} ${g.category}（${g.count}）`,
         children: g.classes.map((cls) => ({
           value: cls.classCode,
-          label: `${cls.classCode} ${cls.majorClass}`,
+          label: `${cls.classCode} ${trJuniorMajor(cls.majorClass)}`,
           children: cls.majors.map((m) => ({
             value: m.name,
-            label: `${m.code} ${m.name}`,
+            label: `${m.code} ${trJuniorMajor(m.name)}`,
           })),
         })),
       })),
-    [vocGroups],
+    [vocGroups, isEn, trVocCategory, trJuniorMajor],
   );
 
   const resolved = useMemo(
@@ -174,9 +174,12 @@ export function JuniorMajorPicker({
         for (const m of cls.majors) {
           if (
             m.name.toLowerCase().includes(q) ||
+            trJuniorMajor(m.name).toLowerCase().includes(q) ||
             m.code.toLowerCase().includes(q) ||
             cls.majorClass.toLowerCase().includes(q) ||
-            g.category.toLowerCase().includes(q)
+            trJuniorMajor(cls.majorClass).toLowerCase().includes(q) ||
+            g.category.toLowerCase().includes(q) ||
+            trVocCategory(g.category).toLowerCase().includes(q)
           ) {
             hits.push({ code: m.code, name: m.name, majorClass: cls.majorClass, category: g.category });
             if (hits.length >= 40) return hits;
@@ -241,7 +244,7 @@ export function JuniorMajorPicker({
                 onChange={() => commit(value === name ? '' : name)}
                 className="shrink-0"
               >
-                {name}
+                {trJuniorMajor(name)}
               </Tag.CheckableTag>
             ))}
             {value && (
@@ -286,7 +289,7 @@ export function JuniorMajorPicker({
                     )}
                   >
                     {resolved?.isStandard
-                      ? `${resolved.category} / ${resolved.majorClass} / ${resolved.name}`
+                      ? `${trVocCategory(resolved.category)} / ${trJuniorMajor(resolved.majorClass)} / ${trJuniorMajor(resolved.name)}`
                       : placeholderText}
                   </span>
                 </span>
@@ -303,9 +306,9 @@ export function JuniorMajorPicker({
             title={
               <span className="text-xs">
                 {t('标准目录：', 'MOE Catalog: ')}
-                <strong>{resolved.code} {resolved.name}</strong> · {resolved.classCode} {resolved.majorClass} · {resolved.categoryCode} {resolved.category}
+                <strong>{resolved.code} {trJuniorMajor(resolved.name)}</strong> · {resolved.classCode} {trJuniorMajor(resolved.majorClass)} · {resolved.categoryCode} {trVocCategory(resolved.category)}
                 {resolved.aliases.length > 0
-                  ? t(`（含旧称：${resolved.aliases.join('、')}）`, ` (Aliases: ${resolved.aliases.join(', ')})`)
+                  ? t(`（含旧称：${resolved.aliases.join('、')}）`, ` (Aliases: ${resolved.aliases.map((a) => trJuniorMajor(a)).join(', ')})`)
                   : ''}
               </span>
             }
@@ -367,14 +370,14 @@ export function JuniorMajorPicker({
                       activeClass ? 'font-medium text-[var(--c-accent)]' : 'font-semibold text-[var(--c-fg)]',
                     )}
                   >
-                    {activeCategory.category}
+                    {trVocCategory(activeCategory.category)}
                   </button>
                 </>
               )}
               {activeClass && (
                 <>
                   <span className="text-[var(--c-muted-fg)]">/</span>
-                  <span className="font-semibold text-[var(--c-fg)]">{activeClass.majorClass}</span>
+                  <span className="font-semibold text-[var(--c-fg)]">{trJuniorMajor(activeClass.majorClass)}</span>
                 </>
               )}
             </div>
@@ -396,10 +399,10 @@ export function JuniorMajorPicker({
                       >
                         <div className="min-w-0">
                           <p className={cn('text-sm font-medium', selected ? 'text-[var(--c-accent)]' : 'text-[var(--c-fg)]')}>
-                            {m.name}
+                            {trJuniorMajor(m.name)}
                           </p>
                           <p className="tnum mt-0.5 text-xs text-[var(--c-muted-fg)]">
-                            {m.code} · {m.category} / {m.majorClass}
+                            {m.code} · {trVocCategory(m.category)} / {trJuniorMajor(m.majorClass)}
                           </p>
                         </div>
                         {selected && <Check size={16} className="shrink-0 text-[var(--c-accent)]" aria-hidden />}
@@ -424,7 +427,7 @@ export function JuniorMajorPicker({
                   >
                     <span className="min-w-0 truncate text-sm font-medium text-[var(--c-fg)]">
                       <span className="tnum mr-2 font-mono text-xs text-[var(--c-muted-fg)]">{g.categoryCode}</span>
-                      {g.category}
+                      {trVocCategory(g.category)}
                     </span>
                     <span className="tnum inline-flex shrink-0 items-center gap-1 text-xs text-[var(--c-muted-fg)]">
                       {g.count}
@@ -445,7 +448,7 @@ export function JuniorMajorPicker({
                   >
                     <span className="min-w-0 truncate text-sm font-medium text-[var(--c-fg)]">
                       <span className="tnum mr-2 font-mono text-xs text-[var(--c-muted-fg)]">{cls.classCode}</span>
-                      {cls.majorClass}
+                      {trJuniorMajor(cls.majorClass)}
                     </span>
                     <span className="tnum inline-flex shrink-0 items-center gap-1 text-xs text-[var(--c-muted-fg)]">
                       {cls.majors.length}
@@ -468,7 +471,7 @@ export function JuniorMajorPicker({
                     >
                       <span className={cn('min-w-0 text-sm', selected ? 'font-semibold text-[var(--c-accent)]' : 'text-[var(--c-fg)]')}>
                         <span className="tnum mr-2 font-mono text-xs text-[var(--c-muted-fg)]">{m.code}</span>
-                        {m.name}
+                        {trJuniorMajor(m.name)}
                       </span>
                       {selected && <Check size={16} className="shrink-0 text-[var(--c-accent)]" aria-hidden />}
                     </button>
