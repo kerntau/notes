@@ -7,6 +7,7 @@ import {
   buildTuitionCompetitionTiers,
 } from '@/lib/zsb/analysis';
 import { buildGuidanceMetrics, getRateVisual } from '@/lib/zsb/metrics';
+import { scoreFuzzyMatch } from '@/lib/zsb/fuzzy-match';
 import {
   buildItems,
   cleanCourse,
@@ -157,5 +158,13 @@ describe('zsb analysis & metrics', () => {
     const verify = buildScopeVerificationList(items, '');
     expect(verify.vague.map((i) => i.row.schoolId)).toEqual(['sch_c']);
     expect(verify.unavailable.map((i) => i.row.schoolId)).toEqual(['sch_e']);
+  });
+
+  it('支持拼音首字母、全拼与中文跳字容错检索', () => {
+    const py = { py: 'hubeishifandaxue', pyInit: 'hbsfdx' };
+    expect(scoreFuzzyMatch('hbsf', '湖北师范大学', [], py)).toBeGreaterThan(60);
+    expect(scoreFuzzyMatch('hubeishifan', '湖北师范大学', [], py)).toBeGreaterThan(50);
+    expect(scoreFuzzyMatch('湖师大', '湖北师范大学', [], py)).toBeGreaterThan(30);
+    expect(scoreFuzzyMatch('zzzz', '湖北师范大学', [], py)).toBe(0);
   });
 });

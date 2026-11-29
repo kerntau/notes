@@ -1,6 +1,7 @@
 'use client';
 
-import { Alert, Empty, Tag } from 'antd';
+import { Alert, Empty } from 'antd';
+import { useI18n } from '@/lib/i18n';
 import { cn } from './cn';
 
 export function EmptyState({
@@ -34,7 +35,7 @@ export function EmptyState({
 }
 
 export function ErrorState({
-  title = '数据加载失败',
+  title,
   message,
   action,
   className,
@@ -44,23 +45,15 @@ export function ErrorState({
   action?: React.ReactNode;
   className?: string;
 }) {
+  const { t } = useI18n();
   return (
     <Alert
       type="error"
       showIcon
-      title={title}
+      title={title ?? t('数据加载失败', 'Failed to load data')}
       description={message}
       action={action}
       className={className}
     />
   );
-}
-
-/** 口径徽标：任何计划类数字旁边都要有它，写清是哪种统计口径。 */
-export function CaliberTag({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <Tag className={cn('m-0 text-xs', className)}>{children}</Tag>;
-}
-
-export function Note({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <p className={cn('text-xs leading-5 text-[var(--c-muted-fg)]', className)}>{children}</p>;
 }

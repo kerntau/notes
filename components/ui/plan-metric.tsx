@@ -4,12 +4,9 @@
 // 统一竞争色阶与口径提示（区分普通赛道 vs 非普通赛道，并对 >100% 报名不足计划给出明确语义说明）。
 
 import { Progress, Tooltip } from 'antd';
+import { useI18n } from '@/lib/i18n';
 import { getRateVisual } from '@/lib/zsb/metrics';
 import { cn } from './cn';
-
-function fmt(n: number | null | undefined): string {
-  return typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—';
-}
 
 export function PlanMetric({
   plan,
@@ -30,10 +27,11 @@ export function PlanMetric({
   /** 鼠标悬停补充说明计算口径（如总计划 vs 普通计划/普通报名）。 */
   rateScopeNote?: string | null;
 }) {
-  const rv = getRateVisual(ratePct);
+  const { t, fmt, locale, isEn } = useI18n();
+  const rv = getRateVisual(ratePct, locale);
   const pctWidth = ratePct != null ? Math.min(100, Math.max(6, Math.round(ratePct))) : 0;
   const showDemand = !hideRateReason && applicants != null;
-  const tooltipText = [rv.hint, rateScopeNote].filter(Boolean).join('；');
+  const tooltipText = [rv.hint, rateScopeNote].filter(Boolean).join(isEn ? '; ' : '；');
 
   return (
     <div className="tnum shrink-0 sm:w-[152px]">
@@ -43,13 +41,15 @@ export function PlanMetric({
           <p className="mt-0.5 font-mono text-sm font-bold text-[var(--c-fg)]">{fmt(plan)}</p>
         </div>
         <div className="px-1.5">
-          <p className="truncate text-xs text-[var(--c-muted-fg)]">{hideRateReason ? '报名口径' : '普通报名'}</p>
+          <p className="truncate text-xs text-[var(--c-muted-fg)]">
+            {hideRateReason ? t('报名口径', 'Track Scope') : t('普通报名', 'Applicants')}
+          </p>
           <p className="mt-0.5 font-mono text-sm font-bold text-[var(--c-fg)]">
             {showDemand ? fmt(applicants) : '—'}
           </p>
         </div>
         <div className="px-1.5">
-          <p className="truncate text-xs text-[var(--c-muted-fg)]">计划/报名</p>
+          <p className="truncate text-xs text-[var(--c-muted-fg)]">{t('计划/报名', 'Quota/App')}</p>
           <p className={cn('mt-0.5 font-mono text-sm font-bold', showDemand ? rv.textClass : 'text-[var(--c-muted-fg)]')}>
             {showDemand && ratePct != null ? `${ratePct}%` : '—'}
           </p>
@@ -59,22 +59,29 @@ export function PlanMetric({
       <div className="hidden sm:flex sm:flex-col sm:items-end">
         <div className="flex items-baseline gap-1">
           <span className="font-mono text-xl font-bold tracking-tight text-[var(--c-fg)]">{fmt(plan)}</span>
-          <span className="text-xs text-[var(--c-muted-fg)]">人</span>
+          <span className="text-xs text-[var(--c-muted-fg)]">{t('人', 'seats')}</span>
         </div>
         <p className="text-xs text-[var(--c-muted-fg)]">{subText ?? planLabel}</p>
 
         {hideRateReason ? (
-          <Tooltip title="全省网报人数按普通考生分专业统计，专项/退役/技能赛道无对应分专业网报明细，不混算报录比">
+          <Tooltip
+            title={t(
+              '全省网报人数按普通考生分专业统计，专项/退役/技能赛道无对应分专业网报明细，不混算报录比',
+              'Provincial online applicant counts are reported for the Regular track only; Special, Veteran, and Skills tracks have no per-major applicant breakdown.',
+            )}
+          >
             <p className="mt-2 text-right text-xs text-[var(--c-muted-fg)]">{hideRateReason}</p>
           </Tooltip>
         ) : showDemand ? (
           <Tooltip title={tooltipText}>
             <div className="mt-2 w-full cursor-help space-y-1">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-[var(--c-muted-fg)]">{fmt(applicants)} 报</span>
+                <span className="text-[var(--c-muted-fg)]">{t(`${fmt(applicants)} 报`, `${fmt(applicants)} apps`)}</span>
                 <span className={cn('font-semibold', rv.textClass)}>
                   {ratePct != null ? `${ratePct}%` : '—'}
-                  {ratePct != null && ratePct >= 100 && <span className="ml-0.5 font-normal">·足额</span>}
+                  {ratePct != null && ratePct >= 100 && (
+                    <span className="ml-0.5 font-normal">{t('·足额', '·Surplus')}</span>
+                  )}
                 </span>
               </div>
               <Progress
@@ -88,7 +95,7 @@ export function PlanMetric({
             </div>
           </Tooltip>
         ) : (
-          <p className="mt-2 text-xs text-[var(--c-muted-fg)]">报名未公布</p>
+          <p className="mt-2 text-xs text-[var(--c-muted-fg)]">{t('报名未公布', 'Apps N/A')}</p>
         )}
       </div>
     </div>

@@ -3,6 +3,22 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { pinyin } from 'pinyin-pro';
+
+/** 生成用于前端毫秒级拼音/简拼检索的无音调全拼与首字母缩写。 */
+function buildPinyinFields(text) {
+  const clean = String(text ?? '').trim();
+  if (!clean) return { py: '', pyInit: '' };
+  const py = pinyin(clean, { toneType: 'none', type: 'array', nonZh: 'consecutive' })
+    .join('')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+  const pyInit = pinyin(clean, { pattern: 'first', toneType: 'none', type: 'array', nonZh: 'consecutive' })
+    .join('')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+  return { py, pyInit };
+}
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DATA = path.join(ROOT, 'content/data');
@@ -688,9 +704,12 @@ const schools = [...schoolAgg.values()].map((e) => {
     };
   }
 
+  const pyFields = buildPinyinFields(e.name);
   return {
     id: e.id,
     name: e.name,
+    py: pyFields.py,
+    pyInit: pyFields.pyInit,
     badge: e.badge,
     aliases: [...e.aliases].sort(),
     years,
@@ -798,9 +817,12 @@ const majors = [...majorAgg.values()].map((e) => {
     .slice(0, 3)
     .map(([name]) => name);
 
+  const pyFields = buildPinyinFields(e.name);
   return {
     id: e.id,
     name: e.name,
+    py: pyFields.py,
+    pyInit: pyFields.pyInit,
     code: e.code,
     majorCategory: e.majorCategory,
     years,
@@ -1044,7 +1066,14 @@ const write = (rel, obj) => {
   return text;
 };
 
-const vocationalCatalog = readJsonOpt('vocational-catalog.json', { source: '', count: 0, items: [] });
+const rawVocCatalog = readJsonOpt('vocational-catalog.json', { source: '', count: 0, items: [] });
+const vocationalCatalog = {
+  ...rawVocCatalog,
+  items: (rawVocCatalog.items ?? []).map((it) => ({
+    ...it,
+    ...buildPinyinFields(it.name),
+  })),
+};
 
 const hash = crypto.createHash('sha256');
 hash.update(write('schools.json', schools));

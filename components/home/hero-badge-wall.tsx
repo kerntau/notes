@@ -6,6 +6,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useI18n } from '@/lib/i18n';
 import { withBase } from '@/lib/zsb/base-path';
 import { cn } from '@/components/ui/cn';
 
@@ -54,6 +55,7 @@ function BadgeOrb({
 }) {
   const isPublic = school.type === '公办';
   const src = withBase(school.badge ?? `/badges/${school.id}.jpg`);
+  const webpSrc = /\.(?:jpe?g|png)$/i.test(src) ? src.replace(/\.(?:jpe?g|png)$/i, '.webp') : null;
 
   return (
     <Link
@@ -68,13 +70,16 @@ function BadgeOrb({
         compact ? 'h-9 w-9' : 'h-12 w-12',
       )}
     >
-      <img
-        src={src}
-        alt={`${school.name}校徽`}
-        loading="lazy"
-        decoding="async"
-        className="h-full w-full rounded-full object-contain select-none"
-      />
+      <picture className="h-full w-full">
+        {webpSrc && <source srcSet={webpSrc} type="image/webp" />}
+        <img
+          src={src}
+          alt={`${school.name}校徽`}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full rounded-full object-contain select-none"
+        />
+      </picture>
     </Link>
   );
 }
@@ -125,6 +130,7 @@ function DriftRow({
 
 /** 桌面端右侧纯净圆形校徽漂流墙 + 单实例 GPU 磁吸滑翔浮标。 */
 export function HeroBadgeWallDesktop({ schools }: { schools: WallSchoolItem[] }) {
+  const { trSchoolType } = useI18n();
   const hostRef = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<TipState>({ visible: false, x: 0, y: 0, below: false, school: null });
 
@@ -204,7 +210,7 @@ export function HeroBadgeWallDesktop({ schools }: { schools: WallSchoolItem[] })
                   isPublic ? 'bg-amber-400/20 text-[var(--c-banner-gold)]' : 'bg-white/15 text-white/80',
                 )}
               >
-                {tip.school.type}
+                {trSchoolType(tip.school.type)}
               </span>
             )}
           </div>

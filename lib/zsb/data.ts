@@ -1,6 +1,7 @@
-// 浏览器端轻量数据加载器（直接 fetch public/data/*.json + 内存缓存）。
+// 浏览器端轻量数据加载器（fetch public/data/*.json + 内存缓存 + IndexedDB 持久化缓存）。
 
 import { withBase } from './base-path';
+import { idbGet, idbPruneExceptVersion, idbSet } from './idb-cache';
 import type { PlanRow } from './query';
 import { buildVocationalIndex, type VocationalCatalog, type VocationalIndex } from './vocational';
 
@@ -24,6 +25,8 @@ export type SchoolChangesSummary = {
 export type SchoolEntity = {
   id: string;
   name: string;
+  py?: string;
+  pyInit?: string;
   badge: string | null;
   aliases: string[];
   years: number[];
@@ -64,6 +67,8 @@ export type SchoolEntity = {
 export type MajorEntity = {
   id: string;
   name: string;
+  py?: string;
+  pyInit?: string;
   code: string | null;
   majorCategory: string | null;
   years: number[];
@@ -206,6 +211,7 @@ type Manifest = { version: string; years: number[] };
 const BASE = withBase('/data');
 const cache = new Map<string, Promise<unknown>>();
 let manifestP: Promise<Manifest> | null = null;
+let prunedVersion: string | null = null;
 
 async function getJson<T>(url: string, mode: RequestCache = 'force-cache'): Promise<T> {
   const res = await fetch(url, { cache: mode });
@@ -215,10 +221,26 @@ async function getJson<T>(url: string, mode: RequestCache = 'force-cache'): Prom
 
 async function getVersion(): Promise<string> {
   if (!manifestP) {
-    manifestP = getJson<Manifest>(`${BASE}/manifest.json`, 'no-cache').catch((e) => {
-      manifestP = null;
-      throw e;
-    });
+    manifestP = getJson<Manifest>(`${BASE}/manifest.json`, 'no-cache')
+      .then((m) => {
+        if (m.version && prunedVersion !== m.version) {
+          prunedVersion = m.version;
+          void idbPruneExceptVersion(m.version);
+          try {
+            window.localStorage.setItem('zsb_2027_last_ver', m.version);
+          } catch {}
+        }
+        return m;
+      })
+      .catch((e) => {
+        manifestP = null;
+        // 离线时回退到上次成功记录的数据版本号，继续从 IndexedDB / SW 缓存读取
+        try {
+          const fallbackVer = window.localStorage.getItem('zsb_2027_last_ver');
+          if (fallbackVer) return { version: fallbackVer, years: [] };
+        } catch {}
+        throw e;
+      });
   }
   return (await manifestP).version;
 }
@@ -228,7 +250,13 @@ async function cached<T>(rel: string): Promise<T> {
   const key = `${v}:${rel}`;
   let p = cache.get(key);
   if (!p) {
-    p = getJson<T>(`${BASE}/${rel}?v=${v}`).catch((e) => {
+    p = (async () => {
+      const fromIdb = await idbGet<T>(key);
+      if (fromIdb !== null) return fromIdb;
+      const fresh = await getJson<T>(`${BASE}/${rel}?v=${v}`);
+      void idbSet(key, fresh);
+      return fresh;
+    })().catch((e) => {
       cache.delete(key);
       throw e;
     });

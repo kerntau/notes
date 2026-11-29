@@ -11,7 +11,9 @@ export default function EligiblePage() {
     <PageShell
       fluid
       title="按专科专业查可报"
+      titleEn="Check Eligible Majors & Schools"
       description="按教育部 2021 高职目录匹配明确可报、大类覆盖与不限专业计划，附历年报录比、科目与教材。"
+      descriptionEn="Match your associate major against the 2021 MOE vocational catalog to see direct matches, category coverage, and open-major plans with ratios, subjects, and textbooks."
     >
       <EligibleExplorer />
     </PageShell>

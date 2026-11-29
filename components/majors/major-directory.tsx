@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Button, Card, Checkbox, Input, Progress, Segmented, Select, Skeleton, Tag } from 'antd';
 import { ChevronRight, RotateCcw, Search } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
 import { loadMajors, type MajorEntity } from '@/lib/zsb/data';
+import { matchesFuzzy } from '@/lib/zsb/fuzzy-match';
 import { getRateTextClass } from '@/lib/zsb/metrics';
 import { useEligibleSummary } from '@/lib/zsb/use-eligible-summary';
 import { useUrlParams } from '@/lib/use-url-params';
@@ -15,10 +17,8 @@ import { RateLegend } from '@/components/ui/rate-legend';
 
 const DEFAULTS = { q: '', category: '', status: 'active', sort: 'latestPlan' };
 
-const fmt = (n: number | null | undefined) =>
-  typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—';
-
 export function MajorDirectory() {
+  const { t, fmt, isEn, trCategory } = useI18n();
   const [rows, setRows] = useState<MajorEntity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -60,8 +60,9 @@ export function MajorDirectory() {
         if (params.category && row.majorCategory !== params.category) return false;
         if (onlyEligible && hasJunior && readySummary && !byMajor.has(row.id)) return false;
         if (needle) {
-          const haystack = [row.name, row.code, row.majorCategory, ...row.topCourses].join(' ').toLowerCase();
-          if (!haystack.includes(needle)) return false;
+          if (!matchesFuzzy(needle, row.name, [row.code, row.majorCategory, ...row.topCourses], row)) {
+            return false;
+          }
         }
         return true;
       })
@@ -91,7 +92,7 @@ export function MajorDirectory() {
             <Input
               allowClear
               prefix={<Search size={14} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
-              placeholder="搜本科专业、代码或常见专业课，如：护理学、数据结构"
+              placeholder={t('搜本科专业、简拼(如 jsj/hlx)、代码或专业课', 'Search major, pinyin (e.g., jsj), code, or exam subject')}
               value={params.q}
               onChange={(e) => update({ q: e.target.value })}
               className="w-full sm:min-w-[220px] sm:flex-1"
@@ -102,8 +103,8 @@ export function MajorDirectory() {
                 value={params.status}
                 onChange={(val) => update({ status: String(val) })}
                 options={[
-                  { value: 'active', label: `2026在招 (${activeTotal || '—'})` },
-                  { value: 'all', label: `全部历史 (${rows.length || '—'})` },
+                  { value: 'active', label: t(`2026在招 (${activeTotal || '—'})`, `2026 Active (${activeTotal || '—'})`) },
+                  { value: 'all', label: t(`全部历史 (${rows.length || '—'})`, `All History (${rows.length || '—'})`) },
                 ]}
               />
             </div>
@@ -111,13 +112,13 @@ export function MajorDirectory() {
             <Select
               value={params.sort}
               options={[
-                { value: 'latestPlan', label: '按 2026 计划' },
-                { value: 'applicants', label: '按 2026 报名人数' },
-                { value: 'rateDesc', label: '按计划/报名比' },
-                { value: 'schools', label: '按 2026 招生校数' },
-                { value: 'publicSchools', label: '按公办校数优先' },
-                { value: 'total', label: '按历年累计计划' },
-                { value: 'name', label: '按名称' },
+                { value: 'latestPlan', label: t('按 2026 计划', '2026 Quota') },
+                { value: 'applicants', label: t('按 2026 报名人数', '2026 Applicants') },
+                { value: 'rateDesc', label: t('按计划/报名比', 'Quota/App Ratio') },
+                { value: 'schools', label: t('按 2026 招生校数', '2026 Schools') },
+                { value: 'publicSchools', label: t('按公办校数优先', 'Most Public Schools') },
+                { value: 'total', label: t('按历年累计计划', 'Cumulative Quota') },
+                { value: 'name', label: t('按名称', 'By Name') },
               ]}
               onChange={(val) => update({ sort: val || 'latestPlan' })}
               className="w-full sm:w-[156px]"
@@ -132,7 +133,7 @@ export function MajorDirectory() {
                   update(DEFAULTS);
                 }}
               >
-                重置
+                {t('重置', 'Reset')}
               </Button>
             )}
           </div>
@@ -145,7 +146,7 @@ export function MajorDirectory() {
                 className="tnum shrink-0"
               >
                 <span className="inline-flex items-center whitespace-nowrap">
-                  全部门类 ({poolByStatus.length})
+                  {t(`全部门类 (${poolByStatus.length})`, `All Disciplines (${poolByStatus.length})`)}
                 </span>
               </Tag.CheckableTag>
               {categoryCounts.map((c) => {
@@ -159,7 +160,7 @@ export function MajorDirectory() {
                   >
                     <span className="inline-flex items-center gap-1 whitespace-nowrap">
                       <CategoryGlyph category={c.name} size={13} active={active} />
-                      <span>{c.name} ({c.count})</span>
+                      <span>{trCategory(c.name)} ({c.count})</span>
                     </span>
                   </Tag.CheckableTag>
                 );
@@ -170,19 +171,19 @@ export function MajorDirectory() {
           <div className="tnum flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--c-border)] pt-2.5 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-medium text-[var(--c-fg-sub)]">
-                {loading ? '载入中…' : `共 ${filtered.length} 个本科专业`}
+                {loading ? t('载入中…', 'Loading…') : t(`共 ${filtered.length} 个本科专业`, `${filtered.length} bachelor majors`)}
               </span>
               {hasJunior && (
                 <>
                   <span className="text-[var(--c-border-strong)]" aria-hidden>|</span>
                   <Tag color="blue" className="m-0 text-xs">
-                    已联动「{juniorMajor}」
-                    {readySummary ? ` · 可报 ${byMajor.size} 个专业` : ' · 计算中…'}
+                    {t(`已联动「${juniorMajor}」`, `Linked: ${juniorMajor}`)}
+                    {readySummary ? t(` · 可报 ${byMajor.size} 个专业`, ` · ${byMajor.size} eligible`) : t(' · 计算中…', ' · Calculating…')}
                   </Tag>
                   <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
-                    <span className="text-xs font-medium text-[var(--c-fg)]">仅看我可报</span>
+                    <span className="text-xs font-medium text-[var(--c-fg)]">{t('仅看我可报', 'Eligible Only')}</span>
                   </Checkbox>
-                  <ActionLink href="/eligible">切换</ActionLink>
+                  <ActionLink href="/eligible">{t('切换', 'Change')}</ActionLink>
                 </>
               )}
             </div>
@@ -200,7 +201,10 @@ export function MajorDirectory() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <EmptyState title="没有匹配的专业" description="尝试清空学科筛选、取消「仅看我可报」或更换关键词。" />
+        <EmptyState
+          title={t('没有匹配的专业', 'No matching majors')}
+          description={t('尝试清空学科筛选、取消「仅看我可报」或更换关键词。', 'Try clearing discipline filters, disabling Eligible Only, or using another keyword.')}
+        />
       ) : (
         <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {filtered.map((major) => {
@@ -209,7 +213,7 @@ export function MajorDirectory() {
             const eligibleHit = hasJunior && readySummary ? byMajor.get(major.id) : undefined;
 
             return (
-              <Link key={major.id} href={`/majors/${major.id}`} className="group block h-full min-w-0">
+              <Link key={major.id} href={`/majors/${major.id}`} className="@container group block h-full min-w-0">
                 <Card hoverable className="h-full overflow-hidden" styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 14 } }}>
                   <div className="flex min-w-0 items-center gap-3">
                     <MajorCategoryBadge name={major.name} category={major.majorCategory} size="md" />
@@ -219,11 +223,11 @@ export function MajorDirectory() {
                           {major.name}
                         </h3>
                         {major.majorCategory && (
-                          <Tag className="m-0 shrink-0 text-xs">{major.majorCategory}</Tag>
+                          <Tag className="m-0 shrink-0 text-xs">{trCategory(major.majorCategory)}</Tag>
                         )}
                       </div>
                       <p className="tnum text-xs text-[var(--c-muted-fg)]">
-                        {major.code ?? '代码未公布'} · 在招 {major.yearCount} 年
+                        {major.code ?? t('代码未公布', 'Code N/A')} · {t(`在招 ${major.yearCount} 年`, `${major.yearCount} yrs`)}
                       </p>
                     </div>
                   </div>
@@ -231,11 +235,20 @@ export function MajorDirectory() {
                   <div className="min-w-0 space-y-2 rounded-md bg-[var(--c-bg)] px-3.5 py-2.5 text-xs">
                     <div className="tnum flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                       <span className="text-[var(--c-muted-fg)]">
-                        公办 <strong className="text-[var(--c-emerald)]">{major.latestPublicSchools}</strong> 校 · 民办{' '}
-                        <strong className="text-[var(--c-fg-sub)]">{major.latestPrivateSchools}</strong> 校
+                        {isEn ? (
+                          <>
+                            <strong className="text-[var(--c-emerald)]">{major.latestPublicSchools}</strong> Pub ·{' '}
+                            <strong className="text-[var(--c-fg-sub)]">{major.latestPrivateSchools}</strong> Pri
+                          </>
+                        ) : (
+                          <>
+                            公办 <strong className="text-[var(--c-emerald)]">{major.latestPublicSchools}</strong> 校 · 民办{' '}
+                            <strong className="text-[var(--c-fg-sub)]">{major.latestPrivateSchools}</strong> 校
+                          </>
+                        )}
                       </span>
-                      <span className="shrink-0 font-bold text-[var(--c-fg)]">
-                        {major.lastYear ?? 2026}年 {fmt(major.latestPlan)} 人
+                      <span className="shrink-0 font-mono text-sm font-bold text-[var(--c-fg)]">
+                        {isEn ? `${major.lastYear ?? 2026}: ${fmt(major.latestPlan)}` : `${major.lastYear ?? 2026}年 ${fmt(major.latestPlan)} 人`}
                       </span>
                     </div>
                     <Progress
@@ -248,7 +261,7 @@ export function MajorDirectory() {
                     />
                     {major.topCourses.length > 0 && (
                       <p className="truncate text-xs text-[var(--c-muted-fg)]">
-                        常见科目：{major.topCourses.join('、')}
+                        {t('常见科目：', 'Common exams: ')}{major.topCourses.join(isEn ? ', ' : '、')}
                       </p>
                     )}
                   </div>
@@ -257,7 +270,15 @@ export function MajorDirectory() {
                     <div className="tnum flex min-w-0 flex-wrap items-center gap-1.5 text-[var(--c-muted-fg)]">
                       {major.latestApplicants != null ? (
                         <span>
-                          {major.lastYear} 报名 <strong className="text-[var(--c-fg)]">{fmt(major.latestApplicants)}</strong> 人
+                          {isEn ? (
+                            <>
+                              {major.lastYear} Apps <strong className="text-[var(--c-fg)]">{fmt(major.latestApplicants)}</strong>
+                            </>
+                          ) : (
+                            <>
+                              {major.lastYear} 报名 <strong className="text-[var(--c-fg)]">{fmt(major.latestApplicants)}</strong> 人
+                            </>
+                          )}
                           {major.latestPlanRate != null && (
                             <>
                               {' · '}
@@ -268,11 +289,21 @@ export function MajorDirectory() {
                           )}
                         </span>
                       ) : (
-                        <span>历年累计 <strong className="text-[var(--c-fg)]">{major.planTotal.toLocaleString('zh-CN')}</strong> 人 · 曾设 {major.schoolCount} 校</span>
+                        <span>
+                          {isEn ? (
+                            <>
+                              Cumulative <strong className="text-[var(--c-fg)]">{fmt(major.planTotal)}</strong> · {major.schoolCount} schools
+                            </>
+                          ) : (
+                            <>
+                              历年累计 <strong className="text-[var(--c-fg)]">{fmt(major.planTotal)}</strong> 人 · 曾设 {major.schoolCount} 校
+                            </>
+                          )}
+                        </span>
                       )}
                       {eligibleHit && (
                         <Tag color="blue" className="m-0 text-xs">
-                          可报 {eligibleHit.count} 校
+                          {t(`可报 ${eligibleHit.count} 校`, `${eligibleHit.count} eligible`)}
                         </Tag>
                       )}
                     </div>

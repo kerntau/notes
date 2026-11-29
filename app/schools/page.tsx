@@ -11,7 +11,9 @@ export default function SchoolsPage() {
     <PageShell
       fluid
       title="湖北专升本院校库"
+      titleEn="Hubei Universities Directory"
       description="默认展示 2026 在招 48 所高校（公办 17 · 民办 31），可切换查看全部 53 所历年档案。"
+      descriptionEn="Showing 48 active universities in 2026 (17 public · 31 private) by default; toggle to browse all 53 historical profiles."
     >
       <SchoolDirectory />
     </PageShell>

@@ -4,7 +4,10 @@ import './global.css';
 import { Providers } from './providers';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
+import { MobileTabBar } from '@/components/mobile-tab-bar';
+import { PwaManager } from '@/components/pwa-manager';
 import { withBase } from '@/lib/zsb/base-path';
+import { UI_INIT_SCRIPT } from '@/lib/ui-settings-script';
 
 /** 英文与拉丁正文字体：几何温润，与中文黑体重心自然衔接 */
 const plusJakarta = Plus_Jakarta_Sans({
@@ -27,6 +30,21 @@ const notoSansSC = Noto_Sans_SC({
   display: 'swap',
 });
 
+const SPECULATION_RULES = JSON.stringify({
+  prerender: [
+    {
+      where: {
+        and: [
+          { href_matches: withBase('/*') },
+          { not: { href_matches: withBase('/data/*') } },
+          { not: { selector_matches: '[target="_blank"]' } },
+        ],
+      },
+      eagerness: 'moderate',
+    },
+  ],
+});
+
 export const metadata: Metadata = {
   title: {
     default: '2027 湖北专升本',
@@ -46,14 +64,20 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-Hans" className={`${plusJakarta.variable} ${geist.variable} ${notoSansSC.variable}`} suppressHydrationWarning>
-      <body className="flex min-h-screen flex-col">
+    <html lang="zh-Hans" data-theme="light" className={`${plusJakarta.variable} ${geist.variable} ${notoSansSC.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: UI_INIT_SCRIPT }} />
+        <script type="speculationrules" dangerouslySetInnerHTML={{ __html: SPECULATION_RULES }} />
+      </head>
+      <body className="flex min-h-dvh flex-col">
         <Providers>
-          <div className="flex min-h-screen flex-col">
+          <div className="flex min-h-dvh flex-col">
             <a href="#main-content" className="skip-link">跳到主要内容</a>
             <SiteHeader />
             <div id="main-content" className="flex-1" tabIndex={-1}>{children}</div>
             <SiteFooter />
+            <MobileTabBar />
+            <PwaManager />
           </div>
         </Providers>
       </body>

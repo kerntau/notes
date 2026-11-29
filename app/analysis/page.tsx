@@ -15,7 +15,9 @@ export default function AnalysisPage() {
     <PageShell
       fluid
       title="择校分析与备选梯度"
+      titleEn="School Selection & Strategy Analysis"
       description="围绕「1 校 1 专业 + 网报公示人数 + 双单科 30% 控线」规则，诊断赛道格局、同考备选池与风险预警。"
+      descriptionEn="Diagnose your competitive landscape, shared-exam backup clusters, and volatility risks under Hubei's 1-school × 1-major and dual 30% cutoff rules."
     >
       <AnalysisWorkbench annual={annual} />
     </PageShell>

@@ -4,14 +4,11 @@
 
 import { Collapse, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
+import { useI18n } from '@/lib/i18n';
 import type { PlanHistoryPoint } from '@/lib/zsb/query';
 import { getRateTextClass } from '@/lib/zsb/metrics';
 import { DataTable } from './data-table';
 import { cn } from './cn';
-
-function fmt(n: number | null | undefined): string {
-  return typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—';
-}
 
 function ratePct(plan: number | null | undefined, app: number | null | undefined): number | null {
   if (!plan || plan <= 0 || !app || app <= 0) return null;
@@ -29,6 +26,7 @@ export function PlanHistoryStrip({
   mode?: 'total' | 'regular';
   maxRecent?: number;
 }) {
+  const { t, fmt } = useI18n();
   if (!history || history.length === 0) return null;
 
   const recent = history.slice(-maxRecent);
@@ -47,12 +45,12 @@ export function PlanHistoryStrip({
   const hasExtraDetail = history.length > 1 || history.some((h) => h.applicants != null || h.admitted != null || h.minScore != null);
 
   const columns: ColumnsType<PlanHistoryPoint> = [
-    { title: '年份', dataIndex: 'year', key: 'year', width: 64, render: (y: number) => <span className="font-mono font-semibold">{y}</span> },
-    { title: '总计划', dataIndex: 'total', key: 'total', align: 'right', render: (v) => <span className="tnum font-mono">{fmt(v)}</span> },
-    { title: '普通', dataIndex: 'regular', key: 'regular', align: 'right', render: (v) => <span className="tnum font-mono">{fmt(v)}</span> },
-    { title: '报名', dataIndex: 'applicants', key: 'applicants', align: 'right', render: (v) => <span className="tnum font-mono">{v != null ? fmt(v) : '—'}</span> },
+    { title: t('年份', 'Year'), dataIndex: 'year', key: 'year', width: 64, render: (y: number) => <span className="font-mono font-semibold">{y}</span> },
+    { title: t('总计划', 'Total'), dataIndex: 'total', key: 'total', align: 'right', render: (v) => <span className="tnum font-mono">{fmt(v)}</span> },
+    { title: t('普通', 'Regular'), dataIndex: 'regular', key: 'regular', align: 'right', render: (v) => <span className="tnum font-mono">{fmt(v)}</span> },
+    { title: t('报名', 'Apps'), dataIndex: 'applicants', key: 'applicants', align: 'right', render: (v) => <span className="tnum font-mono">{v != null ? fmt(v) : '—'}</span> },
     {
-      title: '计划/报名',
+      title: t('计划/报名', 'Ratio'),
       key: 'rate',
       align: 'right',
       render: (_, pt) => {
@@ -65,9 +63,9 @@ export function PlanHistoryStrip({
         );
       },
     },
-    { title: '实录', dataIndex: 'admitted', key: 'admitted', align: 'right', render: (v) => <span className="tnum font-mono">{v != null ? fmt(v) : '—'}</span> },
+    { title: t('实录', 'Admitted'), dataIndex: 'admitted', key: 'admitted', align: 'right', render: (v) => <span className="tnum font-mono">{v != null ? fmt(v) : '—'}</span> },
     {
-      title: '最低分',
+      title: t('最低分', 'Min Score'),
       dataIndex: 'minScore',
       key: 'minScore',
       align: 'right',
@@ -79,7 +77,7 @@ export function PlanHistoryStrip({
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-xs text-[var(--c-muted-fg)]">
-          {anyApplicants ? '历年(计划/报)：' : '历年计划：'}
+          {anyApplicants ? t('历年(计划/报)：', 'History (Quota/Apps):') : t('历年计划：', 'Quota History:')}
         </span>
         {recent.map((pt) => {
           const v = valOf(pt);
@@ -89,7 +87,10 @@ export function PlanHistoryStrip({
           return (
             <span
               key={pt.year}
-              title={`${pt.year}年 总计划 ${fmt(pt.total)} 人${pt.regular != null ? `（普通 ${fmt(pt.regular)}）` : ''}${pt.applicants != null ? ` · 报名 ${fmt(pt.applicants)} 人` : ''}${r != null ? ` · 计划/报名 ${r}%` : ''}${pt.minScore != null ? ` · 最低分 ${pt.minScore}` : ''}`}
+              title={t(
+                `${pt.year}年 总计划 ${fmt(pt.total)} 人${pt.regular != null ? `（普通 ${fmt(pt.regular)}）` : ''}${pt.applicants != null ? ` · 报名 ${fmt(pt.applicants)} 人` : ''}${r != null ? ` · 计划/报名 ${r}%` : ''}${pt.minScore != null ? ` · 最低分 ${pt.minScore}` : ''}`,
+                `${pt.year}: Total ${fmt(pt.total)}${pt.regular != null ? ` (Reg ${fmt(pt.regular)})` : ''}${pt.applicants != null ? ` · Apps ${fmt(pt.applicants)}` : ''}${r != null ? ` · Ratio ${r}%` : ''}${pt.minScore != null ? ` · Min ${pt.minScore}` : ''}`,
+              )}
               className={cn(
                 'tnum relative inline-flex items-center gap-1 overflow-hidden rounded-sm border px-2 py-0.5 text-xs leading-5',
                 isCur
@@ -117,7 +118,7 @@ export function PlanHistoryStrip({
         })}
 
         {isNewInYear ? (
-          <Tag color="blue" className="m-0 text-xs">{activeYear} 新增</Tag>
+          <Tag color="blue" className="m-0 text-xs">{t(`${activeYear} 新增`, `New in ${activeYear}`)}</Tag>
         ) : delta !== null && delta !== 0 ? (
           <Tag color={delta > 0 ? 'green' : 'orange'} className="tnum m-0 font-mono text-xs">
             {delta > 0 ? `+${delta}` : `${delta}`}
@@ -136,7 +137,10 @@ export function PlanHistoryStrip({
               key: 'hist',
               label: (
                 <span className="text-xs font-medium text-[var(--c-accent)]">
-                  历年明细（{history[0].year}—{history[history.length - 1].year} · {history.length} 年）
+                  {t(
+                    `历年明细（${history[0].year}—${history[history.length - 1].year} · ${history.length} 年）`,
+                    `Yearly Breakdown (${history[0].year}–${history[history.length - 1].year} · ${history.length} yrs)`,
+                  )}
                 </span>
               ),
               children: (

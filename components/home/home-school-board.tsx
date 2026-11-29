@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Card, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
+import { useI18n } from '@/lib/i18n';
 import { getRateTextClass } from '@/lib/zsb/metrics';
 import { ActionLink } from '@/components/ui/action-link';
 import { DataTable } from '@/components/ui/data-table';
@@ -29,9 +30,6 @@ export type HomeSchoolItem = {
 
 type BoardTab = 'public' | 'private' | 'competitive' | 'largest';
 
-const fmt = (n: number | null | undefined) =>
-  typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—';
-
 export function HomeSchoolBoard({
   schools,
   totalSchools,
@@ -39,6 +37,7 @@ export function HomeSchoolBoard({
   schools: HomeSchoolItem[];
   totalSchools?: number;
 }) {
+  const { t, fmt, isEn, trCity } = useI18n();
   const [tab, setTab] = useState<BoardTab>('public');
 
   const active = useMemo(() => schools.filter((s) => s.isActive2026), [schools]);
@@ -61,13 +60,17 @@ export function HomeSchoolBoard({
 
   const columns: ColumnsType<HomeSchoolItem> = [
     {
-      title: '院校',
+      title: t('院校', 'University'),
       dataIndex: 'name',
       key: 'name',
       render: (_, s) => {
         const tuition = s.tuitionRange
-          ? `${s.tuitionRange[0].toLocaleString('zh-CN')}–${s.tuitionRange[1].toLocaleString('zh-CN')} 元/年`
-          : s.type === '公办' ? '约 4,000–5,850 元/年' : '约 1.5–2.8 万元/年';
+          ? isEn
+            ? `¥${fmt(s.tuitionRange[0])}–${fmt(s.tuitionRange[1])}/yr`
+            : `${fmt(s.tuitionRange[0])}–${fmt(s.tuitionRange[1])} 元/年`
+          : s.type === '公办'
+            ? t('约 4,000–5,850 元/年', '~¥4,000–5,850/yr')
+            : t('约 1.5–2.8 万元/年', '~¥15k–28k/yr');
         return (
           <Link href={`/schools/${s.id}`} className="group flex min-w-0 items-center gap-2.5 sm:gap-3">
             <SchoolEmblem schoolId={s.id} badge={s.badge} name={s.name} type={s.type} size="sm" className="sm:h-9 sm:w-9" />
@@ -78,11 +81,11 @@ export function HomeSchoolBoard({
                 </span>
                 <SchoolTypeTag type={s.type} />
                 {s.scoreMinRange2026 && (
-                  <Tag color="blue" className="m-0 hidden text-xs sm:inline-block">含分数线</Tag>
+                  <Tag color="blue" className="m-0 hidden text-xs sm:inline-block">{t('含分数线', 'Cutoffs')}</Tag>
                 )}
               </div>
               <p className="tnum mt-0.5 truncate text-xs text-[var(--c-muted-fg)]">
-                {s.location ?? '湖北'} · {s.latestMajorCount} 专业
+                {trCity(s.location)} · {t(`${s.latestMajorCount} 专业`, `${s.latestMajorCount} majors`)}
                 <span className="hidden sm:inline"> · {tuition}</span>
               </p>
             </div>
@@ -91,30 +94,30 @@ export function HomeSchoolBoard({
       },
     },
     {
-      title: '2026计划',
+      title: t('2026计划', '2026 Quota'),
       dataIndex: 'latestPlan',
       key: 'latestPlan',
       align: 'right',
-      width: 78,
+      width: 98,
       sorter: (a, b) => (a.latestPlan ?? -1) - (b.latestPlan ?? -1),
       render: (val: number | null) => <span className="tnum font-bold text-[var(--c-fg)]">{fmt(val)}</span>,
     },
     {
-      title: '2026报名',
+      title: t('2026报名', '2026 Apps'),
       dataIndex: 'latestApplicants',
       key: 'latestApplicants',
       align: 'right',
-      width: 96,
+      width: 104,
       responsive: ['sm'],
       sorter: (a, b) => (a.latestApplicants ?? -1) - (b.latestApplicants ?? -1),
       render: (val: number | null) => <span className="tnum text-[var(--c-fg-sub)]">{fmt(val)}</span>,
     },
     {
-      title: '计划/报名',
+      title: t('计划/报名', 'Quota/App'),
       dataIndex: 'latestPlanRate',
       key: 'latestPlanRate',
       align: 'right',
-      width: 84,
+      width: 104,
       sorter: (a, b) => (a.latestPlanRate ?? 999) - (b.latestPlanRate ?? 999),
       render: (val: number | null) => (
         <span className={cn('tnum font-bold', getRateTextClass(val))}>
@@ -128,17 +131,17 @@ export function HomeSchoolBoard({
     <Card
       styles={{ body: { padding: 0 } }}
       tabList={[
-        { key: 'public', tab: `公办本科 (${publicCount})` },
-        { key: 'private', tab: `热门民办 (${privateCount})` },
-        { key: 'competitive', tab: '竞争最热' },
-        { key: 'largest', tab: '招生规模榜' },
+        { key: 'public', tab: t(`公办本科 (${publicCount})`, `Public (${publicCount})`) },
+        { key: 'private', tab: t(`热门民办 (${privateCount})`, `Private (${privateCount})`) },
+        { key: 'competitive', tab: t('竞争最热', 'Most Competitive') },
+        { key: 'largest', tab: t('招生规模榜', 'Largest Quota') },
       ]}
       activeTabKey={tab}
       onTabChange={(k) => setTab(k as BoardTab)}
       tabProps={{ size: 'small' }}
       tabBarExtraContent={
         <ActionLink href="/schools" className="hidden sm:inline-flex">
-          全部 {totalLabelCount} 所院校
+          {t(`全部 ${totalLabelCount} 所院校`, `All ${totalLabelCount} Schools`)}
         </ActionLink>
       }
     >
@@ -158,7 +161,7 @@ export function HomeSchoolBoard({
           href="/schools"
           className="flex min-h-[44px] w-full justify-center gap-1 hover:bg-[var(--c-bg)]"
         >
-          查看全部 {totalLabelCount} 所招生院校
+          {t(`查看全部 ${totalLabelCount} 所招生院校`, `View All ${totalLabelCount} Universities`)}
         </ActionLink>
       </div>
     </Card>

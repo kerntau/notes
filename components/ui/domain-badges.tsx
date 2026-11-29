@@ -12,7 +12,12 @@ function fallbackAbbr(name: string): string {
   return (clean.length >= 2 ? clean : name.trim()).slice(0, 2);
 }
 
-/** 高校真实校徽组件：加载 public/badges/<schoolId>.jpg，加载失败自动降级。 */
+function toWebpSrc(src: string | null): string | null {
+  if (!src) return null;
+  return /\.(?:jpe?g|png)$/i.test(src) ? src.replace(/\.(?:jpe?g|png)$/i, '.webp') : null;
+}
+
+/** 高校真实校徽组件：优先加载 WebP 校徽，失败自动降级原图或文字缩写。 */
 export function SchoolEmblem({
   schoolId,
   badge,
@@ -20,6 +25,7 @@ export function SchoolEmblem({
   type,
   size = 'md',
   className,
+  transitionName,
 }: {
   schoolId?: string | null;
   badge?: string | null;
@@ -27,6 +33,8 @@ export function SchoolEmblem({
   type?: string | null;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
+  /** View Transitions API 共享元素标识（仅在同页唯一的院校卡片/详情头图传入）。 */
+  transitionName?: string;
 }) {
   const [failed, setFailed] = useState(false);
   const src = badge
@@ -34,6 +42,7 @@ export function SchoolEmblem({
     : schoolId
       ? withBase(`/badges/${schoolId}.jpg`)
       : null;
+  const webpSrc = toWebpSrc(src);
 
   const box =
     size === 'xs' ? 'h-6 w-6'
@@ -51,21 +60,25 @@ export function SchoolEmblem({
   if (src && !failed) {
     return (
       <span
+        style={transitionName ? { viewTransitionName: transitionName } : undefined}
         className={cn(
-          'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--c-border)] bg-[var(--c-card)] select-none',
+          'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--c-border)] bg-white select-none',
           box,
           pad,
           className,
         )}
       >
-        <img
-          src={src}
-          alt={`${name}校徽`}
-          loading="lazy"
-          decoding="async"
-          onError={() => setFailed(true)}
-          className="h-full w-full rounded-full object-contain"
-        />
+        <picture className="h-full w-full">
+          {webpSrc && <source srcSet={webpSrc} type="image/webp" />}
+          <img
+            src={src}
+            alt={`${name}校徽`}
+            loading="lazy"
+            decoding="async"
+            onError={() => setFailed(true)}
+            className="h-full w-full rounded-full object-contain"
+          />
+        </picture>
       </span>
     );
   }

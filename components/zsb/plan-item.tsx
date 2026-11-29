@@ -5,6 +5,7 @@
 
 import Link from 'next/link';
 import { Collapse, Tag } from 'antd';
+import { useI18n } from '@/lib/i18n';
 import { getRateVisual } from '@/lib/zsb/metrics';
 import type { MatchKey, PlanHistoryPoint, PlanRow, QueryItem } from '@/lib/zsb/query';
 import { ExternalActionLink } from '@/components/ui/action-link';
@@ -13,9 +14,6 @@ import { PlanHistoryStrip } from '@/components/ui/plan-history-strip';
 import { PlanMetric } from '@/components/ui/plan-metric';
 import { cn } from '@/components/ui/cn';
 import { ExamMetaTags, MatchLevelTag, SchoolTypeTag } from './plan-badges';
-
-const fmt = (n: number | null | undefined) =>
-  typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—';
 
 export function PlanRowItem({
   row,
@@ -58,7 +56,8 @@ export function PlanRowItem({
     rateScopeNote?: string | null;
   };
 }) {
-  const courseText = courses.length ? courses.join(' + ') : '科目未公布';
+  const { t, fmt, trCategory, trCity } = useI18n();
+  const courseText = courses.length ? courses.join(' + ') : t('科目未公布', 'Subjects N/A');
   const effectiveLine =
     row.examLine && (!schoolDefaultLine || row.examLine !== schoolDefaultLine) ? row.examLine : null;
 
@@ -75,19 +74,19 @@ export function PlanRowItem({
   );
 
   const detailLabels = [
-    row.scope ? '报考范围' : null,
-    row.examBooks ? '参考教材' : null,
-    effectiveLine || row.examQuestionLimit || row.scoreNote ? '分数线/单科线' : null,
-    row.note ? '备注' : null,
-    showSourceCaliber ? '来源口径' : null,
+    row.scope ? t('报考范围', 'Eligibility') : null,
+    row.examBooks ? t('参考教材', 'Textbooks') : null,
+    effectiveLine || row.examQuestionLimit || row.scoreNote ? t('分数线/单科线', 'Cutoffs') : null,
+    row.note ? t('备注', 'Notes') : null,
+    showSourceCaliber ? t('来源口径', 'Data Source') : null,
   ].filter(Boolean);
 
   const applicantsSourceLabel =
     row.applicantsSource === 'official'
-      ? '官方公布'
+      ? t('官方公布', 'Official notice')
       : row.applicantsSource === 'third_party'
-        ? '第三方公开汇总（仅供热度参考）'
-        : '未公布';
+        ? t('第三方公开汇总（仅供热度参考）', 'Public 3rd-party aggregation (reference only)')
+        : t('未公布', 'N/A');
 
   return (
     <li className="px-4 py-3.5 transition-colors duration-150 hover:bg-[var(--c-accent-soft)]/30 sm:px-5 sm:py-4">
@@ -134,23 +133,23 @@ export function PlanRowItem({
                     {row.major}
                   </Link>
                   {row.code && <span className="tnum text-xs text-[var(--c-muted-fg)]">{row.code}</span>}
-                  {row.majorCategory && <Tag className="m-0 text-xs">{row.majorCategory}</Tag>}
+                  {row.majorCategory && <Tag className="m-0 text-xs">{trCategory(row.majorCategory)}</Tag>}
                 </>
               )}
 
               <MatchLevelTag level={matchLevel} reason={matchReason} />
 
               {variant === 'school' && showMajor && row.majorCategory && (
-                <span className="text-xs text-[var(--c-muted-fg)]">{row.majorCategory}</span>
+                <span className="text-xs text-[var(--c-muted-fg)]">{trCategory(row.majorCategory)}</span>
               )}
             </div>
 
             {/* 科目、稳定性、学费与分数线元信息行 */}
             <div className="tnum flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--c-fg-sub)]">
-              <Tag color="blue" className="m-0 text-xs">
-                {row.examPublicCourse ? '英语 + ' : ''}
+              <Tag color="blue" className="m-0 max-w-full !whitespace-normal text-xs !leading-snug">
+                {row.examPublicCourse ? t('英语 + ', 'English + ') : ''}
                 {courseText}
-                {row.examTotalScoreNum ? ` · ${row.examTotalScoreNum}分` : ''}
+                {row.examTotalScoreNum ? t(` · ${row.examTotalScoreNum}分`, ` · ${row.examTotalScoreNum} pts`) : ''}
               </Tag>
               <ExamMetaTags
                 examStability={row.examStability}
@@ -159,15 +158,19 @@ export function PlanRowItem({
                 examPublicCourse={row.examPublicCourse}
               />
               {variant === 'school' && row.location && (
-                <span className="text-[var(--c-muted-fg)]">{row.location}</span>
+                <span className="text-[var(--c-muted-fg)]">{trCity(row.location)}</span>
               )}
               <span className="text-[var(--c-muted-fg)]">
-                {row.tuitionNum ? `¥${row.tuitionNum.toLocaleString('zh-CN')}/年` : (row.tuition || '按本科标准')}
+                {row.tuitionNum
+                  ? t(`¥${fmt(row.tuitionNum)}/年`, `¥${fmt(row.tuitionNum)}/yr`)
+                  : (row.tuition || t('按本科标准', 'Standard tuition'))}
               </span>
               {showTrackBreakdownInline && (
                 <span className="text-[var(--c-muted-fg)]">
-                  普通 {fmt(row.planRegularNum)} · 专项 {fmt(row.planSpecialNum)} · 退役 {fmt(row.planVeteranNum)}
-                  {row.planSkillNum != null && row.planSkillNum > 0 ? ` · 技能 ${fmt(row.planSkillNum)}` : ''}
+                  {t(
+                    `普通 ${fmt(row.planRegularNum)} · 专项 ${fmt(row.planSpecialNum)} · 退役 ${fmt(row.planVeteranNum)}${row.planSkillNum != null && row.planSkillNum > 0 ? ` · 技能 ${fmt(row.planSkillNum)}` : ''}`,
+                    `Reg ${fmt(row.planRegularNum)} · Spec ${fmt(row.planSpecialNum)} · Vet ${fmt(row.planVeteranNum)}${row.planSkillNum != null && row.planSkillNum > 0 ? ` · Skills ${fmt(row.planSkillNum)}` : ''}`,
+                  )}
                 </span>
               )}
               {yoyPct != null && (
@@ -177,24 +180,29 @@ export function PlanRowItem({
                     yoyPct > 0 ? 'text-[var(--c-emerald)]' : yoyPct < 0 ? 'text-[var(--c-amber)]' : 'text-[var(--c-muted-fg)]',
                   )}
                 >
-                  同比 {yoyPct > 0 ? `+${yoyPct}%` : `${yoyPct}%`}
+                  {t('同比 ', 'YoY ')}{yoyPct > 0 ? `+${yoyPct}%` : `${yoyPct}%`}
                 </span>
               )}
               {row.minScoreNum != null && (
                 <Tag color="green" className="m-0 text-xs font-semibold">
-                  最低 {row.minScoreNum} 分{row.minEnglishNum != null ? `（末位英语 ${row.minEnglishNum}）` : ''}
+                  {t(
+                    `最低 ${row.minScoreNum} 分${row.minEnglishNum != null ? `（末位英语 ${row.minEnglishNum}）` : ''}`,
+                    `Min ${row.minScoreNum}${row.minEnglishNum != null ? ` (Eng ${row.minEnglishNum})` : ''}`,
+                  )}
                 </Tag>
               )}
               {row.specialMinScoreNum != null && (
                 <Tag color="orange" className="m-0 text-xs">
-                  专项 {row.specialMinScoreNum} 分
+                  {t(`专项 ${row.specialMinScoreNum} 分`, `Special ${row.specialMinScoreNum}`)}
                 </Tag>
               )}
               {row.veteranMinScoreNum != null && (
-                <Tag className="m-0 text-xs">退役 {row.veteranMinScoreNum} 分</Tag>
+                <Tag className="m-0 text-xs">{t(`退役 ${row.veteranMinScoreNum} 分`, `Vet ${row.veteranMinScoreNum}`)}</Tag>
               )}
               {row.specialAdmittedNum != null && (
-                <Tag color="blue" className="m-0 text-xs">专项实录 {row.specialAdmittedNum} 人</Tag>
+                <Tag color="blue" className="m-0 text-xs">
+                  {t(`专项实录 ${row.specialAdmittedNum} 人`, `Special Admitted ${row.specialAdmittedNum}`)}
+                </Tag>
               )}
             </div>
 
@@ -218,7 +226,7 @@ export function PlanRowItem({
                     key: 'detail',
                     label: (
                       <span className="block truncate text-xs text-[var(--c-fg-sub)]">
-                        <span className="font-medium">{detailLabels.join(' · ') || '更多说明'}</span>
+                        <span className="font-medium">{detailLabels.join(' · ') || t('更多说明', 'More details')}</span>
                         {row.scope && (
                           <span className="text-[var(--c-muted-fg)]">
                             {' '}— {row.scope.length > 42 ? `${row.scope.slice(0, 42)}…` : row.scope}
@@ -227,57 +235,65 @@ export function PlanRowItem({
                       </span>
                     ),
                     children: (
-                      <div className="space-y-1.5 rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] p-3 text-xs leading-5">
+                      <div className="space-y-1.5 rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] p-3 text-xs leading-relaxed">
                         {row.scope && (
                           <p className="whitespace-pre-wrap break-words text-[var(--c-fg)]">
-                            <strong className="font-semibold">报考范围：</strong>{row.scope}
+                            <strong className="font-semibold">{t('报考范围：', 'Eligibility Scope: ')}</strong>{row.scope}
                           </p>
                         )}
                         {row.examBooks && (
                           <p className="break-words text-[var(--c-fg-sub)]">
-                            <strong className="font-semibold text-[var(--c-fg)]">参考教材：</strong>{row.examBooks}
+                            <strong className="font-semibold text-[var(--c-fg)]">{t('参考教材：', 'Reference Textbooks: ')}</strong>{row.examBooks}
                           </p>
                         )}
                         {effectiveLine && (
                           <p className="text-[var(--c-fg-sub)]">
                             <strong className="font-semibold text-[var(--c-fg)]">
-                              {schoolDefaultLine ? '专业单科线：' : '录取与单科线：'}
+                              {schoolDefaultLine
+                                ? t('专业单科线：', 'Program Floor: ')
+                                : t('录取与单科线：', 'Admission & Subject Floor: ')}
                             </strong>
                             {effectiveLine}
                           </p>
                         )}
                         {row.examQuestionLimit && (
                           <p className="text-[var(--c-amber)]">
-                            <strong className="font-semibold">题型要求：</strong>{row.examQuestionLimit}
+                            <strong className="font-semibold">{t('题型要求：', 'Exam Format: ')}</strong>{row.examQuestionLimit}
                           </p>
                         )}
                         {row.note && (
                           <p className="text-[var(--c-muted-fg)]">
-                            <strong className="font-semibold text-[var(--c-fg-sub)]">备注：</strong>{row.note}
+                            <strong className="font-semibold text-[var(--c-fg-sub)]">{t('备注：', 'Note: ')}</strong>{row.note}
                           </p>
                         )}
                         {row.scoreNote && (
                           <p className="text-[var(--c-fg-sub)]">
-                            <strong className="font-semibold text-[var(--c-fg)]">分数线说明：</strong>{row.scoreNote}
+                            <strong className="font-semibold text-[var(--c-fg)]">{t('分数线说明：', 'Cutoff Note: ')}</strong>{row.scoreNote}
                           </p>
                         )}
                         {showSourceCaliber && (
                           <p className="text-[var(--c-muted-fg)]">
-                            <strong className="font-semibold text-[var(--c-fg-sub)]">数据来源：</strong>
-                            招生计划（{row.sourceType ?? '公开简章'}） · 网报人数（{applicantsSourceLabel}）
+                            <strong className="font-semibold text-[var(--c-fg-sub)]">{t('数据来源：', 'Source: ')}</strong>
+                            {t(
+                              `招生计划（${row.sourceType ?? '公开简章'}） · 网报人数（${applicantsSourceLabel}）`,
+                              `Quota (${row.sourceType ?? 'Public charter'}) · Applicants (${applicantsSourceLabel})`,
+                            )}
                           </p>
                         )}
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5">
                           {showSourceCaliber && (
                             <span className="tnum text-[var(--c-muted-fg)]">
-                              {year} 分项：普通 {fmt(row.planRegularNum)} · 专项 {fmt(row.planSpecialNum)} · 退役 {fmt(row.planVeteranNum)} · 技能 {fmt(row.planSkillNum)}
+                              {t(
+                                `${year} 分项：普通 ${fmt(row.planRegularNum)} · 专项 ${fmt(row.planSpecialNum)} · 退役 ${fmt(row.planVeteranNum)} · 技能 ${fmt(row.planSkillNum)}`,
+                                `${year} Split: Reg ${fmt(row.planRegularNum)} · Spec ${fmt(row.planSpecialNum)} · Vet ${fmt(row.planVeteranNum)} · Skills ${fmt(row.planSkillNum)}`,
+                              )}
                             </span>
                           )}
                           {row.sourceUrl && (
-                            <ExternalActionLink href={row.sourceUrl}>简章原文</ExternalActionLink>
+                            <ExternalActionLink href={row.sourceUrl}>{t('简章原文', 'Official Charter')}</ExternalActionLink>
                           )}
                           {row.scoreSourceUrl && (
-                            <ExternalActionLink href={row.scoreSourceUrl}>分数线/控线公告</ExternalActionLink>
+                            <ExternalActionLink href={row.scoreSourceUrl}>{t('分数线/控线公告', 'Cutoff Notice')}</ExternalActionLink>
                           )}
                         </div>
                       </div>
@@ -315,7 +331,8 @@ export function CourseSchoolCard({
   showMatch?: boolean;
   surface?: 'card' | 'bg';
 }) {
-  const rv = getRateVisual(item.row.planRatePct);
+  const { t, fmt, locale } = useI18n();
+  const rv = getRateVisual(item.row.planRatePct, locale);
   const planVal = showMajor ? item.plan : item.row.planTotalNum;
 
   return (
@@ -355,9 +372,11 @@ export function CourseSchoolCard({
           </div>
           <p className="tnum text-xs text-[var(--c-muted-fg)]">
             {item.courses.join(' + ')}
-            {item.row.examTotalScoreNum ? ` · ${item.row.examTotalScoreNum}分` : ''}
+            {item.row.examTotalScoreNum ? t(` · ${item.row.examTotalScoreNum}分`, ` · ${item.row.examTotalScoreNum} pts`) : ''}
             {' · '}
-            {item.row.tuitionNum ? `¥${fmt(item.row.tuitionNum)}/年` : (item.row.tuition || '按本科标准')}
+            {item.row.tuitionNum
+              ? t(`¥${fmt(item.row.tuitionNum)}/年`, `¥${fmt(item.row.tuitionNum)}/yr`)
+              : (item.row.tuition || t('按本科标准', 'Standard tuition'))}
           </p>
           <div className="flex flex-wrap items-center gap-1">
             <ExamMetaTags
@@ -370,13 +389,13 @@ export function CourseSchoolCard({
         </div>
       </div>
 
-      <div className="tnum shrink-0 text-right text-xs">
-        <p className="font-mono font-bold text-[var(--c-fg)]">{fmt(planVal)} 人</p>
+      <div className="tnum shrink-0 space-y-0.5 text-right text-xs">
+        <p className="font-mono text-sm font-bold leading-tight text-[var(--c-fg)]">{t(`${fmt(planVal)} 人`, `${fmt(planVal)}`)}</p>
         <p className={cn('font-mono font-semibold', rv.textClass)}>
-          {item.row.planRatePct != null ? `${item.row.planRatePct}%` : '未公布'}
+          {item.row.planRatePct != null ? `${item.row.planRatePct}%` : t('未公布', 'N/A')}
         </p>
         {item.row.applicantsNum != null && (
-          <p className="text-[var(--c-muted-fg)]">{fmt(item.row.applicantsNum)} 报</p>
+          <p className="text-[var(--c-muted-fg)]">{t(`${fmt(item.row.applicantsNum)} 报`, `${fmt(item.row.applicantsNum)} apps`)}</p>
         )}
       </div>
     </div>

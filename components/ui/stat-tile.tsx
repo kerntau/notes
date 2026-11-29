@@ -23,7 +23,7 @@ export function StatTile({
   return (
     <div
       className={cn(
-        'tnum rounded-md px-3 py-2.5 sm:px-4 sm:py-3',
+        '@container tnum rounded-md px-3 py-2.5 sm:px-4 sm:py-3',
         variant === 'surface' && 'bg-[var(--c-bg)]',
         variant === 'bordered' && 'border border-[var(--c-border)] bg-[var(--c-bg)]',
         isGlass && 'border border-white/15 bg-white/10 backdrop-blur-sm',
@@ -37,11 +37,11 @@ export function StatTile({
         )}
       >
         <span className="truncate">{label}</span>
-        {extra && <span className="shrink-0">{extra}</span>}
+        {extra && <span className="hidden shrink-0 @[180px]:inline">{extra}</span>}
       </div>
       <div
         className={cn(
-          'mt-1 font-mono text-base font-bold tracking-tight sm:text-lg',
+          'mt-1 font-mono text-base font-bold tracking-tight @[200px]:text-lg',
           isGlass ? 'text-white' : 'text-[var(--c-fg)]',
           valueClassName,
         )}

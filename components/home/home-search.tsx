@@ -4,38 +4,25 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AutoComplete, Button, Input, Segmented, Space } from 'antd';
 import { Search } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
 import { loadMajors, loadSchools, loadVocationalIndex } from '@/lib/zsb/data';
+import { scoreFuzzyMatch } from '@/lib/zsb/fuzzy-match';
 import { useZsbPrefs } from '@/lib/zsb/store';
 import { MajorCategoryBadge, SchoolEmblem } from '@/components/ui/domain-badges';
 
 type SearchMode = 'eligible' | 'school' | 'major';
-type JuniorHit = { name: string; meta: string };
+type JuniorHit = { name: string; meta: string; py?: string; pyInit?: string; aliases?: string[] };
 type EntityHit = {
   id: string;
   name: string;
   sub: string;
   kind: 'school' | 'major';
+  py?: string;
+  pyInit?: string;
+  aliases?: string[];
   badge?: string | null;
   type?: string | null;
   category?: string | null;
-};
-
-const MODES: Record<SearchMode, { label: string; placeholder: string; btn: string }> = {
-  eligible: {
-    label: '查可报专业',
-    placeholder: '输入专科专业，如：护理、计算机应用技术',
-    btn: '查可报院校',
-  },
-  school: {
-    label: '查招生院校',
-    placeholder: '输入湖北本科高校，如：湖北师范大学',
-    btn: '搜院校',
-  },
-  major: {
-    label: '查本科专业',
-    placeholder: '输入目标本科专业，如：护理学、财务管理',
-    btn: '搜专业',
-  },
 };
 
 const HOT_BY_MODE: Record<SearchMode, string[]> = {
@@ -46,12 +33,34 @@ const HOT_BY_MODE: Record<SearchMode, string[]> = {
 
 export function HomeSearch() {
   const router = useRouter();
+  const { t, isEn } = useI18n();
   const { ready, prefs, setPrefs } = useZsbPrefs();
   const [mode, setMode] = useState<SearchMode>('eligible');
   const [text, setText] = useState('');
   const [juniors, setJuniors] = useState<JuniorHit[]>([]);
   const [entities, setEntities] = useState<EntityHit[]>([]);
   const loadedRef = useRef(false);
+
+  const modes: Record<SearchMode, { label: string; placeholder: string; btn: string }> = useMemo(
+    () => ({
+      eligible: {
+        label: t('查可报专业', 'Eligibility'),
+        placeholder: t('输入专科专业或首字母，如：护理、jsj', 'Enter associate major or pinyin, e.g., 护理, jsj'),
+        btn: t('查可报院校', 'Check Schools'),
+      },
+      school: {
+        label: t('查招生院校', 'Universities'),
+        placeholder: t('输入高校名或简拼，如：湖北师范大学、hbsf', 'Enter university or pinyin, e.g., 湖北师范大学, hbsf'),
+        btn: t('搜院校', 'Find School'),
+      },
+      major: {
+        label: t('查本科专业', 'Bachelor Majors'),
+        placeholder: t('输入本科专业或简拼，如：护理学、cwgl', 'Enter bachelor major or pinyin, e.g., 护理学, cwgl'),
+        btn: t('搜专业', 'Find Major'),
+      },
+    }),
+    [t],
+  );
 
   useEffect(() => {
     if (ready && prefs.juniorMajor && mode === 'eligible' && !text) {
@@ -70,6 +79,9 @@ export function HomeSearch() {
           ...schools.map((s) => ({
             id: s.id,
             name: s.name,
+            py: s.py,
+            pyInit: s.pyInit,
+            aliases: s.aliases,
             sub: [s.type, s.location, s.latestPlan ? `${s.lastYear}年 ${s.latestPlan}人` : null].filter(Boolean).join(' · '),
             kind: 'school' as const,
             badge: s.badge,
@@ -78,6 +90,8 @@ export function HomeSearch() {
           ...majors.map((m) => ({
             id: m.id,
             name: m.name,
+            py: m.py,
+            pyInit: m.pyInit,
             sub: m.latestSchoolCount > 0 ? `2026年 ${m.latestSchoolCount} 校 · ${m.latestPlan?.toLocaleString('zh-CN') ?? '—'} 人` : `${m.schoolCount} 所院校`,
             kind: 'major' as const,
             category: m.majorCategory,
@@ -86,6 +100,9 @@ export function HomeSearch() {
         setJuniors(
           vocIdx.items.map((it) => ({
             name: it.name,
+            py: it.py,
+            pyInit: it.pyInit,
+            aliases: it.aliases,
             meta: `${it.code} · ${it.majorClass}${it.aliases?.length ? ` · 含${it.aliases[0]}` : ''}`,
           })),
         );
@@ -144,11 +161,17 @@ export function HomeSearch() {
 
     if (mode === 'eligible') {
       const jHits = juniors
-        .filter((n) => n.name.toLowerCase().includes(q) || n.meta.toLowerCase().includes(q))
-        .slice(0, 6);
+        .map((n) => ({
+          item: n,
+          score: scoreFuzzyMatch(q, n.name, [n.meta, ...(n.aliases ?? [])], n),
+        }))
+        .filter((x) => x.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 6)
+        .map((x) => x.item);
       if (jHits.length) {
         groups.push({
-          label: '按专科专业查明确可报',
+          label: isEn ? 'Match by Associate Major' : '按专科专业查明确可报',
           options: jHits.map((item) => ({
             value: item.name,
             isJunior: true,
@@ -167,13 +190,25 @@ export function HomeSearch() {
       .filter((e) => {
         if (mode === 'school' && e.kind !== 'school') return false;
         if (mode === 'major' && e.kind !== 'major') return false;
-        return e.name.toLowerCase().includes(q);
+        return true;
       })
-      .slice(0, 6);
+      .map((e) => ({
+        item: e,
+        score: scoreFuzzyMatch(q, e.name, [...(e.aliases ?? []), e.sub], e),
+      }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6)
+      .map((x) => x.item);
 
     if (eHits.length) {
       groups.push({
-        label: mode === 'school' ? '直达招生院校主页' : mode === 'major' ? '直达本科专业档案' : '直达院校 / 本科专业档案',
+        label:
+          mode === 'school'
+            ? (isEn ? 'University Profiles' : '直达招生院校主页')
+            : mode === 'major'
+              ? (isEn ? 'Bachelor Major Profiles' : '直达本科专业档案')
+              : (isEn ? 'Schools & Majors' : '直达院校 / 本科专业档案'),
         options: eHits.map((e) => ({
           value: `${e.kind}:${e.id}`,
           route: e.kind === 'school' ? `/schools/${e.id}` : `/majors/${e.id}`,
@@ -194,9 +229,9 @@ export function HomeSearch() {
       });
     }
     return groups;
-  }, [text, mode, juniors, entities]);
+  }, [text, mode, juniors, entities, isEn]);
 
-  const current = MODES[mode];
+  const current = modes[mode];
 
   return (
     <div className="w-full max-w-[680px] space-y-2.5">
@@ -205,16 +240,16 @@ export function HomeSearch() {
           value={mode}
           onChange={(v) => { setMode(v); setText(''); ensureIndexLoaded(); }}
           options={[
-            { value: 'eligible', label: MODES.eligible.label },
-            { value: 'school', label: MODES.school.label },
-            { value: 'major', label: MODES.major.label },
+            { value: 'eligible', label: modes.eligible.label },
+            { value: 'school', label: modes.school.label },
+            { value: 'major', label: modes.major.label },
           ]}
         />
       </div>
 
       <form
         role="search"
-        className="flex flex-col gap-2 rounded-lg bg-white p-1.5 shadow-lg sm:flex-row sm:items-center"
+        className="flex flex-col gap-2 rounded-lg border border-[var(--c-border-strong)]/60 bg-[var(--c-card)] p-1.5 shadow-lg sm:flex-row sm:items-center"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -255,7 +290,7 @@ export function HomeSearch() {
       </form>
 
       <Space size={[10, 4]} wrap className="text-xs text-white/80">
-        <span>热门：</span>
+        <span>{t('热门：', 'Popular:')}</span>
         {HOT_BY_MODE[mode].map((item) => (
           <button
             key={item}
