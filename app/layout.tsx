@@ -30,21 +30,6 @@ const notoSansSC = Noto_Sans_SC({
   display: 'swap',
 });
 
-const SPECULATION_RULES = JSON.stringify({
-  prefetch: [
-    {
-      where: {
-        and: [
-          { href_matches: withBase('/*') },
-          { not: { href_matches: withBase('/data/*') } },
-          { not: { selector_matches: '[target="_blank"]' } },
-        ],
-      },
-      eagerness: 'conservative',
-    },
-  ],
-});
-
 export const metadata: Metadata = {
   title: {
     default: '2027 湖北专升本',
@@ -67,7 +52,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="zh-Hans" data-theme="light" className={`${plusJakarta.variable} ${geist.variable} ${notoSansSC.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: UI_INIT_SCRIPT }} />
-        <script type="speculationrules" dangerouslySetInnerHTML={{ __html: SPECULATION_RULES }} />
       </head>
       <body className="flex min-h-dvh flex-col">
         <Providers>

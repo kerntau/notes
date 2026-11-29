@@ -2,7 +2,7 @@
 
 // 全局外观与语言偏好：统一管理暗色模式（支持 View Transitions 圆形揭幕）与中英双语状态。
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { UI_STORAGE_KEY } from './ui-settings-script';
 
@@ -69,12 +69,13 @@ export function UiSettingsProvider({ children }: { children: React.ReactNode }) 
   const [ready, setReady] = useState(false);
   const [settings, setSettings] = useState<UiSettings>(DEFAULT_UI_SETTINGS);
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>('light');
+  const userTouchedRef = useRef(false);
 
   useEffect(() => {
     setSystemTheme(getSystemTheme());
     try {
       const raw = window.localStorage.getItem(UI_STORAGE_KEY);
-      if (raw) {
+      if (raw && !userTouchedRef.current) {
         const parsed = JSON.parse(raw) as Partial<UiSettings>;
         setSettings({
           themeMode: isValidThemeMode(parsed.themeMode) ? parsed.themeMode : DEFAULT_UI_SETTINGS.themeMode,
@@ -115,11 +116,13 @@ export function UiSettingsProvider({ children }: { children: React.ReactNode }) 
   }, [ready, resolvedTheme, settings]);
 
   const setThemeMode = useCallback((themeMode: ThemeMode) => {
+    userTouchedRef.current = true;
     setSettings((prev) => ({ ...prev, themeMode }));
   }, []);
 
   /** 支持 View Transitions API 圆形揭幕扩散切肤；不支持或减弱动态偏好时自动降级。 */
   const toggleTheme = useCallback((origin?: TransitionOrigin) => {
+    userTouchedRef.current = true;
     const doc = typeof document !== 'undefined' ? (document as DocWithViewTransition) : null;
     const reduceMotion =
       typeof window !== 'undefined' &&
@@ -180,10 +183,12 @@ export function UiSettingsProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   const setLocale = useCallback((locale: Locale) => {
+    userTouchedRef.current = true;
     setSettings((prev) => ({ ...prev, locale }));
   }, []);
 
   const toggleLocale = useCallback(() => {
+    userTouchedRef.current = true;
     setSettings((prev) => ({ ...prev, locale: prev.locale === 'zh' ? 'en' : 'zh' }));
   }, []);
 

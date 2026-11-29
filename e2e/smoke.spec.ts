@@ -25,6 +25,7 @@ function attachErrorCollector(page: Page) {
 }
 
 async function assertHealthyLayout(page: Page, ctx: string) {
+  await expect(page.locator('[data-error-boundary="true"]')).toHaveCount(0);
   await expect(page.getByText('页面加载出错')).toHaveCount(0);
   await expect(page.getByText('Minified React error')).toHaveCount(0);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -46,6 +47,8 @@ test('核心交互流程：查可报、院校检索跳转、暗色模式与双�
   const collector = attachErrorCollector(page);
 
   await page.goto('/', { waitUntil: 'networkidle' });
+  // 等待 React 水合完成（倒计时数字就绪）后再交互，避免 WebKit 极速点击早于事件绑定
+  await expect(page.getByRole('timer')).not.toContainText('--');
 
   // 切换暗色模式与英文，再切回中文浅色（只点击当前视口可见的顶栏按钮）
   await page.getByRole('button', { name: /切换暗色模式|Switch to dark mode/ }).locator('visible=true').first().click();
