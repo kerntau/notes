@@ -26,6 +26,7 @@ export function SiteFooter() {
 
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--c-fg-sub)]">
             <Link href="/eligible" className="transition-colors hover:text-[var(--c-accent)]">查可报</Link>
+            <Link href="/analysis" className="transition-colors hover:text-[var(--c-accent)]">择校分析</Link>
             <Link href="/schools" className="transition-colors hover:text-[var(--c-accent)]">院校库</Link>
             <Link href="/majors" className="transition-colors hover:text-[var(--c-accent)]">专业库</Link>
             <Link href="/trends" className="transition-colors hover:text-[var(--c-accent)]">政策与趋势</Link>

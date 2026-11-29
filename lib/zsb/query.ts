@@ -1,9 +1,10 @@
 // 2027 湖北专升本查询引擎：结合教育部高职专科标准目录的确定性匹配、四类计划切换、科目清洗与多维分面统计。
 
-import { matchScopeDetail, normalizeName, parseScope, type MatchLevel } from './scope';
+import { classifyUnmatchedScope, matchScopeDetail, normalizeName, parseScope, type MatchLevel } from './scope';
 import { resolveJuniorMajor, type ResolvedJuniorMajor, type VocationalIndex } from './vocational';
 
 export type Track = 'regular' | 'special' | 'veteran' | 'skill' | 'all';
+export type ExamStability = 'stable' | 'book_changed' | 'course_changed' | 'new';
 
 export const TRACKS: { value: Track; label: string; short: string }[] = [
   { value: 'regular', label: '普通考生', short: '普通' },
@@ -40,6 +41,7 @@ export type PlanRow = {
   planVeteranNum?: number | null;
   planSkillNum?: number | null;
   applicantsNum?: number | null;
+  applicantsSource?: 'official' | 'third_party' | null;
   admittedNum?: number | null;
   specialAdmittedNum?: number | null;
   minScoreNum?: number | null;
@@ -63,6 +65,8 @@ export type PlanRow = {
   examTotalScoreNum?: number | null;
   examQuestionLimit?: string | null;
   examLine?: string | null;
+  examStability?: ExamStability | null;
+  examStabilityNote?: string | null;
   scoreNote?: string | null;
   scoreSourceUrl?: string | null;
   history?: PlanHistoryPoint[];
@@ -78,10 +82,13 @@ export type QueryItem = {
   prevPlan: number | null;
   yoyPct: number | null;
   courses: string[];
+  courseCount: number;
   primaryCourse: string | null;
+  englishWeightPct: number | null;
   hasMath: boolean;
   match: MatchLevel | null;
   matchReason: string | null;
+  unmatchedKind: 'vague' | 'unavailable' | 'other' | null;
 };
 
 export type QueryFilters = {
@@ -92,6 +99,9 @@ export type QueryFilters = {
   category: string;
   city: string;
   maxTuition: number | null;
+  courseCount: 'all' | '1' | '2';
+  englishWeight: 'all' | 'high' | 'mid' | 'low';
+  onlyStable: boolean;
   excludeMath: boolean;
   courseQuery: string;
   keyword: string;
@@ -106,6 +116,9 @@ export const INITIAL_FILTERS: QueryFilters = {
   category: '',
   city: '',
   maxTuition: null,
+  courseCount: 'all',
+  englishWeight: 'all',
+  onlyStable: false,
   excludeMath: false,
   courseQuery: '',
   keyword: '',
@@ -196,6 +209,13 @@ function mergeRows(rows: PlanRow[]): PlanRow[] {
   return [...map.values()];
 }
 
+export function computeEnglishWeight(row: Pick<PlanRow, 'examTotalScoreNum' | 'examPublicCourse'>): number | null {
+  const total = row.examTotalScoreNum;
+  if (typeof total !== 'number' || !Number.isFinite(total) || total < 150) return null;
+  // 2020 年起湖北统考英语固定 100 分，总分 = 100 + 专业课总分
+  return Math.round((100 / total) * 100);
+}
+
 export function buildItems(
   rows: PlanRow[],
   year: number,
@@ -226,7 +246,9 @@ export function buildItems(
 
     const courses = [cleanCourse(row.examCourse1), cleanCourse(row.examCourse2)].filter((c): c is string => Boolean(c));
     const hasMath = MATH_RE.test([row.examPublicCourse, row.examCourse1, row.examCourse2].filter(Boolean).join(' '));
-    const detail = resolved ? matchScopeDetail(parseScope(row.scope), resolved) : null;
+    const parsed = resolved ? parseScope(row.scope) : null;
+    const detail = resolved && parsed ? matchScopeDetail(parsed, resolved) : null;
+    const unmatchedKind = detail?.level === 'no' && parsed ? classifyUnmatchedScope(parsed) : null;
 
     out.push({
       id,
@@ -235,10 +257,13 @@ export function buildItems(
       prevPlan,
       yoyPct,
       courses,
+      courseCount: courses.length,
       primaryCourse: courses[0] ?? null,
+      englishWeightPct: computeEnglishWeight(row),
       hasMath,
       match: detail ? detail.level : null,
       matchReason: detail ? detail.reason : null,
+      unmatchedKind,
     });
   }
   return out;
@@ -253,8 +278,21 @@ function testFilter(item: QueryItem, f: QueryFilters, skip?: keyof QueryFilters)
   if (skip !== 'category' && f.category && item.row.majorCategory !== f.category) return false;
   if (skip !== 'city' && f.city && item.row.location !== f.city) return false;
   if (skip !== 'maxTuition' && f.maxTuition !== null) {
-    if (item.row.tuitionNum == null || item.row.tuitionNum > f.maxTuition) return false;
+    // 公办本科未单列金额的条目按湖北省属本科标准收费（一般 4,000–5,850 元/年），选 ≥6,000 上限时不应误杀公办校
+    const isStandardPublic = item.row.tuitionNum == null && item.row.type === '公办' && f.maxTuition >= 6000;
+    if (!isStandardPublic && (item.row.tuitionNum == null || item.row.tuitionNum > f.maxTuition)) return false;
   }
+  if (skip !== 'courseCount' && f.courseCount !== 'all') {
+    if (f.courseCount === '1' && item.courseCount !== 1) return false;
+    if (f.courseCount === '2' && item.courseCount < 2) return false;
+  }
+  if (skip !== 'englishWeight' && f.englishWeight !== 'all') {
+    if (item.englishWeightPct == null) return false;
+    if (f.englishWeight === 'high' && item.englishWeightPct < 45) return false;
+    if (f.englishWeight === 'mid' && (item.englishWeightPct <= 35 || item.englishWeightPct >= 45)) return false;
+    if (f.englishWeight === 'low' && item.englishWeightPct > 35) return false;
+  }
+  if (skip !== 'onlyStable' && f.onlyStable && item.row.examStability !== 'stable') return false;
   if (skip !== 'excludeMath' && f.excludeMath && item.hasMath) return false;
   if (skip !== 'onlyPositive' && f.onlyPositive && (item.plan === null || item.plan <= 0)) return false;
   if (skip !== 'courseQuery' && f.courseQuery.trim()) {
@@ -269,13 +307,39 @@ function testFilter(item: QueryItem, f: QueryFilters, skip?: keyof QueryFilters)
   return true;
 }
 
+export type QueryDiagnostics = {
+  publicRows: number;
+  privateRows: number;
+  publicSchools: number;
+  privateSchools: number;
+  publicSeats: number;
+  privateSeats: number;
+  publicSeatSharePct: number | null;
+  weightedRatePct: number | null;
+  weightedRateSampleRows: number;
+  publicWeightedRatePct: number | null;
+  privateWeightedRatePct: number | null;
+  topCourses: { course: string; schools: number; rows: number; seats: number }[];
+  expandRows: number;
+  shrinkRows: number;
+  stableRows: number;
+  changedRows: number;
+};
+
 export function runQuery(items: QueryItem[], filters: QueryFilters) {
   const list = items.filter((item) => testFilter(item, filters));
 
   const matchCounts: Record<MatchKey, number> = { yes: 0, category: 0, unrestricted: 0 };
+  const unmatchedVague: QueryItem[] = [];
+  const unmatchedUnavailable: QueryItem[] = [];
+
   for (const item of items) {
-    if (item.match && item.match !== 'no' && testFilter(item, filters, 'matchLevels')) {
+    if (!testFilter(item, filters, 'matchLevels')) continue;
+    if (item.match && item.match !== 'no') {
       matchCounts[item.match] += 1;
+    } else if (item.match === 'no') {
+      if (item.unmatchedKind === 'vague') unmatchedVague.push(item);
+      else if (item.unmatchedKind === 'unavailable') unmatchedUnavailable.push(item);
     }
   }
 
@@ -309,5 +373,77 @@ export function runQuery(items: QueryItem[], filters: QueryFilters) {
   const seats = list.reduce((s, i) => s + (i.plan && i.plan > 0 ? i.plan : 0), 0);
   const schools = new Set(list.map((i) => i.row.schoolId)).size;
 
-  return { list, seats, schools, matchCounts, typeCounts, cities, categories };
+  // 结构化格局诊断指标（供顶部诊断面板使用）
+  const pubList = list.filter((i) => i.row.type === '公办');
+  const priList = list.filter((i) => i.row.type !== '公办');
+  const publicSeats = pubList.reduce((s, i) => s + (i.plan && i.plan > 0 ? i.plan : 0), 0);
+  const privateSeats = priList.reduce((s, i) => s + (i.plan && i.plan > 0 ? i.plan : 0), 0);
+
+  const calcWeightedRate = (pool: QueryItem[]) => {
+    let pSum = 0;
+    let aSum = 0;
+    let count = 0;
+    for (const i of pool) {
+      const baseP = i.row.planRegularNum ?? i.row.planTotalNum;
+      const app = i.row.applicantsNum;
+      if (baseP != null && baseP > 0 && app != null && app > 0) {
+        pSum += baseP;
+        aSum += app;
+        count += 1;
+      }
+    }
+    return { pct: aSum > 0 ? Math.round((pSum / aSum) * 1000) / 10 : null, count };
+  };
+
+  const allRate = calcWeightedRate(list);
+  const pubRate = calcWeightedRate(pubList);
+  const priRate = calcWeightedRate(priList);
+
+  const courseMap = new Map<string, { schools: Set<string>; rows: number; seats: number }>();
+  for (const item of list) {
+    const uniqueCourses = [...new Set(item.courses)];
+    for (const c of uniqueCourses) {
+      const hit = courseMap.get(c) ?? { schools: new Set<string>(), rows: 0, seats: 0 };
+      hit.schools.add(item.row.schoolId);
+      hit.rows += 1;
+      hit.seats += item.plan && item.plan > 0 ? item.plan : 0;
+      courseMap.set(c, hit);
+    }
+  }
+  const topCourses = [...courseMap.entries()]
+    .map(([course, v]) => ({ course, schools: v.schools.size, rows: v.rows, seats: v.seats }))
+    .sort((a, b) => b.schools - a.schools || b.seats - a.seats || a.course.localeCompare(b.course, 'zh-CN'))
+    .slice(0, 5);
+
+  const diagnostics: QueryDiagnostics = {
+    publicRows: pubList.length,
+    privateRows: priList.length,
+    publicSchools: new Set(pubList.map((i) => i.row.schoolId)).size,
+    privateSchools: new Set(priList.map((i) => i.row.schoolId)).size,
+    publicSeats,
+    privateSeats,
+    publicSeatSharePct: seats > 0 ? Math.round((publicSeats / seats) * 1000) / 10 : null,
+    weightedRatePct: allRate.pct,
+    weightedRateSampleRows: allRate.count,
+    publicWeightedRatePct: pubRate.pct,
+    privateWeightedRatePct: priRate.pct,
+    topCourses,
+    expandRows: list.filter((i) => i.yoyPct != null && i.yoyPct > 0).length,
+    shrinkRows: list.filter((i) => i.yoyPct != null && i.yoyPct < 0).length,
+    stableRows: list.filter((i) => i.row.examStability === 'stable').length,
+    changedRows: list.filter((i) => i.row.examStability === 'course_changed' || i.row.examStability === 'book_changed').length,
+  };
+
+  return {
+    list,
+    seats,
+    schools,
+    matchCounts,
+    typeCounts,
+    cities,
+    categories,
+    unmatchedVague,
+    unmatchedUnavailable,
+    diagnostics,
+  };
 }

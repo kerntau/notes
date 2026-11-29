@@ -1,117 +1,50 @@
 # 湖北专升本数据站
 
-基于 Next.js 16 的纯静态 BI 数据平台：收录湖北省普通专升本（统招）2016—2026 年政策、招生、院校、专业与考试数据。支持自由查询、动态聚合、跨数据集筛选、图表下钻、本地看板与 CSV 导出；所有计算在浏览器本地完成，无后端、数据库或账号系统。
+基于 **Next.js 16 + Ant Design v6 + Tailwind CSS v4 + ECharts 6** 的纯静态湖北专升本招考分析平台：收录湖北省普通全日制专升本 **2016—2026 年**省教育厅政策、53 所高校（2026 在招 48 所）、203 个本科专业、811 个教育部高职专科标准目录、分专业计划/网报/控制线与科目教材数据。所有检索、专业匹配与择校诊断均在浏览器本地完成，无后端或数据库依赖。
 
-## 页面
+## 核心页面路由
 
-| 路由 | 内容 |
+| 路由 | 核心能力 |
 | --- | --- |
-| `/` | 总览：院校/专业搜索、关键指标、规模与结构趋势、快捷入口 |
-| `/explore` | 数据探索：6 个数据集、指标/维度/多级分组、筛选、13 类图表、明细、CSV、URL 分享 |
-| `/dashboard` | 自定义看板：预设模板、增删图表、拖动排序、调整宽度、全局/交叉筛选、导入导出 |
-| `/schools` `/schools/[id]` | 院校查询与详情：历年计划、专业、学费、考试科目、来源 |
-| `/majors` `/majors/[id]` | 专业查询与详情：开设院校、历年计划、考试科目；专科专业原文反查 |
-| `/compare` | 院校 / 专业 2—5 项对比 |
-| `/trends` | 历史趋势：自由筛选的图表 + 文字分析 |
-| `/policy` | 年度政策：时间轴、年度要点对照、完整主题表 |
-| `/quality` | 数据质量：覆盖率、口径差额、来源依赖、483 校年校验 |
-| `/sources` | 来源清单与字段追溯 |
-| `/transitions` | 院校变迁 |
-| `/annual` `/exams` | 旧地址，跳转到数据探索对应数据集 |
+| `/` | 门户总览：考期倒计时、三合一智能检索、2026 在招院校看板、十年招录与公办占比趋势、2027 备考日程与实录摘要 |
+| `/eligible` | 查可报专业：对接教育部 19 大类 / 97 专业类 / 811 专科目录与官方旧称的确定性匹配；支持 4 类计划切换、专业课门数/英语权重/稳定性/学费（含公办标准）筛选、先分组后分页、格局诊断条与模糊口径待核实清单 |
+| `/analysis` | 择校分析专页：公办席位与加权报录比对照全省 2026 基准、报录比四梯队分布、个人赛道历年演变（叠加政策节点）、同考专业课“最大公约数”矩阵、考试结构杠杆、扩缩招/换课/足额/待核实预警与竞争度×学费梯度画像 |
+| `/schools` `/schools/[id]` | 院校库与院校档案：真实校徽、2026 在招与停招筛选、联动专科「仅看我可报」、扩缩招同比、单科控制线、历年矩阵与招考沿革 |
+| `/majors` `/majors/[id]` | 本科专业库与专业档案：14 学科门类筛选、联动专科「仅看我可报」、竞争×学费梯度摘要、按专业课聚类视图与历年公/民办拆分图 |
+| `/trends` | 政策与趋势：2016—2026 招生/公办分化/录取率/补录走势（含 2020/2024/2026 政策标线）、我的专科赛道 vs 计算机类趋势切换、2026 分数线与 48 校单科控线、院校变迁与 11 年省厅文件档案 |
 
-## 架构
+## 数据与技术架构
 
 ```text
-原始层     仓库外 CSV/Markdown（不复制进仓库）
-标准化层   content/data/*.json（build-data.mjs 生成，页面不直接改写）
-发布层     public/data/v1/*.json（build-warehouse.mjs 生成：实体 ID、别名、维度值、索引、字典、质量、manifest）
-查询层     lib/bi（数据集/指标/维度/关联注册中心 + AnalysisQuery + Arquero + Web Worker + 缓存）
-呈现层     Mantine v8 + ECharts（按需注册）+ AG Grid 明细表
-存储       URL Search Params / localStorage / IndexedDB / JSON / CSV Blob
+原始层       content/data/*.json                 # 标准化招考、专业、考试、控线、高职目录与变迁数据
+构建层       scripts/build-site-data.mjs         # 生成 public/data/*.json（院校/专业聚合、历年序列、科目稳定性、校级控线去串味、异动摘要）
+引擎层       lib/zsb/                            # vocational 级联目录、scope 确定性匹配、query 筛选引擎、analysis 诊断聚合、metrics 统一色阶
+界面层       app/ + components/                  # Ant Design v6 + Tailwind v4（令牌守卫）+ ECharts 6（按需懒加载 + 政策标线）
+静态导出     out/                                # Next.js output: 'export' + trailingSlash + postbuild RSC 预取平铺
 ```
 
-- 实体 ID 稳定：院校按规范校名哈希；转设/更名只采用 `transitions.json` 中明确的「（原…）」记录归并。
-- 2021 年分专业表按计划类别拆行；发布层增加 `planCategory`，计数用去重指标，求和用 `planTotal`。
-- 缺失值统一为 `null` 或「未公布」；全空分组返回 null，不按 0 计；覆盖率随指标显示。
-- 院校表、年度总表、分专业表的计划口径不同，不做跨表相加；质量页逐项对照差额。
-- 专科专业反查只按 `scope` 报考范围原文做关键词匹配，不构成报考资格判定。
+### 全站统一口径规范
 
-## 数据管线
+- **确定性报考范围匹配（`lib/zsb/scope.ts`）**：仅认定「专业明确命中」「所属专业类/大类明确覆盖」「不限专业（无前置条件）」三类；「相同或相近专业」等模糊表述与未公布口径统一归入待致电招办核实清单，绝不误判为可报。
+- **统一报录比色阶（`lib/zsb/metrics.ts`）**：`< 30%` 竞争激烈（琥珀橙）、`30–64.9%` 竞争适中（品牌蓝）、`65–99.9%` 相对宽松（翡翠绿）、`≥ 100%` 报名不足计划（翡翠绿并提示双单科 30% 控线及补录机会）。
+- **赛道口径隔离**：全省网报人数按普通考生分专业统计，专项计划/退役士兵/技能免试赛道不混算普通考生报录比。
+- **计划数与网报来源**：计划数 ≠ 实录人数；各条目注明计划来源（公开简章）与网报数据口径（官方公告 / 第三方公开汇总），仅供参考，最终以高校与省教育厅官方公告为准。
 
-标准化层由仓库外数据生成（路径可用环境变量覆盖）：
+## 本地开发与校验
 
-```bash
-node scripts/build-data.mjs
-```
-
-发布层与 Worker 在 `dev`/`build` 前自动生成；也可单独执行：
-
-```bash
-npm run data:build     # public/data/v1/**
-npm run worker:build   # public/workers/bi-worker.js
-```
-
-`public/data/` 与 `public/workers/` 是构建产物，不提交到 Git。原始数据不复制进仓库；`content/data/` 是标准化层，保持只读。
-
-## 本地开发
-
-需要 Node.js 22.12+（Vitest 5 要求；构建环境需安装 devDependencies）。
+需要 Node.js 22.12+（Windows PowerShell 请使用 `npm.cmd` 或 `node` 执行）：
 
 ```bash
 npm install
-npm run dev            # http://localhost:3000（自动生成发布层与 Worker）
-npm run build          # 静态导出到 out/
-npm run start          # 本地预览 out/
-npm test               # 查询引擎、图表、CSV、URL、看板筛选测试
-npm run verify:static  # 构建后检查路由、数据、Worker、深层详情页
+node scripts/build-site-data.mjs      # 生成 public/data/*.json
+npm run dev                           # 启动本地开发服务
+npm test                              # 运行 Vitest 单测（口径匹配、查询引擎、诊断聚合）
+npm run types:check                   # Next typegen + TypeScript 类型检查
+node scripts/check-ui-tokens.mjs      # 界面设计令牌守卫（禁写死字号/越级圆角/硬编码色值）
+npm run build                         # 静态导出到 out/ 并补齐 RSC 预取文件
+node scripts/verify-static.mjs        # 校验核心路由（含 /analysis）、静态数据与深层详情页
 ```
 
-## 部署
+## 开源协议
 
-静态站点部署必须执行完整构建命令，不能只运行 `next build`：
-
-```bash
-npm ci
-npm run build
-npm run verify:static
-```
-
-- 输出目录为 `out/`；已开启 `trailingSlash`，每页生成目录下的 `index.html`，静态托管需支持目录索引与 `404.html`。
-- `public/.nojekyll` 已包含，避免 GitHub Pages 忽略 `_next`。
-- GitHub Pages 项目页部署到 `/notes/` 等子路径时，构建时设置 `NEXT_PUBLIC_BASE_PATH=/notes`；根路径/自定义域名不要设置该变量。
-- 数据、Worker 与 RSC 预取文件均在构建时生成；`out/` 与 `public/data/`、`public/workers/` 不提交到 Git。
-- CI 工作流（`.github/workflows/ci.yml`）在 Node 22 上执行测试、构建与静态验收；部署平台应复用同一命令。
-
-## 技术栈
-
-| 模块 | 技术 |
-| --- | --- |
-| 框架 | Next.js 16 App Router，静态导出 |
-| UI | Mantine v8 + Tailwind CSS v4 + Lucide React |
-| 图表 | Apache ECharts 6（按需注册，13 类图表适配器） |
-| 查询 | Arquero + 自建指标/维度/关联注册中心 + Web Worker |
-| 表格 | AG Grid Community（虚拟滚动、排序、搜索） |
-| 文档 | next-mdx-remote + remark-gfm |
-| 存储 | URL、localStorage、IndexedDB、Blob |
-
-## 目录
-
-```text
-app/                    # 路由（探索、看板、院校、专业、对比、趋势、政策、质量、来源）
-components/bi/          # 查询控件、图表容器、明细表、口径面板
-components/dashboard/   # 看板卡片与编辑器
-components/home|schools|majors|compare|trends|policy|quality|sources|transitions
-lib/bi/                 # 数据集/指标/维度注册中心、查询引擎、Worker 客户端、导出、URL 状态
-lib/charts/             # ECharts 注册与图表适配器
-lib/storage/            # 看板（IndexedDB）与偏好（localStorage）
-lib/server/             # 构建期读取实体，用于静态详情页
-content/data/           # 标准化层 JSON（由 build-data.mjs 生成）
-public/data/v1/         # BI 发布层（构建产物）
-public/workers/         # Worker（构建产物）
-scripts/                # build-data、build-warehouse、build-worker、postbuild、verify-static
-tests/                  # 引擎、发布层、图表、CSV、URL、看板筛选测试
-```
-
-## 口径
-
-计划数 ≠ 录取人数；报名人数 ≠ 审核通过人数；2022—2026 年计划与报名总数多为第三方统计；缺失显示「未公布」；不收录真题、样题或回忆版试题。完整来源与字段追溯见 `/sources` 与 `/quality`。
+本项目遵循 **CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享）** 开源协议：完全开源免费提供给湖北专升本考生查询与备考使用，严禁任何个人或机构用于商业用途、付费引流或二次贩卖。

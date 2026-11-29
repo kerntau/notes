@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Alert, Card, Checkbox, Collapse, Input, Progress, Segmented, Select, Table, Tag } from 'antd';
+import { Alert, Card, Checkbox, Collapse, Input, Progress, Segmented, Select, Table, Tag, Tooltip } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { ExternalLink, Search } from 'lucide-react';
 import { loadVocationalIndex, type SchoolEntity } from '@/lib/zsb/data';
+import { POLICY_MARK_LINES, getRateTextClass } from '@/lib/zsb/metrics';
 import { cleanCourse, type PlanRow } from '@/lib/zsb/query';
 import { matchScopeDetail, parseScope } from '@/lib/zsb/scope';
 import { resolveJuniorMajor, type VocationalIndex } from '@/lib/zsb/vocational';
@@ -14,9 +15,11 @@ import { withBase } from '@/lib/zsb/base-path';
 import { MajorCategoryBadge, SchoolEmblem } from '@/components/ui/domain-badges';
 import { PlanHistoryStrip } from '@/components/ui/plan-history-strip';
 import { PlanMetric } from '@/components/ui/plan-metric';
+import { RateLegend } from '@/components/ui/rate-legend';
 import { SimpleChart } from '@/components/ui/simple-chart';
 import { PageShell } from '@/components/ui/page-shell';
 import { cn } from '@/components/ui/cn';
+import { ExamMetaTags, buildRateScopeNote } from '@/components/zsb/plan-badges';
 
 const fmt = (n?: number | null) => (typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—');
 
@@ -32,13 +35,6 @@ type SchoolMatrixRow = {
   byYear: Record<number, { total: number | null; regular: number | null; applicants: number | null; rate: number | null }>;
   latestVal: number;
 };
-
-function rateColor(rate: number | null | undefined): string {
-  if (rate == null) return 'text-[var(--c-muted-fg)]';
-  if (rate < 25) return 'text-[var(--c-amber)]';
-  if (rate >= 65) return 'text-[var(--c-emerald)]';
-  return 'text-[var(--c-accent)]';
-}
 
 export function SchoolDetail({
   entity,
@@ -202,7 +198,7 @@ export function SchoolDetail({
               : <span className="text-[var(--c-border-strong)]">—</span>;
           }
           return cell.rate != null
-            ? <span className={cn('tnum font-semibold', rateColor(cell.rate))}>{cell.rate}%</span>
+            ? <span className={cn('tnum font-semibold', getRateTextClass(cell.rate))}>{cell.rate}%</span>
             : <span className="text-[var(--c-border-strong)]">—</span>;
         },
       })),
@@ -255,6 +251,8 @@ export function SchoolDetail({
     const sum = list.reduce((s, x) => s + x.value, 0);
     return { list, sum };
   }, [entity]);
+
+  const changes = entity.latestChanges ?? null;
 
   return (
     <div>
@@ -339,7 +337,7 @@ export function SchoolDetail({
       </section>
 
       <PageShell width="wide" className="space-y-5 py-6 sm:py-8">
-        {(trackParts.sum > 0 || entity.latestLine) && (
+        {(trackParts.sum > 0 || entity.latestLine || changes) && (
           <Card size="small">
             <div className="space-y-3.5">
               {trackParts.sum > 0 && (
@@ -377,6 +375,44 @@ export function SchoolDetail({
                     <p className="tnum text-xs text-[var(--c-muted-fg)]">
                       注：全校总计划含校级统筹未分专业单列的退役士兵/技能免试计划 {unallocatedDiff} 人。
                     </p>
+                  )}
+                </div>
+              )}
+
+              {changes && (
+                <div className="tnum flex flex-wrap items-center gap-2 rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] px-3 py-2 text-xs">
+                  <span className="font-semibold text-[var(--c-fg)]">
+                    较 {changes.prevYear} 年招考异动：
+                  </span>
+                  {changes.planDelta != null && (
+                    <Tag color={changes.planDelta > 0 ? 'green' : changes.planDelta < 0 ? 'orange' : 'default'} className="m-0 font-mono text-xs font-semibold">
+                      总计划 {changes.planDelta > 0 ? `+${changes.planDelta}` : changes.planDelta} 人
+                      {changes.planDeltaPct != null ? ` (${changes.planDeltaPct > 0 ? `+${changes.planDeltaPct}%` : `${changes.planDeltaPct}%`})` : ''}
+                    </Tag>
+                  )}
+                  {(changes.expandedMajors > 0 || changes.shrunkMajors > 0) && (
+                    <span className="text-[var(--c-fg-sub)]">
+                      普通扩招 {changes.expandedMajors} 专业 · 缩招 {changes.shrunkMajors} 专业
+                    </span>
+                  )}
+                  {changes.addedMajors.length > 0 && (
+                    <Tooltip title={changes.addedMajors.join('、')}>
+                      <Tag color="blue" className="m-0 cursor-help text-xs">
+                        新增 {changes.addedMajors.length} 专业（{changes.addedMajors.slice(0, 2).join('、')}{changes.addedMajors.length > 2 ? '…' : ''}）
+                      </Tag>
+                    </Tooltip>
+                  )}
+                  {changes.removedMajors.length > 0 && (
+                    <Tooltip title={changes.removedMajors.join('、')}>
+                      <Tag color="red" className="m-0 cursor-help text-xs">
+                        停招 {changes.removedMajors.length} 专业（{changes.removedMajors.slice(0, 2).join('、')}{changes.removedMajors.length > 2 ? '…' : ''}）
+                      </Tag>
+                    </Tooltip>
+                  )}
+                  {changes.examChangedMajors > 0 && (
+                    <Tag color="gold" className="m-0 text-xs">
+                      科目/教材调整 {changes.examChangedMajors} 专业
+                    </Tag>
                   )}
                 </div>
               )}
@@ -426,6 +462,7 @@ export function SchoolDetail({
               >
                 <SimpleChart
                   height={240}
+                  markLines={POLICY_MARK_LINES}
                   xData={yearEntries.map((e) => e.year)}
                   series={
                     hasApplicantsSeries
@@ -467,7 +504,7 @@ export function SchoolDetail({
         <Card
           styles={{ body: { padding: 0 } }}
           title={
-            <div>
+            <div className="space-y-1 py-1">
               <div className="text-sm font-bold text-[var(--c-fg)]">
                 {viewMode === 'matrix'
                   ? `各专业历年${matrixMetric === 'plan' ? '计划人数' : matrixMetric === 'applicants' ? '报名人数' : '计划/报名比'}总表（${matrixYears[0] ?? '—'}—${matrixYears[matrixYears.length - 1] ?? '—'}）`
@@ -478,6 +515,7 @@ export function SchoolDetail({
                   ? `共汇总 ${matrixRows.length} 个专业 · 固定首列横向对照`
                   : `显示 ${visible.length} / ${plans.length} 个专业 · 附历年人数、单科控线与教材`}
               </p>
+              <RateLegend className="font-normal" />
             </div>
           }
           extra={
@@ -563,118 +601,124 @@ export function SchoolDetail({
                       <div className="flex min-w-0 flex-1 items-start gap-3">
                         <MajorCategoryBadge name={row.major} category={row.majorCategory} size="sm" className="mt-0.5" />
                         <div className="min-w-0 flex-1 space-y-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Link href={`/majors/${row.majorId}`} className="text-base font-bold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
-                            {row.major}
-                          </Link>
-                          {row.code && <span className="tnum text-xs text-[var(--c-muted-fg)]">{row.code}</span>}
-                          {row.majorCategory && <Tag className="m-0 text-xs">{row.majorCategory}</Tag>}
-                          {level === 'yes' && (
-                            <Tag color="green" className="m-0 text-xs">专业明确可报{reason ? ` · ${reason}` : ''}</Tag>
-                          )}
-                          {level === 'category' && (
-                            <Tag color="purple" className="m-0 text-xs">所属大类覆盖{reason ? ` · ${reason}` : ''}</Tag>
-                          )}
-                          {level === 'unrestricted' && (
-                            <Tag color="blue" className="m-0 text-xs">不限专业</Tag>
-                          )}
-                        </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Link href={`/majors/${row.majorId}`} className="text-base font-bold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
+                              {row.major}
+                            </Link>
+                            {row.code && <span className="tnum text-xs text-[var(--c-muted-fg)]">{row.code}</span>}
+                            {row.majorCategory && <Tag className="m-0 text-xs">{row.majorCategory}</Tag>}
+                            {level === 'yes' && (
+                              <Tag color="green" className="m-0 text-xs">专业明确可报{reason ? ` · ${reason}` : ''}</Tag>
+                            )}
+                            {level === 'category' && (
+                              <Tag color="purple" className="m-0 text-xs">所属大类覆盖{reason ? ` · ${reason}` : ''}</Tag>
+                            )}
+                            {level === 'unrestricted' && (
+                              <Tag color="blue" className="m-0 text-xs">不限专业</Tag>
+                            )}
+                          </div>
 
-                        <div className="tnum flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--c-fg-sub)]">
-                          <Tag color="blue" className="m-0 text-xs">
-                            {row.examPublicCourse ? '英语 + ' : ''}{courses.length ? courses.join(' + ') : '科目未公布'}
-                            {row.examTotalScoreNum ? ` · ${row.examTotalScoreNum}分` : ''}
-                          </Tag>
-                          <span className="text-[var(--c-muted-fg)]">
-                            {row.tuitionNum ? `¥${row.tuitionNum.toLocaleString('zh-CN')}/年` : (row.tuition || '按本科标准')}
-                          </span>
-                          <span className="text-[var(--c-muted-fg)]">
-                            普通 {fmt(row.planRegularNum)} · 专项 {fmt(row.planSpecialNum)} · 退役 {fmt(row.planVeteranNum)}
-                            {row.planSkillNum != null && row.planSkillNum > 0 ? ` · 技能 ${fmt(row.planSkillNum)}` : ''}
-                          </span>
-                          {row.minScoreNum != null && (
-                            <Tag color="green" className="m-0 text-xs font-semibold">
-                              最低 {row.minScoreNum} 分{row.minEnglishNum != null ? `（末位英语 ${row.minEnglishNum}）` : ''}
+                          <div className="tnum flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--c-fg-sub)]">
+                            <Tag color="blue" className="m-0 text-xs">
+                              {row.examPublicCourse ? '英语 + ' : ''}{courses.length ? courses.join(' + ') : '科目未公布'}
+                              {row.examTotalScoreNum ? ` · ${row.examTotalScoreNum}分` : ''}
                             </Tag>
-                          )}
-                          {row.specialMinScoreNum != null && (
-                            <Tag color="orange" className="m-0 text-xs">专项 {row.specialMinScoreNum} 分</Tag>
-                          )}
-                          {row.veteranMinScoreNum != null && (
-                            <Tag className="m-0 text-xs">退役 {row.veteranMinScoreNum} 分</Tag>
-                          )}
-                          {row.specialAdmittedNum != null && (
-                            <Tag color="blue" className="m-0 text-xs">专项实录 {row.specialAdmittedNum} 人</Tag>
-                          )}
-                        </div>
+                            <ExamMetaTags
+                              examStability={row.examStability}
+                              examStabilityNote={row.examStabilityNote}
+                              examTotalScoreNum={row.examTotalScoreNum}
+                              examPublicCourse={row.examPublicCourse}
+                            />
+                            <span className="text-[var(--c-muted-fg)]">
+                              {row.tuitionNum ? `¥${row.tuitionNum.toLocaleString('zh-CN')}/年` : (row.tuition || '按本科标准')}
+                            </span>
+                            <span className="text-[var(--c-muted-fg)]">
+                              普通 {fmt(row.planRegularNum)} · 专项 {fmt(row.planSpecialNum)} · 退役 {fmt(row.planVeteranNum)}
+                              {row.planSkillNum != null && row.planSkillNum > 0 ? ` · 技能 ${fmt(row.planSkillNum)}` : ''}
+                            </span>
+                            {row.minScoreNum != null && (
+                              <Tag color="green" className="m-0 text-xs font-semibold">
+                                最低 {row.minScoreNum} 分{row.minEnglishNum != null ? `（末位英语 ${row.minEnglishNum}）` : ''}
+                              </Tag>
+                            )}
+                            {row.specialMinScoreNum != null && (
+                              <Tag color="orange" className="m-0 text-xs">专项 {row.specialMinScoreNum} 分</Tag>
+                            )}
+                            {row.veteranMinScoreNum != null && (
+                              <Tag className="m-0 text-xs">退役 {row.veteranMinScoreNum} 分</Tag>
+                            )}
+                            {row.specialAdmittedNum != null && (
+                              <Tag color="blue" className="m-0 text-xs">专项实录 {row.specialAdmittedNum} 人</Tag>
+                            )}
+                          </div>
 
-                        <PlanHistoryStrip history={history} activeYear={selectedYear} mode="regular" maxRecent={5} />
+                          <PlanHistoryStrip history={history} activeYear={selectedYear} mode="regular" maxRecent={5} />
 
-                        {hasDrawer && (
-                          <Collapse
-                            ghost
-                            size="small"
-                            destroyOnHidden
-                            className="[&_.ant-collapse-header]:!px-0 [&_.ant-collapse-header]:!py-0.5 [&_.ant-collapse-content-box]:!px-0 [&_.ant-collapse-content-box]:!pt-1.5 [&_.ant-collapse-content-box]:!pb-0"
-                            items={[
-                              {
-                                key: 'd',
-                                label: (
-                                  <span className="block truncate text-xs text-[var(--c-fg-sub)]">
-                                    <span className="font-medium">{drawerTags.join(' · ')}</span>
-                                    {row.scope && (
-                                      <span className="text-[var(--c-muted-fg)]">
-                                        {' '}— {row.scope.length > 42 ? `${row.scope.slice(0, 42)}…` : row.scope}
-                                      </span>
-                                    )}
-                                  </span>
-                                ),
-                                children: (
-                                  <div className="space-y-1.5 rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] p-3 text-xs leading-5">
-                                    {row.scope && (
-                                      <p className="whitespace-pre-wrap break-words text-[var(--c-fg)]">
-                                        <strong className="font-semibold">报考范围：</strong>{row.scope}
-                                      </p>
-                                    )}
-                                    {row.examBooks && (
-                                      <p className="break-words text-[var(--c-fg-sub)]">
-                                        <strong className="font-semibold text-[var(--c-fg)]">参考教材：</strong>{row.examBooks}
-                                      </p>
-                                    )}
-                                    {customLine && (
-                                      <p className="text-[var(--c-fg-sub)]">
-                                        <strong className="font-semibold text-[var(--c-fg)]">专业单科线：</strong>{customLine}
-                                      </p>
-                                    )}
-                                    {row.examQuestionLimit && (
-                                      <p className="text-[var(--c-amber)]">
-                                        <strong className="font-semibold">题型要求：</strong>{row.examQuestionLimit}
-                                      </p>
-                                    )}
-                                    {row.note && <p className="text-[var(--c-muted-fg)]">备注：{row.note}</p>}
-                                    {row.scoreNote && (
-                                      <p className="text-[var(--c-fg-sub)]">
-                                        <strong className="font-semibold text-[var(--c-fg)]">分数线与控线说明：</strong>{row.scoreNote}
-                                      </p>
-                                    )}
-                                    <div className="flex flex-wrap items-center gap-4">
-                                      {row.sourceUrl && (
-                                        <a href={row.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                                          简章原文 <ExternalLink size={11} aria-hidden />
-                                        </a>
+                          {hasDrawer && (
+                            <Collapse
+                              ghost
+                              size="small"
+                              destroyOnHidden
+                              className="[&_.ant-collapse-header]:!px-0 [&_.ant-collapse-header]:!py-0.5 [&_.ant-collapse-content-box]:!px-0 [&_.ant-collapse-content-box]:!pt-1.5 [&_.ant-collapse-content-box]:!pb-0"
+                              items={[
+                                {
+                                  key: 'd',
+                                  label: (
+                                    <span className="block truncate text-xs text-[var(--c-fg-sub)]">
+                                      <span className="font-medium">{drawerTags.join(' · ')}</span>
+                                      {row.scope && (
+                                        <span className="text-[var(--c-muted-fg)]">
+                                          {' '}— {row.scope.length > 42 ? `${row.scope.slice(0, 42)}…` : row.scope}
+                                        </span>
                                       )}
-                                      {row.scoreSourceUrl && (
-                                        <a href={row.scoreSourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                                          分数线/控线公告 <ExternalLink size={11} aria-hidden />
-                                        </a>
+                                    </span>
+                                  ),
+                                  children: (
+                                    <div className="space-y-1.5 rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] p-3 text-xs leading-5">
+                                      {row.scope && (
+                                        <p className="whitespace-pre-wrap break-words text-[var(--c-fg)]">
+                                          <strong className="font-semibold">报考范围：</strong>{row.scope}
+                                        </p>
                                       )}
+                                      {row.examBooks && (
+                                        <p className="break-words text-[var(--c-fg-sub)]">
+                                          <strong className="font-semibold text-[var(--c-fg)]">参考教材：</strong>{row.examBooks}
+                                        </p>
+                                      )}
+                                      {customLine && (
+                                        <p className="text-[var(--c-fg-sub)]">
+                                          <strong className="font-semibold text-[var(--c-fg)]">专业单科线：</strong>{customLine}
+                                        </p>
+                                      )}
+                                      {row.examQuestionLimit && (
+                                        <p className="text-[var(--c-amber)]">
+                                          <strong className="font-semibold">题型要求：</strong>{row.examQuestionLimit}
+                                        </p>
+                                      )}
+                                      {row.note && <p className="text-[var(--c-muted-fg)]">备注：{row.note}</p>}
+                                      {row.scoreNote && (
+                                        <p className="text-[var(--c-fg-sub)]">
+                                          <strong className="font-semibold text-[var(--c-fg)]">分数线与控线说明：</strong>{row.scoreNote}
+                                        </p>
+                                      )}
+                                      <div className="flex flex-wrap items-center gap-4">
+                                        {row.sourceUrl && (
+                                          <a href={row.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
+                                            简章原文 <ExternalLink size={11} aria-hidden />
+                                          </a>
+                                        )}
+                                        {row.scoreSourceUrl && (
+                                          <a href={row.scoreSourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
+                                            分数线/控线公告 <ExternalLink size={11} aria-hidden />
+                                          </a>
+                                        )}
+                                      </div>
                                     </div>
-                                  </div>
-                                ),
-                              },
-                            ]}
-                          />
-                        )}
+                                  ),
+                                },
+                              ]}
+                            />
+                          )}
                         </div>
                       </div>
 
@@ -684,6 +728,11 @@ export function SchoolDetail({
                         applicants={row.applicantsNum}
                         ratePct={row.planRatePct}
                         subText={row.admittedNum != null ? `录取 ${fmt(row.admittedNum)} 人` : `${selectedYear} 招生计划`}
+                        rateScopeNote={buildRateScopeNote({
+                          track: 'regular',
+                          applicantsSource: row.applicantsSource,
+                          planIncludesAllTracks: true,
+                        })}
                       />
                     </div>
                   </li>

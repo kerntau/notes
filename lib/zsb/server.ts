@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { AnnualRow, MajorEntity, SchoolEntity, SiteInsights, TransitionRow } from './data';
 import type { PlanRow } from './query';
+import type { VocationalCatalog } from './vocational';
 
 const DIR = path.join(process.cwd(), 'public/data');
 const cache = new Map<string, unknown>();
@@ -25,6 +26,7 @@ export const readMajors = () => read<MajorEntity[]>('majors.json');
 export const readAnnual = () => read<AnnualRow[]>('annual.json');
 export const readTransitions = () => read<TransitionRow[]>('transitions.json');
 export const readInsights = () => read<SiteInsights>('insights.json');
+export const readVocationalCatalog = () => read<VocationalCatalog>('vocational.json');
 export const readPlansByYear = (year: number) => read<PlanRow[]>(`plans/${year}.json`);
 
 export function findSchool(id: string) {

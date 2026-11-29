@@ -1,6 +1,6 @@
 'use client';
 
-// 按需懒加载 ECharts 6：仅当图表接近视口时动态加载 echarts/core，首屏零图表 JS 阻塞；载入后柔和淡入。
+// 按需懒加载 ECharts 6：仅当图表接近视口时动态加载 echarts/core，支持政策节点 markLine 与 Tooltip 同比增减。
 
 import { useEffect, useRef, useState } from 'react';
 import type { ECharts } from 'echarts/core';
@@ -18,6 +18,12 @@ export type SeriesInput = {
   dashed?: boolean;
 };
 
+export type ChartMarkLine = {
+  x: string | number;
+  label: string;
+  color?: string;
+};
+
 let echartsPromise: Promise<typeof import('echarts/core')> | null = null;
 
 function loadECharts(): Promise<typeof import('echarts/core')> {
@@ -27,8 +33,8 @@ function loadECharts(): Promise<typeof import('echarts/core')> {
       import('echarts/charts'),
       import('echarts/components'),
       import('echarts/renderers'),
-    ]).then(([echarts, { BarChart, LineChart }, { GridComponent, LegendComponent, TooltipComponent }, { CanvasRenderer }]) => {
-      echarts.use([LineChart, BarChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
+    ]).then(([echarts, { BarChart, LineChart }, { GridComponent, LegendComponent, MarkLineComponent, TooltipComponent }, { CanvasRenderer }]) => {
+      echarts.use([LineChart, BarChart, GridComponent, LegendComponent, MarkLineComponent, TooltipComponent, CanvasRenderer]);
       return echarts;
     }).catch((err) => {
       echartsPromise = null;
@@ -44,12 +50,16 @@ export function SimpleChart({
   height = 280,
   unit = '人',
   rightUnit,
+  markLines,
+  showYoY = true,
 }: {
   xData: (string | number)[];
   series: SeriesInput[];
   height?: number;
   unit?: string;
   rightUnit?: string;
+  markLines?: ChartMarkLine[];
+  showYoY?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -91,11 +101,52 @@ export function SimpleChart({
       const hasRightAxis = Boolean(rightUnit) || series.some((s) => s.yAxisIndex === 1);
       const isNarrow = canvasRef.current.clientWidth > 0 && canvasRef.current.clientWidth < 460;
 
+      const xStrings = xData.map((v) => String(v));
+      const activeMarks = (markLines ?? []).filter((m) => xStrings.includes(String(m.x)));
+      const markNoteByX = new Map(activeMarks.map((m) => [String(m.x), m.label]));
+
       const formatY = (v: number, u: string) => {
         if (u === '%') return `${v}%`;
         if (Math.abs(v) >= 10000) return `${(v / 10000).toFixed(v % 10000 === 0 ? 0 : 1)}万`;
         return String(v);
       };
+
+      const markLineOption =
+        activeMarks.length > 0 && !isNarrow
+          ? {
+              silent: true,
+              symbol: ['none', 'none'],
+              lineStyle: { type: 'dashed' as const, width: 1.2, color: '#94a3b8' },
+              label: {
+                show: true,
+                position: 'insideEndTop' as const,
+                distance: 4,
+                fontSize: 10,
+                color: '#5c6b82',
+                backgroundColor: 'rgba(248, 250, 252, 0.92)',
+                borderColor: '#d7e0ec',
+                borderWidth: 1,
+                borderRadius: 3,
+                padding: [2, 5],
+              },
+              data: activeMarks.map((m) => ({
+                xAxis: String(m.x),
+                lineStyle: m.color ? { color: m.color, type: 'dashed' as const, width: 1.2 } : undefined,
+                label: {
+                  formatter: m.label,
+                  color: m.color ?? '#5c6b82',
+                },
+              })),
+            }
+          : activeMarks.length > 0
+            ? {
+                silent: true,
+                symbol: ['none', 'none'],
+                lineStyle: { type: 'dashed' as const, width: 1, color: '#cbd5e1' },
+                label: { show: false },
+                data: activeMarks.map((m) => ({ xAxis: String(m.x) })),
+              }
+            : undefined;
 
       chart.setOption({
         color: PALETTE,
@@ -104,7 +155,7 @@ export function SimpleChart({
         grid: {
           left: isNarrow ? 4 : 8,
           right: hasRightAxis ? (isNarrow ? 6 : 10) : (isNarrow ? 8 : 14),
-          top: 36,
+          top: activeMarks.length > 0 && !isNarrow ? 48 : 36,
           bottom: 6,
           containLabel: true,
         },
@@ -135,28 +186,59 @@ export function SimpleChart({
           formatter: (params: unknown) => {
             const items = Array.isArray(params) ? params : [];
             if (!items.length) return '';
-            const title = String((items[0] as { axisValueLabel?: string }).axisValueLabel ?? '');
+            const first = items[0] as { axisValueLabel?: string; dataIndex?: number };
+            const title = String(first.axisValueLabel ?? '');
+            const idx = typeof first.dataIndex === 'number' ? first.dataIndex : -1;
+            const note = markNoteByX.get(title);
             const lines = items.map((p) => {
               const item = p as { seriesName: string; value: unknown; color: string; seriesIndex: number };
               const s = series[item.seriesIndex];
               const u = s?.unit ?? (s?.yAxisIndex === 1 ? (rightUnit ?? '%') : unit);
-              const valStr = typeof item.value === 'number' && Number.isFinite(item.value)
-                ? `${item.value.toLocaleString('zh-CN')}${u === '%' ? '%' : ` ${u}`}`
+              const val = typeof item.value === 'number' && Number.isFinite(item.value) ? item.value : null;
+              const valStr = val !== null
+                ? `${val.toLocaleString('zh-CN')}${u === '%' ? '%' : ` ${u}`}`
                 : '未公布';
-              return `<div style="display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:4px;">
+
+              let yoyHtml = '';
+              if (showYoY && val !== null && idx > 0 && s) {
+                const prev = s.data[idx - 1];
+                if (typeof prev === 'number' && Number.isFinite(prev)) {
+                  if (u === '%') {
+                    const diff = Math.round((val - prev) * 10) / 10;
+                    if (diff !== 0) {
+                      const cls = diff > 0 ? '#0f8564' : '#d46b17';
+                      yoyHtml = `<span style="margin-left:6px;font-size:11px;color:${cls};">${diff > 0 ? `+${diff}` : diff}pp</span>`;
+                    }
+                  } else if (prev > 0) {
+                    const pct = Math.round(((val - prev) / prev) * 1000) / 10;
+                    if (pct !== 0) {
+                      const cls = pct > 0 ? '#0f8564' : '#d46b17';
+                      yoyHtml = `<span style="margin-left:6px;font-size:11px;color:${cls};">${pct > 0 ? `+${pct}%` : `${pct}%`}</span>`;
+                    }
+                  }
+                }
+              }
+
+              return `<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:4px;">
                 <span style="display:inline-flex;align-items:center;gap:6px;color:#435066;">
                   <span style="width:8px;height:8px;border-radius:2px;background:${item.color};display:inline-block;"></span>
                   ${item.seriesName}
                 </span>
-                <strong style="font-variant-numeric:tabular-nums;color:#141b29;">${valStr}</strong>
+                <span style="font-variant-numeric:tabular-nums;white-space:nowrap;">
+                  <strong style="color:#141b29;">${valStr}</strong>${yoyHtml}
+                </span>
               </div>`;
             });
-            return `<div style="font-weight:600;color:#141b29;margin-bottom:4px;border-bottom:1px solid #e5eaf1;padding-bottom:4px;">${title} 年</div>${lines.join('')}`;
+            const noteHtml = note
+              ? `<div style="margin-top:6px;padding-top:5px;border-top:1px dashed #e5eaf1;font-size:11px;color:#d46b17;">政策节点：${note}</div>`
+              : '';
+            const headerLabel = /^\d{4}$/.test(title) ? `${title} 年` : title;
+            return `<div style="font-weight:600;color:#141b29;margin-bottom:4px;border-bottom:1px solid #e5eaf1;padding-bottom:4px;">${headerLabel}</div>${lines.join('')}${noteHtml}`;
           },
         },
         xAxis: {
           type: 'category',
-          data: xData,
+          data: xStrings,
           boundaryGap: series.some((s) => s.type === 'bar'),
           axisTick: { show: false },
           axisLine: { lineStyle: { color: '#cfd8e5' } },
@@ -183,6 +265,7 @@ export function SimpleChart({
             },
         series: series.map((s, idx) => {
           const color = s.color ?? PALETTE[idx % PALETTE.length];
+          const attachMarkLine = idx === 0 && markLineOption ? { markLine: markLineOption } : {};
           if (s.type === 'bar') {
             return {
               name: s.name,
@@ -195,6 +278,7 @@ export function SimpleChart({
                 color,
                 borderRadius: s.stack ? [0, 0, 0, 0] : [4, 4, 0, 0],
               },
+              ...attachMarkLine,
             };
           }
           return {
@@ -209,6 +293,7 @@ export function SimpleChart({
             connectNulls: false,
             lineStyle: { width: 2.2, color, type: s.dashed ? 'dashed' : 'solid' },
             itemStyle: { color, borderColor: '#ffffff', borderWidth: 1.5 },
+            ...attachMarkLine,
           };
         }),
       });
@@ -223,7 +308,7 @@ export function SimpleChart({
       ro?.disconnect();
       chart?.dispose();
     };
-  }, [inView, xData, series, unit, rightUnit]);
+  }, [inView, xData, series, unit, rightUnit, markLines, showYoY]);
 
   return (
     <div ref={containerRef} className="relative w-full" style={{ height }}>

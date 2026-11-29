@@ -2,30 +2,30 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Alert, Card, Collapse, Input, Segmented, Table, Tabs, Tag } from 'antd';
+import { Alert, Button, Card, Collapse, Input, Segmented, Skeleton, Table, Tabs, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { ExternalLink, Search } from 'lucide-react';
-import type {
-  AnnualRow,
-  PublishedMinScoreRow,
-  SchoolLineRow,
-  SiteInsights,
-  TransitionRow,
+import {
+  loadPlans,
+  loadVocationalIndex,
+  type AnnualRow,
+  type PublishedMinScoreRow,
+  type SchoolLineRow,
+  type SiteInsights,
+  type TransitionRow,
 } from '@/lib/zsb/data';
+import { buildTrackHistorySeries } from '@/lib/zsb/analysis';
+import { POLICY_MARK_LINES, buildGuidanceMetrics, getRateTextClass } from '@/lib/zsb/metrics';
+import { buildItems, type PlanRow } from '@/lib/zsb/query';
+import { useZsbPrefs } from '@/lib/zsb/store';
+import type { VocationalIndex } from '@/lib/zsb/vocational';
 import { SimpleChart } from '@/components/ui/simple-chart';
 import { MajorCategoryBadge, SchoolEmblem } from '@/components/ui/domain-badges';
+import { RateLegend } from '@/components/ui/rate-legend';
+import { cn } from '@/components/ui/cn';
 
 const fmt = (n: number | null | undefined) =>
   typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—';
-
-const GUIDANCE_METRICS: Record<string, { value: string; unit: string }> = {
-  公办格局: { value: '19.3%', unit: '公办普通占比' },
-  总量走势: { value: '7.50万', unit: '2026 网报人数' },
-  单科门槛: { value: '≥30%', unit: '双单科省控线' },
-  志愿机制: { value: '1×1', unit: '限报 1 校 1 专业' },
-  补录机会: { value: '4,925', unit: '2026 补录计划' },
-  免试专项: { value: '3 通道', unit: '专项 · 退役 · 技能' },
-};
 
 export function TrendExplorer({
   rows,
@@ -36,11 +36,17 @@ export function TrendExplorer({
   transitions: TransitionRow[];
   insights: SiteInsights;
 }) {
+  const { ready: prefsReady, prefs } = useZsbPrefs();
   const [sectionTab, setSectionTab] = useState('charts');
   const [chartTab, setChartTab] = useState('scale');
+  const [trackTrendMode, setTrackTrendMode] = useState<'cs' | 'mine'>('cs');
   const [eventFilter, setEventFilter] = useState('all');
   const [lineTypeFilter, setLineTypeFilter] = useState('all');
   const [lineQuery, setLineQuery] = useState('');
+
+  const [plans26, setPlans26] = useState<PlanRow[] | null>(null);
+  const [vocIndex, setVocIndex] = useState<VocationalIndex | null>(null);
+  const [loadingMine, setLoadingMine] = useState(false);
 
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
@@ -50,9 +56,45 @@ export function TrendExplorer({
     }
   }, []);
 
+  const juniorMajor = prefs.juniorMajor.trim();
+
+  useEffect(() => {
+    if (prefsReady && juniorMajor.length >= 2) {
+      setTrackTrendMode('mine');
+    }
+  }, [prefsReady, juniorMajor]);
+
+  useEffect(() => {
+    if (trackTrendMode !== 'mine' || juniorMajor.length < 2 || plans26 !== null) return;
+    let alive = true;
+    setLoadingMine(true);
+    Promise.all([loadPlans([2026]), loadVocationalIndex()])
+      .then(([p26, idx]) => {
+        if (!alive) return;
+        setPlans26(p26);
+        setVocIndex(idx);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setLoadingMine(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [trackTrendMode, juniorMajor, plans26]);
+
   const latest = rows[rows.length - 1];
   const suppRows = useMemo(() => rows.filter((r) => r.year >= 2022), [rows]);
   const rateRows = useMemo(() => rows.filter((r) => r.year >= 2020), [rows]);
+  const guidanceMetrics = useMemo(() => buildGuidanceMetrics(latest), [latest]);
+
+  const myTrackSeries = useMemo(() => {
+    if (!plans26 || juniorMajor.length < 2) return [];
+    const items = buildItems(plans26, 2026, 'regular', juniorMajor, vocIndex).filter(
+      (i) => i.match && i.match !== 'no',
+    );
+    return buildTrackHistorySeries(items, rows);
+  }, [plans26, juniorMajor, vocIndex, rows]);
 
   const publishedMinScores = insights.scores2026?.publishedMinScores ?? [];
   const schoolLines = insights.scores2026?.schoolLines ?? [];
@@ -156,7 +198,7 @@ export function TrendExplorer({
       key: 'rate',
       align: 'right',
       sorter: (a, b) => (a.planRatePct ?? 0) - (b.planRatePct ?? 0),
-      render: (v) => <span className="tnum font-semibold text-[var(--c-accent)]">{v != null ? `${v}%` : '—'}</span>,
+      render: (v) => <span className={cn('tnum font-semibold', getRateTextClass(v))}>{v != null ? `${v}%` : '—'}</span>,
     },
   ];
 
@@ -205,6 +247,8 @@ export function TrendExplorer({
     },
   ];
 
+  const myLatestPoint = myTrackSeries[myTrackSeries.length - 1];
+
   return (
     <div className="space-y-5">
       <Card size="small" styles={{ body: { paddingBottom: 0, paddingTop: 4 } }}>
@@ -248,7 +292,7 @@ export function TrendExplorer({
             }
           >
             <p className="mb-4 text-xs text-[var(--c-muted-fg)]">
-              {chartTab === 'scale' && '计划总量由 2016 年 6,790 人增至 2026 年 52,043 人；网报人数 2023 年见顶 9.82 万后连续三年回落至 7.50 万'}
+              {chartTab === 'scale' && '计划总量由 2016 年 6,790 人增至 2026 年 52,043 人；网报人数 2023 年见顶 9.82 万后连续三年回落至 7.50 万（虚线标注关键制度变化年份）'}
               {chartTab === 'split' && '公办普通计划由 2021 年 16,034 人缩至 2026 年 8,704 人（-45.7%），公办占比跌至 19.3%，民办承担 80.7%'}
               {chartTab === 'rate' && '总量计划/报名比虽回升至 65%—69%，但 2026 年公办普通仅 32.4%，民办达 86.1%，公民办高度分化'}
               {chartTab === 'supp' && '2026 年首设双单科 30% 控制线后，首轮未完成计划大幅增加，普通补录计划跃升至 4,925 人（民办占九成）'}
@@ -257,6 +301,7 @@ export function TrendExplorer({
             {chartTab === 'scale' && (
               <SimpleChart
                 height={340}
+                markLines={POLICY_MARK_LINES}
                 xData={rows.map((r) => r.year)}
                 series={[
                   { name: '招生总计划', data: rows.map((r) => r.planTotal), color: '#1c5bd6' },
@@ -270,6 +315,7 @@ export function TrendExplorer({
                 height={340}
                 unit="人"
                 rightUnit="%"
+                markLines={POLICY_MARK_LINES}
                 xData={rows.map((r) => r.year)}
                 series={[
                   { name: '公办普通计划', data: rows.map((r) => r.planRegularPublic), type: 'bar', stack: 's', color: '#0f8564' },
@@ -282,6 +328,7 @@ export function TrendExplorer({
               <SimpleChart
                 height={340}
                 unit="%"
+                markLines={POLICY_MARK_LINES}
                 xData={rateRows.map((r) => r.year)}
                 series={[
                   { name: '民办参考录取率', data: rateRows.map((r) => r.admitRatePrivate), color: '#94a3b8', unit: '%' },
@@ -295,6 +342,7 @@ export function TrendExplorer({
                 height={340}
                 unit="人"
                 rightUnit="%"
+                markLines={POLICY_MARK_LINES}
                 xData={suppRows.map((r) => r.year)}
                 series={[
                   { name: '补录计划数', data: suppRows.map((r) => r.suppPlan), type: 'bar', color: '#1c5bd6' },
@@ -317,19 +365,85 @@ export function TrendExplorer({
           </Card>
 
           <Card
-            title="第一大专业赛道：计算机类十年计划趋势"
-            extra={<span className="text-xs text-[var(--c-muted-fg)]">涵盖计科、软件工程、网络工程、物联网、大数据、人工智能等</span>}
+            title={
+              trackTrendMode === 'mine' && juniorMajor.length >= 2
+                ? `我的专科赛道历年趋势（${juniorMajor}）`
+                : '第一大专业赛道：计算机类十年计划趋势'
+            }
+            extra={
+              <div className="flex flex-wrap items-center gap-2">
+                <Segmented<'cs' | 'mine'>
+                  size="small"
+                  value={trackTrendMode}
+                  onChange={setTrackTrendMode}
+                  options={[
+                    {
+                      value: 'mine',
+                      label: juniorMajor.length >= 2 ? `我的专科（${juniorMajor}）` : '我的专科赛道',
+                    },
+                    { value: 'cs', label: '计算机类趋势' },
+                  ]}
+                />
+              </div>
+            }
           >
-            <SimpleChart
-              height={240}
-              unit="人"
-              rightUnit="%"
-              xData={insights.csTrend.map((c) => c.year)}
-              series={[
-                { name: '计算机类普通计划', data: insights.csTrend.map((c) => c.planRegular), type: 'bar', color: '#1c5bd6' },
-                { name: '占全省普通计划比', data: insights.csTrend.map((c) => c.sharePct), type: 'line', yAxisIndex: 1, unit: '%', color: '#0f8564' },
-              ]}
-            />
+            {trackTrendMode === 'cs' ? (
+              <div className="space-y-3">
+                <p className="text-xs text-[var(--c-muted-fg)]">
+                  涵盖计算机科学与技术、软件工程、网络工程、物联网、大数据、人工智能等热门专业，叠加政策节点标线
+                </p>
+                <SimpleChart
+                  height={250}
+                  unit="人"
+                  rightUnit="%"
+                  markLines={POLICY_MARK_LINES}
+                  xData={insights.csTrend.map((c) => c.year)}
+                  series={[
+                    { name: '计算机类普通计划', data: insights.csTrend.map((c) => c.planRegular), type: 'bar', color: '#1c5bd6' },
+                    { name: '占全省普通计划比', data: insights.csTrend.map((c) => c.sharePct), type: 'line', yAxisIndex: 1, unit: '%', color: '#0f8564' },
+                  ]}
+                />
+              </div>
+            ) : juniorMajor.length < 2 ? (
+              <Alert
+                type="info"
+                showIcon
+                title="尚未设置你的专科专业"
+                description="在「查可报」或「择校分析」选择你的专科专业后，这里会自动联动展示该专科对口升本赛道的历年公/民办计划演变。"
+                action={
+                  <div className="flex flex-wrap gap-2">
+                    <Link href="/analysis"><Button type="primary" size="small">去择校分析选择</Button></Link>
+                    <Link href="/eligible"><Button size="small">去查可报选择</Button></Link>
+                  </div>
+                }
+              />
+            ) : loadingMine ? (
+              <Skeleton active paragraph={{ rows: 4 }} />
+            ) : (
+              <div className="space-y-3">
+                <div className="tnum flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--c-muted-fg)]">
+                  <span>
+                    基于 2026 可报「院校 × 专业」对口组合历年序列汇总
+                    {myLatestPoint ? ` · 2026 普通计划 ${fmt(myLatestPoint.totalPlan)} 人（公办 ${fmt(myLatestPoint.publicPlan)} · 民办 ${fmt(myLatestPoint.privatePlan)}）` : ''}
+                  </span>
+                  <Link href={`/analysis/?major=${encodeURIComponent(juniorMajor)}`} className="font-medium text-[var(--c-accent)] hover:text-[var(--c-accent-hover)]">
+                    在「择校分析」查看完整诊断 →
+                  </Link>
+                </div>
+                <SimpleChart
+                  height={250}
+                  unit="人"
+                  rightUnit="%"
+                  markLines={POLICY_MARK_LINES}
+                  xData={myTrackSeries.map((r) => r.year)}
+                  series={[
+                    { name: '公办计划', data: myTrackSeries.map((r) => r.publicPlan), type: 'bar', stack: 'mine', color: '#0f8564' },
+                    { name: '民办计划', data: myTrackSeries.map((r) => r.privatePlan), type: 'bar', stack: 'mine', color: '#9fb3d1' },
+                    { name: '占全省普通计划比', data: myTrackSeries.map((r) => r.provinceSharePct), type: 'line', yAxisIndex: 1, unit: '%', color: '#d46b17' },
+                  ]}
+                />
+              </div>
+            )}
           </Card>
         </div>
       )}
@@ -346,7 +460,12 @@ export function TrendExplorer({
           {publishedMinScores.length > 0 && (
             <Card
               styles={{ body: { padding: 0 } }}
-              title={`2026 已公布分专业录取分数线（湖北师范大学 · ${publishedMinScores.length} 个专业）`}
+              title={
+                <div className="space-y-1 py-1">
+                  <div>{`2026 已公布分专业录取分数线（湖北师范大学 · ${publishedMinScores.length} 个专业）`}</div>
+                  <RateLegend className="font-normal" />
+                </div>
+              }
               extra={
                 publishedMinScores[0]?.sourceUrl ? (
                   <a href={publishedMinScores[0].sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
@@ -368,7 +487,7 @@ export function TrendExplorer({
 
           <Card
             styles={{ body: { padding: 0 } }}
-            title={`2026 全省 48 所高校单科最低控制线速查（当前 ${filteredSchoolLines.length} 所）`}
+            title={`2026 全省 ${schoolLines.length} 所高校单科最低控制线速查（当前 ${filteredSchoolLines.length} 所）`}
             extra={
               <div className="flex flex-wrap items-center gap-2 py-2">
                 <Segmented
@@ -409,7 +528,7 @@ export function TrendExplorer({
         <div className="space-y-6">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {insights.guidance2027.map((g, idx) => {
-              const metric = GUIDANCE_METRICS[g.tag];
+              const metric = guidanceMetrics[g.tag];
               return (
                 <Card key={g.title} size="small">
                   <div className="flex items-baseline justify-between gap-3 border-b border-[var(--c-border)] pb-2.5">
@@ -427,7 +546,7 @@ export function TrendExplorer({
 
           {latest?.policy && (
             <Card
-              title={`2026 现行官方规则（${latest.docNumber ?? '省教育厅通知'}）`}
+              title={`${latest.year} 现行官方规则（${latest.docNumber ?? '省教育厅通知'}）`}
               extra={
                 latest.docUrl ? (
                   <a href={latest.docUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">

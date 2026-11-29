@@ -1,6 +1,6 @@
 'use client';
 
-// 轻量本地状态：记住当前查询的专科专业与考生类别，切换页面无需重复输入。
+// 轻量本地状态：记住当前查询的专科专业与考生类别，跨页浏览院校、专业与趋势时自动联动，无需重复输入。
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { Track } from './query';

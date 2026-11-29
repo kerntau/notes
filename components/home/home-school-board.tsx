@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { Card, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { ChevronRight } from 'lucide-react';
+import { getRateTextClass } from '@/lib/zsb/metrics';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
+import { RateLegend } from '@/components/ui/rate-legend';
 import { cn } from '@/components/ui/cn';
 
 export type HomeSchoolItem = {
@@ -28,19 +30,19 @@ type BoardTab = 'public' | 'private' | 'competitive' | 'largest';
 const fmt = (n: number | null | undefined) =>
   typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—';
 
-function rateColor(rate: number | null): string {
-  if (rate === null) return 'text-[var(--c-muted-fg)]';
-  if (rate < 35) return 'text-[var(--c-amber)]';
-  if (rate >= 65) return 'text-[var(--c-emerald)]';
-  return 'text-[var(--c-accent)]';
-}
-
-export function HomeSchoolBoard({ schools }: { schools: HomeSchoolItem[] }) {
+export function HomeSchoolBoard({
+  schools,
+  totalSchools,
+}: {
+  schools: HomeSchoolItem[];
+  totalSchools?: number;
+}) {
   const [tab, setTab] = useState<BoardTab>('public');
 
   const active = useMemo(() => schools.filter((s) => s.isActive2026), [schools]);
   const publicCount = useMemo(() => active.filter((s) => s.type === '公办').length, [active]);
   const privateCount = active.length - publicCount;
+  const totalLabelCount = totalSchools ?? schools.length;
 
   const list = useMemo(() => {
     if (tab === 'public') {
@@ -117,7 +119,7 @@ export function HomeSchoolBoard({ schools }: { schools: HomeSchoolItem[] }) {
       width: 96,
       sorter: (a, b) => (a.latestPlanRate ?? 999) - (b.latestPlanRate ?? 999),
       render: (val: number | null) => (
-        <span className={cn('tnum font-bold', rateColor(val))}>
+        <span className={cn('tnum font-bold', getRateTextClass(val))}>
           {val != null ? `${val}%` : '—'}
         </span>
       ),
@@ -138,7 +140,7 @@ export function HomeSchoolBoard({ schools }: { schools: HomeSchoolItem[] }) {
       tabProps={{ size: 'small' }}
       tabBarExtraContent={
         <Link href="/schools" className="group hidden items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)] sm:inline-flex">
-          全部 53 所院校 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
+          全部 {totalLabelCount} 所院校 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
         </Link>
       }
     >
@@ -152,12 +154,15 @@ export function HomeSchoolBoard({ schools }: { schools: HomeSchoolItem[] }) {
           scroll={{ x: 'max-content' }}
         />
       </div>
+      <div className="border-t border-[var(--c-border)] px-4 py-2.5">
+        <RateLegend />
+      </div>
       <div className="flex border-t border-[var(--c-border)] sm:hidden">
         <Link
           href="/schools"
           className="group flex min-h-[42px] w-full items-center justify-center gap-1 text-xs font-medium text-[var(--c-accent)] transition-colors hover:bg-[var(--c-bg)]"
         >
-          查看全部 53 所招生院校 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
+          查看全部 {totalLabelCount} 所招生院校 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
         </Link>
       </div>
     </Card>

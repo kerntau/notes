@@ -2,12 +2,15 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Button, Card, Input, Progress, Segmented, Select, Skeleton, Tag } from 'antd';
+import { Button, Card, Checkbox, Input, Progress, Segmented, Select, Skeleton, Tag } from 'antd';
 import { ChevronRight, RotateCcw, Search } from 'lucide-react';
 import { loadMajors, type MajorEntity } from '@/lib/zsb/data';
+import { getRateTextClass } from '@/lib/zsb/metrics';
+import { useEligibleSummary } from '@/lib/zsb/use-eligible-summary';
 import { useUrlParams } from '@/lib/use-url-params';
 import { CategoryGlyph, MajorCategoryBadge } from '@/components/ui/domain-badges';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
+import { RateLegend } from '@/components/ui/rate-legend';
 
 const DEFAULTS = { q: '', category: '', status: 'active', sort: 'latestPlan' };
 
@@ -18,7 +21,9 @@ export function MajorDirectory() {
   const [rows, setRows] = useState<MajorEntity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [onlyEligible, setOnlyEligible] = useState(false);
   const { params, update } = useUrlParams(DEFAULTS);
+  const { juniorMajor, enabled: hasJunior, readySummary, byMajor } = useEligibleSummary();
 
   useEffect(() => {
     let alive = true;
@@ -52,6 +57,7 @@ export function MajorDirectory() {
     return poolByStatus
       .filter((row) => {
         if (params.category && row.majorCategory !== params.category) return false;
+        if (onlyEligible && hasJunior && readySummary && !byMajor.has(row.id)) return false;
         if (needle) {
           const haystack = [row.name, row.code, row.majorCategory, ...row.topCourses].join(' ').toLowerCase();
           if (!haystack.includes(needle)) return false;
@@ -67,9 +73,14 @@ export function MajorDirectory() {
         if (params.sort === 'total') return b.planTotal - a.planTotal;
         return (b.latestPlan ?? -1) - (a.latestPlan ?? -1);
       });
-  }, [poolByStatus, params]);
+  }, [poolByStatus, params, onlyEligible, hasJunior, readySummary, byMajor]);
 
-  const dirty = params.q !== '' || params.category !== '' || params.status !== 'active' || params.sort !== 'latestPlan';
+  const dirty =
+    params.q !== '' ||
+    params.category !== '' ||
+    params.status !== 'active' ||
+    params.sort !== 'latestPlan' ||
+    onlyEligible;
 
   return (
     <div className="space-y-5">
@@ -112,7 +123,14 @@ export function MajorDirectory() {
             />
 
             {dirty && (
-              <Button type="link" icon={<RotateCcw size={13} />} onClick={() => update(DEFAULTS)}>
+              <Button
+                type="link"
+                icon={<RotateCcw size={13} />}
+                onClick={() => {
+                  setOnlyEligible(false);
+                  update(DEFAULTS);
+                }}
+              >
                 重置
               </Button>
             )}
@@ -147,14 +165,34 @@ export function MajorDirectory() {
               })}
             </div>
           )}
+
+          {hasJunior && (
+            <div className="tnum flex flex-wrap items-center justify-between gap-2 border-t border-[var(--c-border)] pt-2.5 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <Tag color="blue" className="m-0 text-xs">
+                  已联动专科「{juniorMajor}」
+                  {readySummary ? ` · 2026 可报 ${byMajor.size} 个本科专业` : ' · 计算可报中…'}
+                </Tag>
+                <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
+                  <span className="text-xs font-medium text-[var(--c-fg)]">仅看我可报</span>
+                </Checkbox>
+              </div>
+              <Link href="/eligible" className="font-medium text-[var(--c-accent)] hover:text-[var(--c-accent-hover)]">
+                切换专科专业 →
+              </Link>
+            </div>
+          )}
         </div>
       </Card>
 
       {error && <ErrorState message={error} />}
 
-      <p className="tnum text-xs text-[var(--c-muted-fg)]">
-        {loading ? '载入中…' : `共 ${filtered.length} 个本科专业 · 点击查看各招生院校历年人数、考试科目、分数线与参考教材`}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="tnum text-xs text-[var(--c-muted-fg)]">
+          {loading ? '载入中…' : `共 ${filtered.length} 个本科专业 · 点击查看各招生院校历年人数、考试科目、分数线与参考教材`}
+        </p>
+        <RateLegend />
+      </div>
 
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -163,12 +201,13 @@ export function MajorDirectory() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <EmptyState title="没有匹配的专业" description="尝试清空学科筛选或更换关键词。" />
+        <EmptyState title="没有匹配的专业" description="尝试清空学科筛选、取消「仅看我可报」或更换关键词。" />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((major) => {
             const totalLP = Math.max(1, (major.latestPublicPlan ?? 0) + (major.latestPrivatePlan ?? 0));
             const pubPct = Math.round(((major.latestPublicPlan ?? 0) / totalLP) * 100);
+            const eligibleHit = hasJunior && readySummary ? byMajor.get(major.id) : undefined;
 
             return (
               <Link key={major.id} href={`/majors/${major.id}`} className="group block h-full min-w-0">
@@ -213,25 +252,30 @@ export function MajorDirectory() {
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="tnum text-[var(--c-muted-fg)]">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="tnum flex min-w-0 flex-wrap items-center gap-1.5 text-[var(--c-muted-fg)]">
                       {major.latestApplicants != null ? (
-                        <>
+                        <span>
                           {major.lastYear} 报名 <strong className="text-[var(--c-fg)]">{fmt(major.latestApplicants)}</strong> 人
                           {major.latestPlanRate != null && (
                             <>
                               {' · '}
-                              <strong className={major.latestPlanRate < 35 ? 'text-[var(--c-amber)]' : major.latestPlanRate >= 65 ? 'text-[var(--c-emerald)]' : 'text-[var(--c-accent)]'}>
+                              <strong className={getRateTextClass(major.latestPlanRate)}>
                                 {major.latestPlanRate}%
                               </strong>
                             </>
                           )}
-                        </>
+                        </span>
                       ) : (
-                        <>历年累计 <strong className="text-[var(--c-fg)]">{major.planTotal.toLocaleString('zh-CN')}</strong> 人 · 曾设 {major.schoolCount} 校</>
+                        <span>历年累计 <strong className="text-[var(--c-fg)]">{major.planTotal.toLocaleString('zh-CN')}</strong> 人 · 曾设 {major.schoolCount} 校</span>
                       )}
-                    </span>
-                    <ChevronRight size={15} strokeWidth={1.9} className="text-[var(--c-muted-fg)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--c-accent)]" aria-hidden />
+                      {eligibleHit && (
+                        <Tag color="blue" className="m-0 text-xs">
+                          可报 {eligibleHit.count} 校
+                        </Tag>
+                      )}
+                    </div>
+                    <ChevronRight size={15} strokeWidth={1.9} className="shrink-0 text-[var(--c-muted-fg)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--c-accent)]" aria-hidden />
                   </div>
                 </Card>
               </Link>

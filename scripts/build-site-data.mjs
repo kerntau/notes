@@ -263,6 +263,11 @@ for (const r of plansRaw) {
   const rawApplicants = parseNum(r.applicants);
   const lookupApplicants = majorApplicantsMap[`${year}|${normMatchKey(school)}|${normMatchKey(major)}`] ?? null;
   const applicantsNum = rawApplicants ?? lookupApplicants;
+  const applicantsSource = rawApplicants != null
+    ? (/官方|简章|省厅|教育厅|院校/.test(String(r.sourceType ?? '')) ? 'official' : 'third_party')
+    : lookupApplicants != null
+      ? 'third_party'
+      : null;
   const sc = scoreByKey.get(`${year}|${normMatchKey(school)}|${normMatchKey(major)}`) ?? null;
   const admittedNum = parseNum(r.admitted) ?? sc?.regularAdmitted ?? null;
   const minScoreNum = parseNum(r.minScore) ?? sc?.regularMinScore ?? null;
@@ -288,6 +293,7 @@ for (const r of plansRaw) {
       planVeteranNum: vet,
       planSkillNum: skill,
       applicantsNum,
+      applicantsSource,
       admittedNum,
       specialAdmittedNum: sc?.specialAdmitted ?? null,
       minScoreNum,
@@ -318,7 +324,10 @@ for (const r of plansRaw) {
     prev.planSpecialNum = addNum(prev.planSpecialNum, spec);
     prev.planVeteranNum = addNum(prev.planVeteranNum, vet);
     prev.planSkillNum = addNum(prev.planSkillNum, skill);
-    if (prev.applicantsNum == null && applicantsNum != null) prev.applicantsNum = applicantsNum;
+    if (prev.applicantsNum == null && applicantsNum != null) {
+      prev.applicantsNum = applicantsNum;
+      prev.applicantsSource = applicantsSource;
+    }
     if (prev.admittedNum == null && admittedNum != null) prev.admittedNum = admittedNum;
     if (prev.minScoreNum == null && minScoreNum != null) prev.minScoreNum = minScoreNum;
     if (prev.specialAdmittedNum == null && sc?.specialAdmitted != null) prev.specialAdmittedNum = sc.specialAdmitted;
@@ -342,8 +351,17 @@ for (const r of plansRaw) {
 }
 const allPlans = [...mergedPlanMap.values()];
 
-// 为每一条「院校 × 专业」构建完整历年人数序列（2016—2026 计划 / 普通 / 报名 / 录取 / 最低分）
+// 为每一条「院校 × 专业」构建完整历年人数与科目序列（2016—2026 计划 / 普通 / 报名 / 录取 / 最低分 / 科目稳定性）
+const extractBookTitles = (raw) => {
+  if (!raw) return [];
+  const hits = [...String(raw).matchAll(/《([^》]+)》/g)]
+    .map((m) => m[1].replace(/[（(][^）)]*[）)]/g, '').replace(/第[一二三四五六七八九十\d]+版/g, '').replace(/[\s\u3000·\-—]/g, '').toLowerCase())
+    .filter((t) => t.length >= 2);
+  return [...new Set(hits)];
+};
+
 const pairHistoryMap = new Map();
+const pairExamHistoryMap = new Map();
 for (const p of allPlans) {
   const k = `${p.schoolId}::${p.majorId}`;
   if (!pairHistoryMap.has(k)) pairHistoryMap.set(k, []);
@@ -356,14 +374,65 @@ for (const p of allPlans) {
   if (p.admittedNum != null) entry.admitted = p.admittedNum;
   if (p.minScoreNum != null) entry.minScore = p.minScoreNum;
   pairHistoryMap.get(k).push(entry);
+
+  const courses = [cleanCourseShort(p.examCourse1), cleanCourseShort(p.examCourse2)].filter(Boolean);
+  if (courses.length > 0) {
+    if (!pairExamHistoryMap.has(k)) pairExamHistoryMap.set(k, []);
+    pairExamHistoryMap.get(k).push({
+      year: p.year,
+      courses,
+      courseKey: [...courses].sort((a, b) => a.localeCompare(b, 'zh-CN')).join('|'),
+      bookTitles: extractBookTitles(p.examBooks),
+    });
+  }
 }
 for (const arr of pairHistoryMap.values()) {
+  arr.sort((a, b) => a.year - b.year);
+}
+for (const arr of pairExamHistoryMap.values()) {
   arr.sort((a, b) => a.year - b.year);
 }
 for (const p of allPlans) {
   const sy = schoolYearInfo.get(`${p.year}|${p.schoolId}`);
   const noteTracks = parseSchoolNoteTracks(sy?.note);
-  p.history = pairHistoryMap.get(`${p.schoolId}::${p.majorId}`) ?? [];
+  const pairKey = `${p.schoolId}::${p.majorId}`;
+  p.history = pairHistoryMap.get(pairKey) ?? [];
+
+  // 计算专业课/教材稳定性（基于截至当年的 2022—2026 考试科目记录）
+  const examHist = (pairExamHistoryMap.get(pairKey) ?? []).filter((e) => e.year <= p.year);
+  const curExam = examHist.find((e) => e.year === p.year) ?? null;
+  const prevExams = examHist.filter((e) => e.year < p.year);
+  if (curExam && prevExams.length > 0) {
+    const prev = prevExams[prevExams.length - 1];
+    if (curExam.courseKey !== prev.courseKey) {
+      p.examStability = 'course_changed';
+      p.examStabilityNote = `较 ${prev.year} 年更换专业课（原：${prev.courses.join(' + ')}）`;
+    } else {
+      let streak = 1;
+      for (let i = prevExams.length - 1; i >= 0; i -= 1) {
+        if (prevExams[i].courseKey === curExam.courseKey) streak += 1;
+        else break;
+      }
+      const hasBookOverlap =
+        curExam.bookTitles.length === 0 ||
+        prev.bookTitles.length === 0 ||
+        curExam.bookTitles.some((t) => prev.bookTitles.some((pt) => pt === t || pt.includes(t) || t.includes(pt)));
+      if (!hasBookOverlap) {
+        p.examStability = 'book_changed';
+        p.examStabilityNote = `专业课连续 ${streak} 年一致，但 ${p.year} 年更换参考教材`;
+      } else {
+        p.examStability = 'stable';
+        p.examStabilityNote = streak >= 3 ? `近 ${streak} 年专业课稳定` : `连续 ${streak} 年专业课一致`;
+      }
+    }
+  } else if (curExam && p.history.length === 1 && p.year >= 2023) {
+    p.examStability = 'new';
+    p.examStabilityNote = `${p.year} 年新增招生，暂无往年科目对照`;
+  } else {
+    p.examStability = null;
+    p.examStabilityNote = null;
+  }
+
   // 计算本专业精确计划/报名比（优先使用普通计划÷普通报名，与全省公布口径完全对齐）
   const basePlan = p.planRegularNum ?? p.planTotalNum;
   if (basePlan != null && basePlan > 0 && p.applicantsNum != null && p.applicantsNum > 0) {
@@ -507,13 +576,117 @@ const schools = [...schoolAgg.values()].map((e) => {
   const schoolMinScores = schoolScoreList.map((s) => s.regularMinScore).filter((n) => typeof n === 'number');
   const scoreMinRange2026 = schoolMinScores.length ? [Math.min(...schoolMinScores), Math.max(...schoolMinScores)] : null;
   const uniqueScoreLines = [...new Set(schoolScoreList.map((s) => s.singleCourseLine).filter(Boolean))];
-  const scoreLine2026 = uniqueScoreLines.length === 1
-    ? uniqueScoreLines[0]
-    : uniqueScoreLines.length > 1
-      ? `${uniqueScoreLines[0]}（部分专业按科目单独划线）`
-      : null;
+  const generalizeLine = (line) => {
+    const cleaned = String(line).replace(/大学英语/g, '英语').trim();
+    const parts = cleaned.split(/[，,；;]/).map((p) => p.trim()).filter(Boolean);
+    const engParts = [];
+    const profThresholds = [];
+    let volumeNote = '';
+    for (const part of parts) {
+      const volMatch = part.match(/[（(]([^）)]*分卷[^）)]*)[）)]/);
+      if (volMatch && !volumeNote) volumeNote = volMatch[1];
+      const core = part.replace(/[（(][^）)]*[）)]/g, '').trim();
+      if (/^英语/.test(core)) {
+        engParts.push(core);
+      } else {
+        const m = core.match(/≥\s*(\d+(?:\.\d+)?)/);
+        if (m) profThresholds.push(Number(m[1]));
+      }
+    }
+    if (engParts.length && profThresholds.length) {
+      const minP = Math.min(...profThresholds);
+      const maxP = Math.max(...profThresholds);
+      const profText =
+        profThresholds.length >= 2 && minP === maxP
+          ? `专业课各≥${minP}`
+          : minP === maxP
+            ? `专业课≥${minP}`
+            : `专业课≥${minP}—${maxP}`;
+      return `${engParts[0]}，${profText}${volumeNote ? `（${volumeNote}）` : ''}`;
+    }
+    return cleaned;
+  };
+  let scoreLine2026 = null;
+  if (uniqueScoreLines.length === 1) {
+    scoreLine2026 = uniqueScoreLines[0];
+  } else if (uniqueScoreLines.length > 1) {
+    const genSet = [...new Set(uniqueScoreLines.map(generalizeLine))];
+    if (genSet.length === 1) {
+      scoreLine2026 = `${genSet[0]}（按各专业科目划定）`;
+    } else {
+      const engNums = uniqueScoreLines
+        .map((l) => l.match(/英语\s*≥\s*(\d+(?:\.\d+)?)/)?.[1])
+        .filter(Boolean)
+        .map(Number);
+      const profNums = uniqueScoreLines.flatMap((l) =>
+        l
+          .split(/[，,；;]/)
+          .filter((seg) => !/英语/.test(seg))
+          .map((seg) => seg.match(/≥\s*(\d+(?:\.\d+)?)/)?.[1])
+          .filter(Boolean)
+          .map(Number),
+      );
+      const engLabel = engNums.length
+        ? (Math.min(...engNums) === Math.max(...engNums) ? `英语≥${Math.min(...engNums)}` : `英语≥${Math.min(...engNums)}—${Math.max(...engNums)}`)
+        : '英语≥30';
+      const profLabel = profNums.length
+        ? (Math.min(...profNums) === Math.max(...profNums)
+            ? `专业课≥${Math.min(...profNums)}`
+            : `专业课≥${Math.min(...profNums)}—${Math.max(...profNums)}（按卷面分值划定）`)
+        : '专业课按卷面30%划定';
+      scoreLine2026 = `${engLabel}，${profLabel}（各专业详见明细）`;
+    }
+  }
   const scoreSourceUrl2026 = schoolScoreList.find((s) => s.sourceUrl)?.sourceUrl ?? null;
   const scoreNote2026 = schoolScoreList.find((s) => s.note)?.note ?? null;
+
+  // 预计算最近一年的扩缩招、新开、停招与科目变动异动摘要（对比上一在招年份）
+  const prevYear = years.length >= 2 ? years[years.length - 2] : null;
+  const prevYearPlans = prevYear ? allPlans.filter((p) => p.schoolId === e.id && p.year === prevYear) : [];
+  let latestChanges = null;
+  if (lastYear && prevYear && prevYear === lastYear - 1) {
+    const prevPlanTotal = e.planByYear[prevYear] ?? null;
+    const planDelta = latestPlan != null && prevPlanTotal != null ? latestPlan - prevPlanTotal : null;
+    const planDeltaPct =
+      planDelta != null && prevPlanTotal && prevPlanTotal > 0
+        ? Math.round((planDelta / prevPlanTotal) * 1000) / 10
+        : null;
+    const prevByMajor = new Map(prevYearPlans.map((p) => [p.majorId, p]));
+    const curByMajor = new Map(latestPlans.map((p) => [p.majorId, p]));
+    let expandedMajors = 0;
+    let shrunkMajors = 0;
+    const addedMajors = [];
+    const removedMajors = [];
+    for (const cur of latestPlans) {
+      const prev = prevByMajor.get(cur.majorId);
+      if (!prev) {
+        addedMajors.push(cur.major);
+      } else {
+        const curN = cur.planRegularNum ?? cur.planTotalNum;
+        const prevN = prev.planRegularNum ?? prev.planTotalNum;
+        if (curN != null && prevN != null) {
+          if (curN > prevN) expandedMajors += 1;
+          else if (curN < prevN) shrunkMajors += 1;
+        }
+      }
+    }
+    for (const prev of prevYearPlans) {
+      if (!curByMajor.has(prev.majorId)) removedMajors.push(prev.major);
+    }
+    const examChangedMajors = latestPlans.filter(
+      (p) => p.examStability === 'course_changed' || p.examStability === 'book_changed',
+    ).length;
+    latestChanges = {
+      prevYear,
+      planDelta,
+      planDeltaPct,
+      expandedMajors,
+      shrunkMajors,
+      addedMajors,
+      removedMajors,
+      examChangedMajors,
+    };
+  }
 
   return {
     id: e.id,
@@ -546,6 +719,7 @@ const schools = [...schoolAgg.values()].map((e) => {
     scoreMinRange2026,
     scoreSourceUrl2026,
     scoreNote2026,
+    latestChanges,
     latestNote: syLatest?.note ?? null,
     planByYear: e.planByYear,
     applicantsByYear: e.applicantsByYear,

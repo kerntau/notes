@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { Card, Progress, Tag } from 'antd';
 import { ChevronRight } from 'lucide-react';
-import { readAnnual, readInsights, readSchools } from '@/lib/zsb/server';
+import { readAnnual, readInsights, readMajors, readSchools, readVocationalCatalog } from '@/lib/zsb/server';
+import { buildGuidanceMetrics } from '@/lib/zsb/metrics';
 import { withBase } from '@/lib/zsb/base-path';
 import { Countdown } from '@/components/countdown';
 import { HomeSearch } from '@/components/home/home-search';
@@ -14,15 +15,6 @@ import { cn } from '@/components/ui/cn';
 
 const fmt = (n: number | null | undefined) =>
   typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—';
-
-const GUIDANCE_METRICS: Record<string, string> = {
-  公办格局: '19.3%',
-  总量走势: '7.50万',
-  单科门槛: '双科≥30%',
-  志愿机制: '1校1专业',
-  补录机会: '4,925人',
-  免试专项: '3类通道',
-};
 
 const QUICK_JUNIORS = [
   '护理',
@@ -38,8 +30,18 @@ const QUICK_JUNIORS = [
 export default function HomePage() {
   const annual = readAnnual();
   const schools = readSchools();
+  const majors = readMajors();
   const insights = readInsights();
+  const vocCatalog = readVocationalCatalog();
+
   const latest = annual[annual.length - 1];
+  const latestYear = latest?.year ?? 2026;
+  const firstYear = annual[0]?.year ?? 2016;
+  const majorsCount = majors.length;
+  const vocCount = vocCatalog.count || vocCatalog.items.length;
+  const activeSchoolsCount = latest?.schoolsTotal ?? schools.filter((s) => s.isActive2026).length;
+  const lineSchoolsCount = insights.scores2026?.schoolLines.length ?? activeSchoolsCount;
+  const guidanceMetrics = buildGuidanceMetrics(latest);
 
   const slimSchools = schools.map((s) => ({
     id: s.id,
@@ -81,7 +83,7 @@ export default function HomePage() {
                 2027 湖北专升本院校与专业查询
               </h1>
               <p className="tnum text-xs leading-5 text-white/85 sm:text-sm">
-                收录湖北省 {latest?.schoolsTotal ?? 48} 所在招本科高校（公办 {latest?.publicSchools ?? 17} · 民办 {latest?.privateSchools ?? 31}）、203 个本科专业及 2016—2026 历年招录与分数实录
+                收录湖北省 {activeSchoolsCount} 所在招本科高校（公办 {latest?.publicSchools ?? '—'} · 民办 {latest?.privateSchools ?? '—'}）、{majorsCount} 个本科专业及 {firstYear}—{latestYear} 历年招录与分数实录
               </p>
             </div>
 
@@ -94,7 +96,7 @@ export default function HomePage() {
         <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-12">
           {/* 左侧主区（8 栏） */}
           <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-8">
-            <HomeSchoolBoard schools={slimSchools} />
+            <HomeSchoolBoard schools={slimSchools} totalSchools={schools.length} />
 
             <HomeTrends rows={slimAnnual} />
 
@@ -128,11 +130,11 @@ export default function HomePage() {
           {/* 右侧侧边栏（4 栏） */}
           <aside className="min-w-0 space-y-5 lg:col-span-4">
             <Card
-              title="2026 湖北招考实录"
+              title={`${latestYear} 湖北招考实录`}
               styles={{ body: { padding: 0 } }}
               extra={
                 <Link href="/trends" className="group inline-flex items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                  11 年总表 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
+                  {annual.length} 年总表 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
                 </Link>
               }
             >
@@ -140,55 +142,38 @@ export default function HomePage() {
                 <Link href="/schools" className="p-3.5 transition-colors hover:bg-[var(--c-bg)]">
                   <p className="text-xs text-[var(--c-muted-fg)]">在招院校</p>
                   <p className="mt-1 font-mono text-lg font-bold text-[var(--c-fg)]">
-                    {latest?.schoolsTotal ?? 48} <span className="text-xs font-normal text-[var(--c-muted-fg)]">所</span>
+                    {activeSchoolsCount} <span className="text-xs font-normal text-[var(--c-muted-fg)]">所</span>
                   </p>
-                  <p className="mt-0.5 text-xs text-[var(--c-fg-sub)]">公办 {latest?.publicSchools ?? 17} · 民办 {latest?.privateSchools ?? 31}</p>
+                  <p className="mt-0.5 text-xs text-[var(--c-fg-sub)]">公办 {latest?.publicSchools ?? '—'} · 民办 {latest?.privateSchools ?? '—'}</p>
                 </Link>
                 <Link href="/eligible" className="p-3.5 transition-colors hover:bg-[var(--c-bg)]">
                   <p className="text-xs text-[var(--c-muted-fg)]">招生总计划</p>
                   <p className="mt-1 font-mono text-lg font-bold text-[var(--c-fg)]">{fmt(latest?.planTotal)}</p>
                   <p className="mt-0.5 text-xs text-[var(--c-fg-sub)]">网报 {fmt(latest?.applicantsTotal)} 人</p>
                 </Link>
-                <Link href="/trends" className="p-3.5 transition-colors hover:bg-[var(--c-bg)]">
+                <Link href="/analysis" className="p-3.5 transition-colors hover:bg-[var(--c-bg)]">
                   <p className="text-xs text-[var(--c-muted-fg)]">公办 / 民办率</p>
                   <p className="mt-1 font-mono text-base font-bold">
-                    <span className="text-[var(--c-emerald)]">{(latest?.admitRatePublic ?? 32.4).toFixed(1)}%</span>
+                    <span className="text-[var(--c-emerald)]">{latest?.admitRatePublic != null ? `${latest.admitRatePublic.toFixed(1)}%` : '—'}</span>
                     <span className="mx-1 text-xs font-normal text-[var(--c-muted-fg)]">/</span>
-                    <span className="text-[var(--c-fg)]">{(latest?.admitRatePrivate ?? 86.1).toFixed(1)}%</span>
+                    <span className="text-[var(--c-fg)]">{latest?.admitRatePrivate != null ? `${latest.admitRatePrivate.toFixed(1)}%` : '—'}</span>
                   </p>
-                  <p className="mt-0.5 text-xs text-[var(--c-fg-sub)]">公办普通占 {latest?.publicSharePct ?? 19.3}%</p>
+                  <p className="mt-0.5 text-xs text-[var(--c-fg-sub)]">公办普通占 {latest?.publicSharePct ?? '—'}%</p>
                 </Link>
                 <Link href="/trends/?tab=scores2026" className="p-3.5 transition-colors hover:bg-[var(--c-bg)]">
                   <p className="text-xs text-[var(--c-muted-fg)]">分数线与单科控线</p>
                   <p className="mt-1 font-mono text-base font-bold text-[var(--c-amber)]">双科 ≥ 30%</p>
-                  <p className="mt-0.5 text-xs text-[var(--c-fg-sub)]">48 校控线 + 湖师大录取线</p>
+                  <p className="mt-0.5 text-xs text-[var(--c-fg-sub)]">{lineSchoolsCount} 校控线 + 湖师大录取线</p>
                 </Link>
               </div>
             </Card>
 
             <Card
-              size="small"
-              title="开源免费 · 关于本站"
-              extra={<Tag color="red" className="m-0 font-mono text-xs font-semibold">CC BY-NC-SA 4.0</Tag>}
-            >
-              <div className="space-y-2.5 text-xs leading-5 text-[var(--c-fg-sub)]">
-                <p className="text-pretty font-semibold text-[var(--c-danger)]">
-                  遵循 CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享）开源协议：免费共享，严禁商用与二次贩卖，二开或转载须保留署名并同协议开源。
-                </p>
-                <p className="text-pretty text-[var(--c-muted-fg)]">
-                  信息整理自全网公开招考渠道，如有偏差敬请见谅。纠错联系：
-                  <span className="font-mono font-medium text-[var(--c-accent)]">微信：COTWIKI</span>
-                </p>
-                <SponsorTrigger label="赞赏支持 · 请作者喝杯咖啡" size="middle" block />
-              </div>
-            </Card>
-
-            <Card
-              title="2026 热门本科专业榜"
+              title={`${latestYear} 热门本科专业榜`}
               styles={{ body: { padding: 0 } }}
               extra={
                 <Link href="/majors" className="group inline-flex items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                  全部 203 个 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
+                  全部 {majorsCount} 个 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
                 </Link>
               }
             >
@@ -256,7 +241,7 @@ export default function HomePage() {
                     <div className="flex items-baseline justify-between gap-2">
                       <h3 className="text-xs font-bold text-[var(--c-fg)]">{g.title}</h3>
                       <Tag color="blue" className="tnum m-0 shrink-0 font-mono text-xs font-semibold">
-                        {GUIDANCE_METRICS[g.tag] ?? g.tag}
+                        {guidanceMetrics[g.tag]?.compact ?? g.tag}
                       </Tag>
                     </div>
                     <p className="mt-1 text-pretty text-xs leading-5 text-[var(--c-fg-sub)]">{g.body}</p>
@@ -266,10 +251,10 @@ export default function HomePage() {
             </Card>
 
             <Card
-              title="高频专科直达可报"
+              title="高频专科直达可报与择校分析"
               extra={
                 <Link href="/eligible" className="group inline-flex items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
-                  811 个目录 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
+                  {vocCount} 个目录 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
                 </Link>
               }
             >
@@ -281,6 +266,28 @@ export default function HomePage() {
                     </Tag>
                   </Link>
                 ))}
+              </div>
+              <div className="mt-3 border-t border-[var(--c-border)] pt-2.5 text-right">
+                <Link href="/analysis" className="inline-flex items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] hover:text-[var(--c-accent-hover)]">
+                  前往「择校分析」诊断同考科目与风险 <ChevronRight size={13} aria-hidden />
+                </Link>
+              </div>
+            </Card>
+
+            <Card
+              size="small"
+              title="开源免费 · 关于本站"
+              extra={<Tag color="red" className="m-0 font-mono text-xs font-semibold">CC BY-NC-SA 4.0</Tag>}
+            >
+              <div className="space-y-2.5 text-xs leading-5 text-[var(--c-fg-sub)]">
+                <p className="text-pretty font-semibold text-[var(--c-danger)]">
+                  遵循 CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享）开源协议：免费共享，严禁商用与二次贩卖，二开或转载须保留署名并同协议开源。
+                </p>
+                <p className="text-pretty text-[var(--c-muted-fg)]">
+                  信息整理自全网公开招考渠道，如有偏差敬请见谅。纠错联系：
+                  <span className="font-mono font-medium text-[var(--c-accent)]">微信：COTWIKI</span>
+                </p>
+                <SponsorTrigger label="赞赏支持 · 请作者喝杯咖啡" size="middle" block />
               </div>
             </Card>
           </aside>

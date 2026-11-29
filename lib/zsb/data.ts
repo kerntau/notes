@@ -10,6 +10,17 @@ export type SchoolTransition = {
   detail: string;
 };
 
+export type SchoolChangesSummary = {
+  prevYear: number;
+  planDelta: number | null;
+  planDeltaPct: number | null;
+  expandedMajors: number;
+  shrunkMajors: number;
+  addedMajors: string[];
+  removedMajors: string[];
+  examChangedMajors: number;
+};
+
 export type SchoolEntity = {
   id: string;
   name: string;
@@ -41,6 +52,7 @@ export type SchoolEntity = {
   scoreMinRange2026?: [number, number] | null;
   scoreSourceUrl2026?: string | null;
   scoreNote2026?: string | null;
+  latestChanges?: SchoolChangesSummary | null;
   latestNote: string | null;
   planByYear: Record<string, number>;
   applicantsByYear: Record<string, number>;

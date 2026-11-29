@@ -195,3 +195,20 @@ export function matchScopeDetail(parsed: ParsedScope, target: string | ResolvedJ
 export function matchScope(parsed: ParsedScope, target: string | ResolvedJuniorMajor): MatchLevel {
   return matchScopeDetail(parsed, target).level;
 }
+
+const VAGUE_SCOPE_RE =
+  /(相同或相近|相近专业|相关专业|相近|相关|原则上|同类|跨专业|符合.{0,8}条件|满足其中一个|注册公司|获奖者)/;
+
+/**
+ * 对未命中确定可报（match === 'no'）的条目细分原因：
+ * - 'vague'：简章使用「相同或相近专业」等模糊表述或附带前置条件，需致电招办核实
+ * - 'unavailable'：简章未公布报考范围
+ * - 'other'：明确限定在其他专业/大类，与当前专科不符
+ */
+export function classifyUnmatchedScope(parsed: ParsedScope): 'vague' | 'unavailable' | 'other' {
+  if (parsed.kind === 'unavailable') {
+    return VAGUE_SCOPE_RE.test(parsed.raw) ? 'vague' : 'unavailable';
+  }
+  if (VAGUE_SCOPE_RE.test(parsed.raw)) return 'vague';
+  return 'other';
+}

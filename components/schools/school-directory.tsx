@@ -2,12 +2,15 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Button, Card, Input, Segmented, Select, Skeleton, Tag } from 'antd';
+import { Button, Card, Checkbox, Input, Segmented, Select, Skeleton, Tag } from 'antd';
 import { ChevronRight, RotateCcw, Search } from 'lucide-react';
 import { loadSchools, type SchoolEntity } from '@/lib/zsb/data';
+import { getRateTextClass } from '@/lib/zsb/metrics';
+import { useEligibleSummary } from '@/lib/zsb/use-eligible-summary';
 import { useUrlParams } from '@/lib/use-url-params';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
+import { RateLegend } from '@/components/ui/rate-legend';
 import { cn } from '@/components/ui/cn';
 
 const DEFAULTS = { q: '', type: 'all', status: 'active', city: '', sort: 'latestPlan' };
@@ -15,18 +18,13 @@ const DEFAULTS = { q: '', type: 'all', status: 'active', city: '', sort: 'latest
 const fmt = (n: number | null | undefined) =>
   typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—';
 
-function rateColor(rate: number | null): string {
-  if (rate === null) return 'text-[var(--c-muted-fg)]';
-  if (rate < 35) return 'text-[var(--c-amber)]';
-  if (rate >= 65) return 'text-[var(--c-emerald)]';
-  return 'text-[var(--c-accent)]';
-}
-
 export function SchoolDirectory() {
   const [rows, setRows] = useState<SchoolEntity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [onlyEligible, setOnlyEligible] = useState(false);
   const { params, update } = useUrlParams(DEFAULTS);
+  const { juniorMajor, enabled: hasJunior, readySummary, bySchool } = useEligibleSummary();
 
   useEffect(() => {
     let alive = true;
@@ -45,6 +43,7 @@ export function SchoolDirectory() {
   );
 
   const activeCount = useMemo(() => rows.filter((r) => r.isActive2026).length, [rows]);
+  const stoppedCount = rows.length - activeCount;
 
   const filtered = useMemo(() => {
     const needle = params.q.trim().toLowerCase();
@@ -54,6 +53,7 @@ export function SchoolDirectory() {
         if (params.status === 'stopped' && row.isActive2026) return false;
         if (params.type !== 'all' && row.type !== params.type) return false;
         if (params.city && row.location !== params.city) return false;
+        if (onlyEligible && hasJunior && readySummary && !bySchool.has(row.id)) return false;
         if (needle) {
           const haystack = [row.name, ...(row.aliases ?? []), row.location, row.type].join(' ').toLowerCase();
           if (!haystack.includes(needle)) return false;
@@ -68,14 +68,15 @@ export function SchoolDirectory() {
         if (params.sort === 'majors') return b.latestMajorCount - a.latestMajorCount;
         return (b.latestPlan ?? -1) - (a.latestPlan ?? -1);
       });
-  }, [rows, params]);
+  }, [rows, params, onlyEligible, hasJunior, readySummary, bySchool]);
 
   const dirty =
     params.q !== '' ||
     params.type !== 'all' ||
     params.status !== 'active' ||
     params.city !== '' ||
-    params.sort !== 'latestPlan';
+    params.sort !== 'latestPlan' ||
+    onlyEligible;
 
   const groups = useMemo(() => {
     if (params.type !== 'all' || params.status === 'stopped') return [{ title: '', list: filtered }];
@@ -88,76 +89,105 @@ export function SchoolDirectory() {
   return (
     <div className="space-y-5">
       <Card size="small">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Input
-            allowClear
-            prefix={<Search size={14} className="text-[var(--c-muted-fg)]" aria-hidden />}
-            placeholder="搜院校名称、曾用名或城市"
-            value={params.q}
-            onChange={(e) => update({ q: e.target.value })}
-            className="w-full sm:min-w-[220px] sm:flex-1"
-          />
-
-          <div className="scroll-x-thin max-w-full">
-            <Segmented
-              value={params.status}
-              onChange={(val) => update({ status: String(val) })}
-              options={[
-                { value: 'active', label: `2026在招 (${activeCount || 48})` },
-                { value: 'all', label: `全部 (${rows.length || 53})` },
-                { value: 'stopped', label: '已停招 (5)' },
-              ]}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Input
+              allowClear
+              prefix={<Search size={14} className="text-[var(--c-muted-fg)]" aria-hidden />}
+              placeholder="搜院校名称、曾用名或城市"
+              value={params.q}
+              onChange={(e) => update({ q: e.target.value })}
+              className="w-full sm:min-w-[220px] sm:flex-1"
             />
+
+            <div className="scroll-x-thin max-w-full">
+              <Segmented
+                value={params.status}
+                onChange={(val) => update({ status: String(val) })}
+                options={[
+                  { value: 'active', label: rows.length ? `2026在招 (${activeCount})` : '2026在招' },
+                  { value: 'all', label: rows.length ? `全部 (${rows.length})` : '全部' },
+                  { value: 'stopped', label: rows.length ? `已停招 (${stoppedCount})` : '已停招' },
+                ]}
+              />
+            </div>
+
+            <div className="scroll-x-thin max-w-full">
+              <Segmented
+                value={params.type}
+                onChange={(val) => update({ type: String(val) })}
+                options={[
+                  { value: 'all', label: '全部' },
+                  { value: '公办', label: '公办' },
+                  { value: '民办', label: '民办' },
+                ]}
+              />
+            </div>
+
+            <Select
+              allowClear
+              placeholder="全部城市"
+              value={params.city || undefined}
+              options={cities}
+              onChange={(val) => update({ city: val ?? '' })}
+              className="w-full sm:w-[124px]"
+            />
+
+            <Select
+              value={params.sort}
+              options={[
+                { value: 'latestPlan', label: '按 2026 计划' },
+                { value: 'applicants', label: '按 2026 报名人数' },
+                { value: 'rateAsc', label: '竞争最激烈优先' },
+                { value: 'rateDesc', label: '上岸机会高优先' },
+                { value: 'majors', label: '按招生专业数' },
+                { value: 'name', label: '按名称' },
+              ]}
+              onChange={(val) => update({ sort: val || 'latestPlan' })}
+              className="w-full sm:w-[156px]"
+            />
+
+            {dirty && (
+              <Button
+                type="link"
+                icon={<RotateCcw size={13} />}
+                onClick={() => {
+                  setOnlyEligible(false);
+                  update(DEFAULTS);
+                }}
+              >
+                重置
+              </Button>
+            )}
           </div>
 
-          <div className="scroll-x-thin max-w-full">
-            <Segmented
-              value={params.type}
-              onChange={(val) => update({ type: String(val) })}
-              options={[
-                { value: 'all', label: '全部' },
-                { value: '公办', label: '公办' },
-                { value: '民办', label: '民办' },
-              ]}
-            />
-          </div>
-
-          <Select
-            allowClear
-            placeholder="全部城市"
-            value={params.city || undefined}
-            options={cities}
-            onChange={(val) => update({ city: val ?? '' })}
-            className="w-full sm:w-[124px]"
-          />
-
-          <Select
-            value={params.sort}
-            options={[
-              { value: 'latestPlan', label: '按 2026 计划' },
-              { value: 'applicants', label: '按 2026 报名人数' },
-              { value: 'rateAsc', label: '竞争最激烈优先' },
-              { value: 'rateDesc', label: '上岸机会高优先' },
-              { value: 'majors', label: '按招生专业数' },
-              { value: 'name', label: '按名称' },
-            ]}
-            onChange={(val) => update({ sort: val || 'latestPlan' })}
-            className="w-full sm:w-[156px]"
-          />
-
-          {dirty && (
-            <Button type="link" icon={<RotateCcw size={13} />} onClick={() => update(DEFAULTS)}>
-              重置
-            </Button>
+          {hasJunior && (
+            <div className="tnum flex flex-wrap items-center justify-between gap-2 border-t border-[var(--c-border)] pt-2.5 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <Tag color="blue" className="m-0 text-xs">
+                  已联动专科「{juniorMajor}」
+                  {readySummary ? ` · 2026 可报 ${bySchool.size} 所院校` : ' · 计算可报中…'}
+                </Tag>
+                <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
+                  <span className="text-xs font-medium text-[var(--c-fg)]">仅看我可报</span>
+                </Checkbox>
+              </div>
+              <Link href="/eligible" className="font-medium text-[var(--c-accent)] hover:text-[var(--c-accent-hover)]">
+                切换专科专业 →
+              </Link>
+            </div>
           )}
         </div>
       </Card>
 
       {error && <ErrorState message={error} />}
 
-      <p className="tnum text-xs text-[var(--c-muted-fg)]">
-        {loading ? '载入中…' : `共 ${filtered.length} 所院校 · 点击进入院校主页查看历年计划、报名人数、分数线与专业课明细`}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="tnum text-xs text-[var(--c-muted-fg)]">
+          {loading ? '载入中…' : `共 ${filtered.length} 所院校 · 点击进入院校主页查看历年计划、报名人数、分数线与专业课明细`}
+        </p>
+        <RateLegend />
+      </div>
 
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -166,7 +196,7 @@ export function SchoolDirectory() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <EmptyState title="没有匹配的院校" description="尝试切换招生状态、清空城市筛选或更换关键词。" />
+        <EmptyState title="没有匹配的院校" description="尝试切换招生状态、取消「仅看我可报」或更换关键词。" />
       ) : (
         <div className="space-y-8">
           {groups.map((group) => (
@@ -185,6 +215,8 @@ export function SchoolDirectory() {
                       ? `${school.tuitionRange[0].toLocaleString('zh-CN')} 元/年`
                       : `${school.tuitionRange[0].toLocaleString('zh-CN')}–${school.tuitionRange[1].toLocaleString('zh-CN')} 元`
                     : school.type === '公办' ? '约 4,000–5,850 元' : '约 1.5–2.8 万元';
+                  const changes = school.latestChanges ?? null;
+                  const eligibleHit = hasJunior && readySummary ? bySchool.get(school.id) : undefined;
 
                   return (
                     <Link key={school.id} href={`/schools/${school.id}`} className="group block h-full min-w-0">
@@ -219,18 +251,36 @@ export function SchoolDirectory() {
                           </div>
                           <div className="px-2">
                             <p className="text-xs text-[var(--c-muted-fg)]">计划/报名</p>
-                            <p className={cn('mt-0.5 text-sm font-bold', rateColor(school.latestPlanRate))}>
+                            <p className={cn('mt-0.5 text-sm font-bold', getRateTextClass(school.latestPlanRate))}>
                               {school.latestPlanRate != null ? `${school.latestPlanRate}%` : '—'}
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="tnum text-[var(--c-muted-fg)]">
-                            {school.lastYear ?? 2026} 年招 <strong className="text-[var(--c-fg)]">{school.latestMajorCount}</strong> 专业
-                            {school.scoreMinRange2026 ? ` · 最低 ${school.scoreMinRange2026[0]}–${school.scoreMinRange2026[1]} 分` : ` · 在招 ${school.years.length} 年`}
-                          </span>
-                          <ChevronRight size={15} strokeWidth={1.9} className="text-[var(--c-muted-fg)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--c-accent)]" aria-hidden />
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <div className="tnum flex min-w-0 flex-wrap items-center gap-1.5 text-[var(--c-muted-fg)]">
+                            <span>
+                              {school.lastYear ?? 2026} 招 <strong className="text-[var(--c-fg)]">{school.latestMajorCount}</strong> 专业
+                              {school.scoreMinRange2026 ? ` · 最低 ${school.scoreMinRange2026[0]}–${school.scoreMinRange2026[1]} 分` : ''}
+                            </span>
+                            {changes?.planDelta != null && changes.planDelta !== 0 && (
+                              <span
+                                className={cn(
+                                  'font-semibold',
+                                  changes.planDelta > 0 ? 'text-[var(--c-emerald)]' : 'text-[var(--c-amber)]',
+                                )}
+                              >
+                                {changes.planDelta > 0 ? `+${changes.planDelta}` : changes.planDelta}人
+                                {changes.planDeltaPct != null ? `(${changes.planDeltaPct > 0 ? `+${changes.planDeltaPct}%` : `${changes.planDeltaPct}%`})` : ''}
+                              </span>
+                            )}
+                            {eligibleHit && (
+                              <Tag color="blue" className="m-0 text-xs">
+                                可报 {eligibleHit.count} 专业
+                              </Tag>
+                            )}
+                          </div>
+                          <ChevronRight size={15} strokeWidth={1.9} className="shrink-0 text-[var(--c-muted-fg)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--c-accent)]" aria-hidden />
                         </div>
                       </Card>
                     </Link>

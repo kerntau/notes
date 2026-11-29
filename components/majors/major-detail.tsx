@@ -6,15 +6,19 @@ import { Card, Checkbox, Collapse, Segmented, Select, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { ExternalLink } from 'lucide-react';
 import { loadVocationalIndex, type MajorEntity } from '@/lib/zsb/data';
-import { cleanCourse, type PlanRow } from '@/lib/zsb/query';
+import { buildCourseClusters, buildTuitionCompetitionTiers } from '@/lib/zsb/analysis';
+import { POLICY_MARK_LINES, getRateTextClass, getRateVisual } from '@/lib/zsb/metrics';
+import { cleanCourse, computeEnglishWeight, type PlanRow, type QueryItem } from '@/lib/zsb/query';
 import { matchScopeDetail, parseScope } from '@/lib/zsb/scope';
 import { resolveJuniorMajor, type VocationalIndex } from '@/lib/zsb/vocational';
 import { useZsbPrefs } from '@/lib/zsb/store';
 import { MajorCategoryBadge, SchoolEmblem } from '@/components/ui/domain-badges';
 import { PlanHistoryStrip } from '@/components/ui/plan-history-strip';
 import { PlanMetric } from '@/components/ui/plan-metric';
+import { RateLegend } from '@/components/ui/rate-legend';
 import { SimpleChart } from '@/components/ui/simple-chart';
 import { cn } from '@/components/ui/cn';
+import { ExamMetaTags, buildRateScopeNote } from '@/components/zsb/plan-badges';
 
 const fmt = (n?: number | null) => (typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—');
 
@@ -32,13 +36,6 @@ type MajorMatrixRow = {
   latestVal: number;
 };
 
-function rateColor(rate: number | null | undefined): string {
-  if (rate == null) return 'text-[var(--c-muted-fg)]';
-  if (rate < 25) return 'text-[var(--c-amber)]';
-  if (rate >= 65) return 'text-[var(--c-emerald)]';
-  return 'text-[var(--c-accent)]';
-}
-
 export function MajorDetail({
   entity,
   latestYear,
@@ -54,7 +51,7 @@ export function MajorDetail({
     [plansByYear],
   );
   const [selectedYear, setSelectedYear] = useState<number>(availableYears[0] ?? latestYear);
-  const [viewMode, setViewMode] = useState<'cards' | 'matrix'>('cards');
+  const [viewMode, setViewMode] = useState<'cards' | 'courses' | 'matrix'>('cards');
   const [matrixMetric, setMatrixMetric] = useState<MatrixMetric>('plan');
   const [chartTab, setChartTab] = useState<'split' | 'demand'>('split');
   const [onlyEligible, setOnlyEligible] = useState(false);
@@ -120,6 +117,30 @@ export function MajorDetail({
     }),
     [annotated, typeFilter, onlyEligible, resolvedJunior],
   );
+
+  // 适配通用分析引擎格式（用于竞争×学费梯度摘要与按专业课聚类视图）
+  const asQueryItems = useMemo<QueryItem[]>(
+    () =>
+      visible.map(({ row, courses, level, reason }) => ({
+        id: `${row.schoolId}::${row.majorId}`,
+        row,
+        plan: row.planTotalNum ?? row.planRegularNum ?? null,
+        prevPlan: null,
+        yoyPct: null,
+        courses,
+        courseCount: courses.length,
+        primaryCourse: courses[0] ?? null,
+        englishWeightPct: computeEnglishWeight(row),
+        hasMath: false,
+        match: level,
+        matchReason: reason,
+        unmatchedKind: null,
+      })),
+    [visible],
+  );
+
+  const tuitionTiers = useMemo(() => buildTuitionCompetitionTiers(asQueryItems), [asQueryItems]);
+  const courseClusters = useMemo(() => buildCourseClusters(asQueryItems), [asQueryItems]);
 
   const matrixYears = useMemo(() => {
     const all = availableYears.slice().sort((a, b) => a - b);
@@ -203,7 +224,7 @@ export function MajorDetail({
               : <span className="text-[var(--c-border-strong)]">—</span>;
           }
           return cell.rate != null
-            ? <span className={cn('tnum font-semibold', rateColor(cell.rate))}>{cell.rate}%</span>
+            ? <span className={cn('tnum font-semibold', getRateTextClass(cell.rate))}>{cell.rate}%</span>
             : <span className="text-[var(--c-border-strong)]">—</span>;
         },
       })),
@@ -278,7 +299,7 @@ export function MajorDetail({
             </div>
             <div className="rounded-md bg-[var(--c-bg)] px-4 py-3">
               <p className="text-xs text-[var(--c-muted-fg)]">全省计划 / 报名比</p>
-              <p className={cn('mt-1 text-lg font-bold', rateColor(entity.latestPlanRate))}>
+              <p className={cn('mt-1 text-lg font-bold', getRateTextClass(entity.latestPlanRate))}>
                 {entity.latestPlanRate != null ? `${entity.latestPlanRate}%` : '—'}
               </p>
             </div>
@@ -291,6 +312,26 @@ export function MajorDetail({
               </p>
             </div>
           </div>
+
+          {/* 竞争 × 学费梯度摘要条 */}
+          {asQueryItems.length > 0 && (
+            <div className="tnum grid gap-2.5 border-t border-[var(--c-border)] pt-3 sm:grid-cols-3">
+              {tuitionTiers.map((tier) => (
+                <div key={tier.key} className="rounded-md bg-[var(--c-bg)] px-3.5 py-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--c-fg)]">{tier.title}</span>
+                    <span className={cn('font-mono font-bold', getRateTextClass(tier.weightedRatePct))}>
+                      {tier.weightedRatePct != null ? `${tier.weightedRatePct}%` : '—'}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[var(--c-muted-fg)]">
+                    {tier.schools} 校 · {fmt(tier.seats)} 人
+                    {tier.surplusCount > 0 ? ` · 含 ${tier.surplusCount} 校 ≥100%` : ''}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </Card>
 
@@ -314,6 +355,7 @@ export function MajorDetail({
           {chartTab === 'split' ? (
             <SimpleChart
               height={240}
+              markLines={POLICY_MARK_LINES}
               xData={yearEntries.map((e) => e.year)}
               series={[
                 { name: '公办计划', data: yearEntries.map((e) => e.pub), type: 'bar', stack: 'maj', color: '#0f8564' },
@@ -323,6 +365,7 @@ export function MajorDetail({
           ) : (
             <SimpleChart
               height={240}
+              markLines={POLICY_MARK_LINES}
               xData={yearEntries.map((e) => e.year)}
               series={[
                 { name: '总招生计划', data: yearEntries.map((e) => e.plan), type: 'bar', color: '#1c5bd6' },
@@ -336,27 +379,33 @@ export function MajorDetail({
       <Card
         styles={{ body: { padding: 0 } }}
         title={
-          <div>
+          <div className="space-y-1 py-1">
             <div className="text-sm font-bold text-[var(--c-fg)]">
               {viewMode === 'matrix'
                 ? `各院校历年${matrixMetric === 'plan' ? '计划人数' : matrixMetric === 'applicants' ? '报名人数' : '计划/报名比'}总表（${matrixYears[0] ?? '—'}—${matrixYears[matrixYears.length - 1] ?? '—'}）`
-                : `${selectedYear} 年招生院校、分数线与考试科目`}
+                : viewMode === 'courses'
+                  ? `${selectedYear} 年按专业课聚类备选院校（共 ${courseClusters.length} 门专业课）`
+                  : `${selectedYear} 年招生院校、分数线与考试科目`}
             </div>
             <p className="tnum text-xs font-normal text-[var(--c-muted-fg)]">
               {viewMode === 'matrix'
                 ? `共 ${matrixRows.length} 所院校 · 固定首列横向对比`
-                : `显示 ${visible.length} / ${plans.length} 所院校 · 附该校历年人数、分数线与教材`}
+                : viewMode === 'courses'
+                  ? `同考同一门专业课可在网报期低成本切校 · 显示 ${visible.length} 所院校`
+                  : `显示 ${visible.length} / ${plans.length} 所院校 · 附该校历年人数、分数线与教材`}
             </p>
+            <RateLegend className="font-normal" />
           </div>
         }
         extra={
           <div className="flex flex-wrap items-center gap-2 py-2">
-            <Segmented<'cards' | 'matrix'>
+            <Segmented<'cards' | 'courses' | 'matrix'>
               size="small"
               value={viewMode}
               onChange={setViewMode}
               options={[
                 { value: 'cards', label: '详细与科目' },
+                { value: 'courses', label: '按专业课聚类' },
                 { value: 'matrix', label: '历年总表' },
               ]}
             />
@@ -374,7 +423,7 @@ export function MajorDetail({
               />
             )}
 
-            {viewMode === 'cards' && availableYears.length > 1 && (
+            {viewMode !== 'matrix' && availableYears.length > 1 && (
               <Select
                 size="small"
                 value={String(selectedYear)}
@@ -384,7 +433,7 @@ export function MajorDetail({
               />
             )}
 
-            {viewMode === 'cards' && juniorTerm.length >= 2 && (
+            {viewMode !== 'matrix' && juniorTerm.length >= 2 && (
               <>
                 <Tag color="blue" className="m-0 text-xs">「{juniorTerm}」可报 {eligibleCount} 所</Tag>
                 <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
@@ -415,6 +464,103 @@ export function MajorDetail({
             pagination={false}
             scroll={{ x: 'max-content' }}
           />
+        ) : viewMode === 'courses' ? (
+          courseClusters.length === 0 ? (
+            <div className="p-6 text-center text-xs text-[var(--c-muted-fg)]">暂无专业课分类信息</div>
+          ) : (
+            <div className="divide-y divide-[var(--c-border)]">
+              {courseClusters.map((cluster) => {
+                const rv = getRateVisual(cluster.weightedRatePct);
+                return (
+                  <div key={cluster.course} className="space-y-3 p-4 sm:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-[var(--c-fg)]">{cluster.course}</span>
+                        {cluster.hasMath && <Tag color="orange" className="m-0 text-xs">高数类</Tag>}
+                        <Tag color="blue" className="tnum m-0 text-xs">
+                          共 {cluster.schools} 校（公 {cluster.publicSchools} · 民 {cluster.privateSchools}）
+                        </Tag>
+                        <span className="tnum text-xs text-[var(--c-muted-fg)]">
+                          稳定 {cluster.stableCount}/{cluster.rows}
+                        </span>
+                      </div>
+                      <div className="tnum flex items-center gap-3 text-xs">
+                        <span className="text-[var(--c-fg-sub)]">计划 {fmt(cluster.seats)} 人</span>
+                        <span className={cn('font-mono font-bold', rv.textClass)}>
+                          加权报录比 {cluster.weightedRatePct != null ? `${cluster.weightedRatePct}%` : '—'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-2.5 md:grid-cols-2">
+                      {cluster.items.map((item) => {
+                        const irv = getRateVisual(item.row.planRatePct);
+                        return (
+                          <div
+                            key={item.id}
+                            className="flex items-start justify-between gap-3 rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] px-3 py-2.5"
+                          >
+                            <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                              <SchoolEmblem
+                                schoolId={item.row.schoolId}
+                                badge={item.row.schoolBadge}
+                                name={item.row.school}
+                                type={item.row.type}
+                                size="sm"
+                                className="mt-0.5"
+                              />
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <Link
+                                    href={`/schools/${item.row.schoolId}`}
+                                    className="truncate text-sm font-bold text-[var(--c-fg)] hover:text-[var(--c-accent)]"
+                                  >
+                                    {item.row.school}
+                                  </Link>
+                                  {item.row.type && (
+                                    <Tag color={item.row.type === '公办' ? 'green' : 'default'} className="m-0 text-xs">
+                                      {item.row.type}
+                                    </Tag>
+                                  )}
+                                  {item.match === 'yes' && <Tag color="green" className="m-0 text-xs">明确可报</Tag>}
+                                  {item.match === 'category' && <Tag color="purple" className="m-0 text-xs">大类覆盖</Tag>}
+                                  {item.match === 'unrestricted' && <Tag color="blue" className="m-0 text-xs">不限专业</Tag>}
+                                </div>
+                                <p className="tnum text-xs text-[var(--c-muted-fg)]">
+                                  {item.courses.join(' + ')}
+                                  {item.row.examTotalScoreNum ? ` · ${item.row.examTotalScoreNum}分` : ''}
+                                  {' · '}
+                                  {item.row.tuitionNum ? `¥${fmt(item.row.tuitionNum)}/年` : (item.row.tuition || '按本科标准')}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-1">
+                                  <ExamMetaTags
+                                    examStability={item.row.examStability}
+                                    examStabilityNote={item.row.examStabilityNote}
+                                    examTotalScoreNum={item.row.examTotalScoreNum}
+                                    examPublicCourse={item.row.examPublicCourse}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="tnum shrink-0 text-right text-xs">
+                              <p className="font-mono font-bold text-[var(--c-fg)]">{fmt(item.row.planTotalNum)} 人</p>
+                              <p className={cn('font-mono font-semibold', irv.textClass)}>
+                                {item.row.planRatePct != null ? `${item.row.planRatePct}%` : '未公布'}
+                              </p>
+                              {item.row.applicantsNum != null && (
+                                <p className="text-[var(--c-muted-fg)]">{fmt(item.row.applicantsNum)} 报</p>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
         ) : (
           <ul className="divide-y divide-[var(--c-border)]">
             {visible.map(({ row, history, level, reason, courses }) => {
@@ -451,11 +597,17 @@ export function MajorDetail({
                           )}
                         </div>
 
-                        <div className="tnum flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--c-fg-sub)]">
+                        <div className="tnum flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--c-fg-sub)]">
                           <Tag color="blue" className="m-0 text-xs">
                             {row.examPublicCourse ? '英语 + ' : ''}{courses.length ? courses.join(' + ') : '科目未公布'}
                             {row.examTotalScoreNum ? ` · ${row.examTotalScoreNum}分` : ''}
                           </Tag>
+                          <ExamMetaTags
+                            examStability={row.examStability}
+                            examStabilityNote={row.examStabilityNote}
+                            examTotalScoreNum={row.examTotalScoreNum}
+                            examPublicCourse={row.examPublicCourse}
+                          />
                           {row.location && <span className="text-[var(--c-muted-fg)]">{row.location}</span>}
                           <span className="text-[var(--c-muted-fg)]">
                             {row.tuitionNum ? `¥${row.tuitionNum.toLocaleString('zh-CN')}/年` : (row.tuition || '按本科标准')}
@@ -540,6 +692,11 @@ export function MajorDetail({
                       applicants={row.applicantsNum}
                       ratePct={row.planRatePct}
                       subText={`普通 ${fmt(row.planRegularNum)}`}
+                      rateScopeNote={buildRateScopeNote({
+                        track: 'regular',
+                        applicantsSource: row.applicantsSource,
+                        planIncludesAllTracks: true,
+                      })}
                     />
                   </div>
                 </li>

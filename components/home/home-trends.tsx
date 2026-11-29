@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Card, Segmented } from 'antd';
 import { ChevronRight } from 'lucide-react';
+import { POLICY_MARK_LINES } from '@/lib/zsb/metrics';
 import { SimpleChart } from '@/components/ui/simple-chart';
 
 export type HomeTrendPoint = {
@@ -15,12 +16,14 @@ export type HomeTrendPoint = {
   publicSharePct: number | null;
 };
 
-const fmt = (n: number | null) => (n !== null ? n.toLocaleString('zh-CN') : '未公布');
+const fmt = (n: number | null | undefined) =>
+  typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('zh-CN') : '未公布';
 
 export function HomeTrends({ rows }: { rows: HomeTrendPoint[] }) {
   const [tab, setTab] = useState<'scale' | 'split'>('scale');
   const last = rows[rows.length - 1];
   const prev = rows[rows.length - 2];
+  const peakPub = rows.find((r) => r.year === 2021)?.planRegularPublic ?? null;
   const diff = last?.planTotal != null && prev?.planTotal != null ? last.planTotal - prev.planTotal : null;
 
   return (
@@ -42,13 +45,13 @@ export function HomeTrends({ rows }: { rows: HomeTrendPoint[] }) {
         <p className="tnum mb-3 text-xs leading-5 text-[var(--c-muted-fg)]">
           {tab === 'scale' ? (
             <>
-              2026 总计划 {fmt(last.planTotal)} 人
+              {last.year} 总计划 {fmt(last.planTotal)} 人
               {diff !== null && `（较上年 ${diff >= 0 ? '+' : ''}${fmt(diff)}）`}
               {' · '}网报 {fmt(last.applicantsTotal)} 人
             </>
           ) : (
             <>
-              公办普通计划由 2021 年 16,034 降至 2026 年 {fmt(last.planRegularPublic)} 人（占比 {last.publicSharePct ?? '—'}%）
+              公办普通计划由 2021 年 {fmt(peakPub)} 降至 {last.year} 年 {fmt(last.planRegularPublic)} 人（占比 {last.publicSharePct ?? '—'}%）
             </>
           )}
         </p>
@@ -58,6 +61,7 @@ export function HomeTrends({ rows }: { rows: HomeTrendPoint[] }) {
         {tab === 'scale' ? (
           <SimpleChart
             height={264}
+            markLines={POLICY_MARK_LINES}
             xData={rows.map((r) => r.year)}
             series={[
               { name: '招生总计划', data: rows.map((r) => r.planTotal), color: '#1c5bd6' },
@@ -69,6 +73,7 @@ export function HomeTrends({ rows }: { rows: HomeTrendPoint[] }) {
             height={264}
             unit="人"
             rightUnit="%"
+            markLines={POLICY_MARK_LINES}
             xData={rows.map((r) => r.year)}
             series={[
               { name: '公办普通计划', data: rows.map((r) => r.planRegularPublic), type: 'bar', stack: 'reg', color: '#0f8564' },
@@ -80,7 +85,7 @@ export function HomeTrends({ rows }: { rows: HomeTrendPoint[] }) {
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--c-border)] pt-3 text-xs text-[var(--c-muted-fg)]">
-        <span>2016—2026 年湖北省教育厅年度文件及高校简章汇总</span>
+        <span>2016—2026 年湖北省教育厅年度文件及高校简章汇总（虚线为关键政策节点）</span>
         <Link href="/trends" className="group inline-flex items-center gap-0.5 font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]">
           完整趋势与补录分析 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
         </Link>

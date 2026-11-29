@@ -5,6 +5,7 @@
 import { Collapse, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { PlanHistoryPoint } from '@/lib/zsb/query';
+import { getRateTextClass } from '@/lib/zsb/metrics';
 import { cn } from './cn';
 
 function fmt(n: number | null | undefined): string {
@@ -32,6 +33,7 @@ export function PlanHistoryStrip({
   const recent = history.slice(-maxRecent);
   const valOf = (pt: PlanHistoryPoint) => (mode === 'regular' ? (pt.regular ?? pt.total) : (pt.total ?? pt.regular));
   const maxVal = Math.max(1, ...recent.map((pt) => valOf(pt) ?? 0));
+  const anyApplicants = recent.some((pt) => pt.applicants != null);
 
   const idxActive = history.findIndex((h) => h.year === activeYear);
   const curPt = idxActive >= 0 ? history[idxActive] : history[history.length - 1];
@@ -56,7 +58,7 @@ export function PlanHistoryStrip({
         const r = ratePct(pt.regular ?? pt.total, pt.applicants);
         if (r == null) return '—';
         return (
-          <span className={cn('tnum font-mono font-semibold', r < 25 ? 'text-[var(--c-amber)]' : r >= 65 ? 'text-[var(--c-emerald)]' : 'text-[var(--c-accent)]')}>
+          <span className={cn('tnum font-mono font-semibold', getRateTextClass(r))}>
             {r}%
           </span>
         );
@@ -75,6 +77,9 @@ export function PlanHistoryStrip({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-xs text-[var(--c-muted-fg)]">
+          {anyApplicants ? '历年(计划/报)：' : '历年计划：'}
+        </span>
         {recent.map((pt) => {
           const v = valOf(pt);
           const isCur = pt.year === activeYear;

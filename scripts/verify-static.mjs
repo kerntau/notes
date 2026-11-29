@@ -9,7 +9,7 @@ const ok = (cond, msg) => { if (!cond) errors.push(msg); };
 
 ok(fs.existsSync(OUT), 'out/ 不存在，请先运行 npm run build');
 
-const routes = ['index', 'eligible', 'schools', 'majors', 'trends', '404'];
+const routes = ['index', 'eligible', 'analysis', 'schools', 'majors', 'trends', '404'];
 const routeFile = (r) => {
   const html = path.join(OUT, `${r}.html`);
   if (fs.existsSync(html)) return html;

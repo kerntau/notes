@@ -12,6 +12,7 @@ import { SponsorTrigger } from './sponsor-modal';
 const NAV = [
   { href: '/', label: '首页' },
   { href: '/eligible', label: '查可报' },
+  { href: '/analysis', label: '择校分析' },
   { href: '/schools', label: '院校库' },
   { href: '/majors', label: '专业库' },
   { href: '/trends', label: '政策与趋势' },
