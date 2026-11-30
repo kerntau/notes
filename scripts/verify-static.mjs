@@ -22,7 +22,7 @@ ok(fs.existsSync(path.join(OUT, '.nojekyll')), '缺少 out/.nojekyll');
 for (const f of ['manifest.json', 'schools.json', 'majors.json', 'annual.json', 'transitions.json', 'insights.json', 'vocational.json', 'plans/2026.json']) {
   ok(fs.existsSync(path.join(OUT, 'data', f)), `缺少静态数据 out/data/${f}`);
 }
-for (const asset of ['logo.svg', 'og-image.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png', 'badges/manifest.json']) {
+for (const asset of ['logo.svg', 'og-image.png', 'favicon.ico', 'favicon-32x32.png', 'favicon-48x48.png', 'favicon-192x192.png', 'apple-touch-icon.png', 'badges/manifest.json']) {
   ok(fs.existsSync(path.join(OUT, asset)), `缺少静态资源 out/${asset}`);
 }
 
@@ -32,8 +32,21 @@ ok(schools.length >= 45 && Boolean(routeFile(`schools/${schools[0]?.id}`)), '缺
 ok(majors.length >= 150 && Boolean(routeFile(`majors/${majors[0]?.id}`)), '缺少专业详情页');
 
 const indexHtml = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8');
-ok(indexHtml.includes('2027 湖北专升本'), '首页缺少站点标题');
+ok(indexHtml.includes('2027 湖北专升本招考实录'), '首页缺少站点标题');
 ok(!indexHtml.includes('localhost:'), '首页含 localhost 引用');
+ok(indexHtml.includes('rel="canonical"'), '首页缺少 canonical 链接');
+ok(indexHtml.includes('application/ld+json'), '首页缺少 JSON-LD 结构化数据');
+
+ok(fs.existsSync(path.join(OUT, 'robots.txt')), '缺少 out/robots.txt');
+ok(fs.existsSync(path.join(OUT, 'sitemap.xml')), '缺少 out/sitemap.xml');
+if (fs.existsSync(path.join(OUT, 'sitemap.xml'))) {
+  const sitemapXml = fs.readFileSync(path.join(OUT, 'sitemap.xml'), 'utf8');
+  ok(!sitemapXml.includes('localhost:'), 'sitemap.xml 含 localhost 引用');
+  ok(sitemapXml.includes(`/schools/${schools[0]?.id}/`), 'sitemap.xml 缺少院校详情页 URL');
+  ok(sitemapXml.includes(`/majors/${majors[0]?.id}/`), 'sitemap.xml 缺少专业详情页 URL');
+}
+const schoolsHtml = fs.readFileSync(routeFile('schools'), 'utf8');
+ok(schoolsHtml.includes(`/schools/${schools[0]?.id}`), '院校库静态 HTML 缺少直出院校内链');
 
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
   const p = path.join(dir, e.name);

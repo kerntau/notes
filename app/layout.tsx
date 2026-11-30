@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { Geist, Noto_Sans_SC, Plus_Jakarta_Sans } from 'next/font/google';
 import './global.css';
 import { Providers } from './providers';
@@ -6,9 +7,22 @@ import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { MobileTabBar } from '@/components/mobile-tab-bar';
 import { PwaManager } from '@/components/pwa-manager';
+import { PromoModalHost } from '@/components/promo-modal';
 import { SkipLink } from '@/components/ui/skip-link';
+import { JsonLd } from '@/components/seo/json-ld';
 import { withBase } from '@/lib/zsb/base-path';
 import { UI_INIT_SCRIPT } from '@/lib/ui-settings-script';
+import {
+  buildDatasetJsonLd,
+  buildWebSiteJsonLd,
+  DEFAULT_OG_IMAGE_ALT,
+  getDefaultOgImage,
+  getSiteOrigin,
+  SITE_DEFAULT_TITLE,
+  SITE_DESCRIPTION,
+  SITE_KEYWORDS,
+  SITE_NAME,
+} from '@/lib/seo';
 
 /** 英文与拉丁正文字体：几何温润，与中文黑体重心自然衔接 */
 const plusJakarta = Plus_Jakarta_Sans({
@@ -31,26 +45,55 @@ const notoSansSC = Noto_Sans_SC({
   display: 'swap',
 });
 
-const rawSiteUrl = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  process.env.CF_PAGES_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '') ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '')
-).trim();
-const ogImagePath = withBase('/og-image.png');
-const ogImageUrl = rawSiteUrl ? new URL(ogImagePath, rawSiteUrl).toString() : ogImagePath;
-const ogAlt = '2027 湖北专升本 · 院校与专业招录全景查询';
+const ogImage = getDefaultOgImage();
+const verificationOther: Record<string, string> = {};
+if (process.env.NEXT_PUBLIC_BAIDU_SITE_VERIFICATION) {
+  verificationOther['baidu-site-verification'] = process.env.NEXT_PUBLIC_BAIDU_SITE_VERIFICATION;
+}
+if (process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION) {
+  verificationOther['msvalidate.01'] = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION;
+}
 
 export const metadata: Metadata = {
-  ...(rawSiteUrl ? { metadataBase: new URL(rawSiteUrl) } : {}),
+  metadataBase: new URL(getSiteOrigin()),
   title: {
-    default: '2027 湖北专升本',
-    template: '%s · 2027 湖北专升本',
+    default: SITE_DEFAULT_TITLE,
+    template: `%s · ${SITE_NAME}`,
   },
-  description: '2027 年湖北省普通专升本考试倒计时、专业报考查询、53 所院校与历年分专业人数、分数线、报录比及政策指南。',
+  description: SITE_DESCRIPTION,
+  keywords: SITE_KEYWORDS,
+  applicationName: SITE_NAME,
+  category: 'education',
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  formatDetection: { telephone: false, email: false, address: false },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || Object.keys(verificationOther).length
+    ? {
+        verification: {
+          ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+            ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+            : {}),
+          ...(Object.keys(verificationOther).length ? { other: verificationOther } : {}),
+        },
+      }
+    : {}),
   manifest: withBase('/site.webmanifest'),
   icons: {
     icon: [
+      { url: withBase('/favicon-48x48.png'), sizes: '48x48', type: 'image/png' },
+      { url: withBase('/favicon-192x192.png'), sizes: '192x192', type: 'image/png' },
       { url: withBase('/logo.svg'), type: 'image/svg+xml' },
       { url: withBase('/favicon-32x32.png'), sizes: '32x32', type: 'image/png' },
       { url: withBase('/favicon.ico') },
@@ -60,14 +103,16 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'zh_CN',
-    siteName: '2027 湖北专升本',
-    title: ogAlt,
+    siteName: SITE_NAME,
+    title: DEFAULT_OG_IMAGE_ALT,
     description: '收录 48 所在招高校（公办 17 · 民办 31）、203 个本科专业、811 专科目录与 2016—2026 历年计划、网报、报录比及分数线。',
+    images: [ogImage],
   },
   twitter: {
     card: 'summary_large_image',
-    title: ogAlt,
+    title: DEFAULT_OG_IMAGE_ALT,
     description: '48 所在招高校 · 203 个本科专业 · 2016—2026 历年计划、网报、报录比与分数线查询。',
+    images: [ogImage.url],
   },
 };
 
@@ -75,14 +120,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-Hans" data-theme="light" className={`${plusJakarta.variable} ${geist.variable} ${notoSansSC.variable}`} suppressHydrationWarning>
       <head>
-        <meta property="og:image" content={ogImageUrl} />
-        <meta property="og:image:type" content="image/png" />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-        <meta property="og:image:alt" content={ogAlt} />
-        <meta name="twitter:image" content={ogImageUrl} />
-        <meta name="twitter:image:alt" content={ogAlt} />
         <script dangerouslySetInnerHTML={{ __html: UI_INIT_SCRIPT }} />
+        <JsonLd data={[buildWebSiteJsonLd(), buildDatasetJsonLd()]} />
       </head>
       <body className="flex min-h-dvh flex-col">
         <Providers>
@@ -93,8 +132,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <SiteFooter />
             <MobileTabBar />
             <PwaManager />
+            <PromoModalHost />
           </div>
         </Providers>
+        <Script id="ms-clarity" strategy="afterInteractive">
+          {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "zlpk3cne4f");`}
+        </Script>
       </body>
     </html>
   );

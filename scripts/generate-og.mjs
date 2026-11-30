@@ -69,8 +69,8 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" v
   </g>
 
   <!-- 主标题与副标题 -->
-  <text x="84" y="246" fill="#FFFFFF" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="68" font-weight="700" letter-spacing="1">
-    2027 湖北专升本
+  <text x="84" y="246" fill="#FFFFFF" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="58" font-weight="700" letter-spacing="1">
+    2027 湖北专升本招考实录
   </text>
   <text x="84" y="316" fill="#CBD5E1" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="30" font-weight="400">
     院校 · 专业 · 报录比 · 分数线全景查询

@@ -228,7 +228,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
                     <MessageCircle size={13} strokeWidth={1.85} className="text-[var(--c-accent)]" aria-hidden />
                     {t('如仍复现，请反馈至 ', 'Still failing? Report via ')}
                     <span className="font-mono font-semibold text-[var(--c-accent)]">
-                      {t('微信 COTWIKI', 'WeChat COTWIKI')}
+                      {t('微信 ouoinaa', 'WeChat ouoinaa')}
                     </span>
                   </span>
                   <Button

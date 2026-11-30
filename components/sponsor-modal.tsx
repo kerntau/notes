@@ -7,6 +7,7 @@ import { Button, Modal, Segmented } from 'antd';
 import { Coffee } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { withBase } from '@/lib/zsb/base-path';
+import { AUTHOR_WECHAT } from './promo-modal';
 
 type PayChannel = 'wechat' | 'alipay';
 
@@ -120,13 +121,13 @@ export function SponsorTrigger({
           <div className="space-y-1 border-t border-[var(--c-border)] pt-3 text-xs leading-5 text-[var(--c-muted-fg)]">
             <p>
               {t(
-                'CC BY-NC-SA 4.0：非商业公益开源，禁止付费引流或二次贩卖。',
-                'CC BY-NC-SA 4.0: Non-commercial open source; no paid promotion or resale.',
+                'CC BY-NC-SA 4.0：非商业公益开源，禁止第三方搬运或二次贩卖。',
+                'CC BY-NC-SA 4.0: Non-commercial open source; no unauthorized resale.',
               )}
             </p>
             <p className="text-[var(--c-fg-sub)]">
               {t('数据纠错与反馈：', 'Corrections & feedback: ')}
-              <span className="font-mono font-medium text-[var(--c-fg)]">{t('微信 COTWIKI', 'WeChat COTWIKI')}</span>
+              <span className="font-mono font-medium text-[var(--c-fg)]">{t(`微信 ${AUTHOR_WECHAT}`, `WeChat ${AUTHOR_WECHAT}`)}</span>
             </p>
           </div>
         </div>

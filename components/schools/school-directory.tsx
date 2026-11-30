@@ -19,23 +19,25 @@ import { SchoolTypeTag } from '@/components/zsb/plan-badges';
 
 const DEFAULTS = { q: '', type: 'all', status: 'active', city: '', sort: 'latestPlan' };
 
-export function SchoolDirectory() {
+export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] }) {
   const { t, fmt, isEn, trCity, trSchool, trJuniorMajor } = useI18n();
-  const [rows, setRows] = useState<SchoolEntity[]>([]);
-  const [loading, setLoading] = useState(true);
+  const hasInitial = Boolean(initialRows && initialRows.length > 0);
+  const [rows, setRows] = useState<SchoolEntity[]>(() => initialRows ?? []);
+  const [loading, setLoading] = useState(!hasInitial);
   const [error, setError] = useState<string | null>(null);
   const [onlyEligible, setOnlyEligible] = useState(false);
   const { params, update } = useUrlParams(DEFAULTS);
   const { juniorMajor, enabled: hasJunior, readySummary, bySchool } = useEligibleSummary();
 
   useEffect(() => {
+    if (hasInitial) return;
     let alive = true;
     loadSchools()
       .then((data) => { if (alive) setRows(data); })
       .catch((reason) => { if (alive) setError(reason instanceof Error ? reason.message : String(reason)); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, []);
+  }, [hasInitial]);
 
   const cities = useMemo(
     () => [...new Set(rows.map((row) => row.location).filter(Boolean))]

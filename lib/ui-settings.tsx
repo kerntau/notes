@@ -60,10 +60,10 @@ function applyDomSettings(resolvedTheme: ResolvedTheme, locale: Locale) {
   root.style.colorScheme = resolvedTheme;
   root.lang = locale === 'en' ? 'en' : 'zh-Hans';
   if (document.title) {
-    if (locale === 'en' && document.title.includes('2027 湖北专升本')) {
-      document.title = document.title.replace('2027 湖北专升本', '2027 Hubei ZSB');
+    if (locale === 'en' && document.title.includes('2027 湖北专升本招考实录')) {
+      document.title = document.title.replace('2027 湖北专升本招考实录', '2027 Hubei ZSB');
     } else if (locale === 'zh' && document.title.includes('2027 Hubei ZSB')) {
-      document.title = document.title.replace('2027 Hubei ZSB', '2027 湖北专升本');
+      document.title = document.title.replace('2027 Hubei ZSB', '2027 湖北专升本招考实录');
     }
   }
 }

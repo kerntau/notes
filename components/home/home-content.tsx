@@ -91,7 +91,7 @@ export function HomeContent({
 
               <div className="space-y-1.5">
                 <h1 className="text-balance text-xl font-bold tracking-tight text-[var(--c-fg)] sm:text-3xl">
-                  {t('2027 湖北专升本院校与专业查询', '2027 Hubei Transfer Exam Hub')}
+                  {t('2027 湖北专升本招考实录', '2027 Hubei Transfer Exam Hub')}
                 </h1>
                 <p className="tnum text-xs leading-5 text-[var(--c-fg-sub)] sm:text-sm">
                   {t(

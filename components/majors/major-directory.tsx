@@ -17,23 +17,25 @@ import { RateLegend } from '@/components/ui/rate-legend';
 
 const DEFAULTS = { q: '', category: '', status: 'active', sort: 'latestPlan' };
 
-export function MajorDirectory() {
+export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] }) {
   const { t, fmt, isEn, trCategory, trMajor, trCourse, trJuniorMajor } = useI18n();
-  const [rows, setRows] = useState<MajorEntity[]>([]);
-  const [loading, setLoading] = useState(true);
+  const hasInitial = Boolean(initialRows && initialRows.length > 0);
+  const [rows, setRows] = useState<MajorEntity[]>(() => initialRows ?? []);
+  const [loading, setLoading] = useState(!hasInitial);
   const [error, setError] = useState<string | null>(null);
   const [onlyEligible, setOnlyEligible] = useState(false);
   const { params, update } = useUrlParams(DEFAULTS);
   const { juniorMajor, enabled: hasJunior, readySummary, byMajor } = useEligibleSummary();
 
   useEffect(() => {
+    if (hasInitial) return;
     let alive = true;
     loadMajors()
       .then((data) => { if (alive) setRows(data); })
       .catch((reason) => { if (alive) setError(reason instanceof Error ? reason.message : String(reason)); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, []);
+  }, [hasInitial]);
 
   const poolByStatus = useMemo(
     () => (params.status === 'active' ? rows.filter((r) => r.isActive2026) : rows),

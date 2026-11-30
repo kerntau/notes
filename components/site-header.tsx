@@ -49,7 +49,7 @@ export function SiteHeader() {
             />
             <span className="flex items-baseline gap-1.5">
               <span className="text-md font-bold tracking-tight text-[var(--c-fg)]">
-                {t('湖北专升本', 'Hubei ZSB')}
+                {t('湖北专升本招考实录', 'Hubei ZSB')}
               </span>
               <span className="tnum hidden text-xs font-semibold text-[var(--c-accent)] min-[360px]:inline">
                 2027
