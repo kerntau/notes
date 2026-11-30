@@ -14,27 +14,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/components/ui/cn';
-
-const RELOAD_GUARD_KEY = 'zsb_2027_chunk_reload_at';
-
-function isRecoverableLoadError(err: Error): boolean {
-  const text = `${err?.name ?? ''} ${err?.message ?? ''}`;
-  return /ChunkLoadError|Loading chunk|Loading CSS chunk|Failed to fetch dynamically imported module|Importing a module script failed|dynamically imported module/i.test(
-    text,
-  );
-}
-
-async function hardReloadClean(): Promise<void> {
-  try {
-    if ('caches' in window) {
-      const keys = await window.caches.keys();
-      await Promise.all(keys.map((k) => window.caches.delete(k)));
-    }
-  } catch {
-    // 忽略缓存清理异常
-  }
-  window.location.reload();
-}
+import { isRecoverableChunkError, recoverFromChunkError } from '@/lib/chunk-recovery';
 
 const QUICK_LINKS = [
   { href: '/eligible', zh: '查可报', en: 'Eligibility' },
@@ -52,20 +32,11 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   useEffect(() => {
     console.error(error);
 
-    // 移动端发版更新或瞬时断网引发的 ChunkLoadError：自动执行一次安全刷新恢复，15 秒内不重复触发以防循环
-    if (typeof window !== 'undefined' && isRecoverableLoadError(error)) {
-      try {
-        const last = Number(window.sessionStorage.getItem(RELOAD_GUARD_KEY) || '0');
-        const now = Date.now();
-        if (!last || now - last > 15_000) {
-          window.sessionStorage.setItem(RELOAD_GUARD_KEY, String(now));
-          setReloading(true);
-          void hardReloadClean();
-        }
-      } catch {
-        // 隐私模式 sessionStorage 不可用时交由用户手动刷新
-      }
-    }
+    // 发版切换或瞬时断网引发的 chunk / 模块加载失败：自动整页刷新恢复，15 秒内不重复触发以防循环
+    if (typeof window === 'undefined' || !isRecoverableChunkError(error)) return;
+    void recoverFromChunkError().then((triggered) => {
+      if (triggered) setReloading(true);
+    });
   }, [error]);
 
   const detailText = [error?.name, error?.message, error?.digest ? `digest: ${error.digest}` : '']
@@ -169,7 +140,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
               icon={<RefreshCw size={15} strokeWidth={2} aria-hidden />}
               onClick={() => {
                 setReloading(true);
-                void hardReloadClean();
+                void recoverFromChunkError({ force: true });
               }}
               className="w-full px-6 font-semibold sm:w-auto"
             >
