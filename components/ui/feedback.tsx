@@ -16,14 +16,14 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn('rounded-lg border border-[var(--c-border)] bg-[var(--c-card)] px-6 py-12 text-center', className)}>
+    <div className={cn('rounded-sm border border-[var(--c-border)] bg-[var(--c-card)] px-6 py-12 text-center', className)}>
       <Empty
         image={Empty.PRESENTED_IMAGE_SIMPLE}
         description={
-          <div className="space-y-1">
-            <p className="text-sm font-semibold text-[var(--c-fg)]">{title}</p>
+          <div className="space-y-1.5">
+            <p className="text-base font-semibold text-[var(--c-fg)]">{title}</p>
             {description && (
-              <p className="mx-auto max-w-[56ch] text-xs leading-5 text-[var(--c-muted-fg)]">{description}</p>
+              <p className="mx-auto max-w-[56ch] text-sm leading-relaxed text-[var(--c-muted-fg)]">{description}</p>
             )}
           </div>
         }

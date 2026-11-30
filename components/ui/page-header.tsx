@@ -39,13 +39,15 @@ export function PageHeader({
     : undefined;
 
   return (
-    <header className={cn('pb-1', className)}>
-      {crumbItems && <Breadcrumb items={crumbItems} className="mb-2" />}
+    <header className={cn('border-b border-[var(--c-border)] pb-5 sm:pb-6', className)}>
+      {crumbItems && <Breadcrumb items={crumbItems} className="mb-3" />}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-balance text-xl font-bold tracking-tight text-[var(--c-fg)] sm:text-2xl">{displayTitle}</h1>
+          <h1 className="text-balance text-xl font-bold text-[var(--c-fg)] sm:text-2xl">{displayTitle}</h1>
           {displayDesc && (
-            <p className="mt-1.5 text-pretty text-sm leading-6 text-[var(--c-fg-sub)]">{displayDesc}</p>
+            <p className="mt-2 max-w-[72ch] text-pretty text-base leading-relaxed text-[var(--c-fg-sub)]">
+              {displayDesc}
+            </p>
           )}
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}

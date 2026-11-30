@@ -4,7 +4,7 @@
 // 桌面端使用三列 Cascader，移动端切换为底部步进 Drawer，避免窄屏级联浮层横向出屏。
 
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, AutoComplete, Button, Card, Cascader, Drawer, Input, Tag } from 'antd';
+import { Alert, AutoComplete, Button, Cascader, Drawer, Input, Tag } from 'antd';
 import { Check, ChevronLeft, ChevronRight, Layers, Search } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/components/ui/cn';
@@ -99,7 +99,7 @@ export function JuniorMajorPicker({
           <div className="flex items-center justify-between gap-3">
             <span className="font-medium text-[var(--c-fg)]">{i.name}</span>
             <span className="tnum text-xs text-[var(--c-muted-fg)]">
-              {isEn ? `${i.count} charter refs` : `简章原文 ${i.count} 处`}
+              {isEn ? `${i.count} charter ${i.count === 1 ? 'ref' : 'refs'}` : `简章原文 ${i.count} 处`}
             </span>
           </div>
         ),
@@ -196,8 +196,8 @@ export function JuniorMajorPicker({
   );
 
   return (
-    <Card>
-      <div className="space-y-3.5">
+    <div className="rounded-sm border border-[var(--c-border-strong)] bg-[var(--c-card)] p-4 sm:p-5">
+      <div className="space-y-4">
         <form
           className="flex flex-col gap-3 lg:flex-row lg:items-end"
           onSubmit={(e) => {
@@ -206,7 +206,7 @@ export function JuniorMajorPicker({
           }}
         >
           <div className="min-w-0 flex-1">
-            <label htmlFor="zsb-major-q" className="mb-1.5 block text-xs font-semibold text-[var(--c-fg-sub)]">
+            <label htmlFor="zsb-major-q" className="mb-1.5 block text-sm font-medium text-[var(--c-fg-sub)]">
               {t('专科专业', 'Associate Major')}
             </label>
             <AutoComplete
@@ -229,14 +229,14 @@ export function JuniorMajorPicker({
 
           {extraControls}
 
-          <Button type="primary" size="large" htmlType="submit" className="w-full shrink-0 lg:w-auto">
+          <Button type="primary" size="large" htmlType="submit" className="min-h-[44px] w-full shrink-0 lg:min-h-[40px] lg:w-auto">
             {resolvedSubmitLabel}
           </Button>
         </form>
 
-        <div className="flex flex-col gap-2.5 border-t border-[var(--c-border)] pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="shrink-0 text-[var(--c-muted-fg)]">{t('常用：', 'Popular:')}</span>
+        <div className="flex flex-col gap-3 border-t border-[var(--c-border)] pt-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="shrink-0 text-xs font-medium text-[var(--c-muted-fg)]">{t('常用：', 'Popular:')}</span>
             {hotMajors.map((name) => (
               <Tag.CheckableTag
                 key={name}
@@ -248,7 +248,7 @@ export function JuniorMajorPicker({
               </Tag.CheckableTag>
             ))}
             {value && (
-              <Button type="link" size="small" onClick={() => commit('')} className="shrink-0 px-1 text-xs">
+              <Button type="link" size="small" onClick={() => commit('')} className="shrink-0 px-1 text-sm">
                 {t('清空', 'Clear')}
               </Button>
             )}
@@ -274,14 +274,14 @@ export function JuniorMajorPicker({
                 />
               </div>
 
-              {/* 移动端底部抽屉触发条 */}
+              {/* 移动端底部抽屉触发条（44px 触控） */}
               <button
                 type="button"
                 onClick={openMobileDrawer}
-                className="flex min-h-[38px] w-full items-center justify-between gap-2 rounded-md border border-[var(--c-border-strong)] bg-[var(--c-card)] px-3 py-1.5 text-left text-xs transition-colors active:bg-[var(--c-bg)] sm:hidden"
+                className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-md border border-[var(--c-border-strong)] bg-[var(--c-card)] px-3 py-2 text-left text-sm transition-colors active:bg-[var(--c-bg)] sm:hidden"
               >
                 <span className="inline-flex min-w-0 items-center gap-2">
-                  <Layers size={14} strokeWidth={1.85} className="shrink-0 text-[var(--c-muted-fg)]" aria-hidden />
+                  <Layers size={15} strokeWidth={1.85} className="shrink-0 text-[var(--c-muted-fg)]" aria-hidden />
                   <span
                     className={cn(
                       'truncate',
@@ -293,7 +293,7 @@ export function JuniorMajorPicker({
                       : placeholderText}
                   </span>
                 </span>
-                <ChevronRight size={14} className="shrink-0 text-[var(--c-muted-fg)]" aria-hidden />
+                <ChevronRight size={15} className="shrink-0 text-[var(--c-muted-fg)]" aria-hidden />
               </button>
             </>
           )}
@@ -304,9 +304,9 @@ export function JuniorMajorPicker({
             type="success"
             showIcon
             title={
-              <span className="text-xs">
+              <span className="text-sm">
                 {t('标准目录：', 'MOE Catalog: ')}
-                <strong>{resolved.code} {trJuniorMajor(resolved.name)}</strong> · {resolved.classCode} {trJuniorMajor(resolved.majorClass)} · {resolved.categoryCode} {trVocCategory(resolved.category)}
+                <strong>{resolved.code} {trJuniorMajor(resolved.name)}</strong> / {resolved.classCode} {trJuniorMajor(resolved.majorClass)} / {resolved.categoryCode} {trVocCategory(resolved.category)}
                 {resolved.aliases.length > 0
                   ? t(`（含旧称：${resolved.aliases.join('、')}）`, ` (Aliases: ${resolved.aliases.map((a) => trJuniorMajor(a)).join(', ')})`)
                   : ''}
@@ -319,7 +319,7 @@ export function JuniorMajorPicker({
             type="warning"
             showIcon
             title={
-              <span className="text-xs">
+              <span className="text-sm">
                 {t(
                   `「${value}」不在教育部 2021 高职目录中，当前仅按简章原文精确匹配；建议通过「按 19 大类级联选择」选取标准名称。`,
                   `"${value}" is not in the 2021 MOE vocational catalog; matching charter text verbatim. Use the 19-category selector for standard names.`,
@@ -336,10 +336,13 @@ export function JuniorMajorPicker({
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         placement="bottom"
-        height="76vh"
+        size="large"
         destroyOnHidden
         title={t('选择高职专科专业（教育部 19 大类）', 'Browse Associate Majors (19 MOE Categories)')}
-        styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column' } }}
+        styles={{
+          wrapper: { height: '76vh' },
+          body: { padding: 0, display: 'flex', flexDirection: 'column' },
+        }}
       >
         <div className="space-y-2 border-b border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-3">
           <Input
@@ -482,6 +485,6 @@ export function JuniorMajorPicker({
           )}
         </div>
       </Drawer>
-    </Card>
+    </div>
   );
 }

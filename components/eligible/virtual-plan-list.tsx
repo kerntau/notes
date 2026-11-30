@@ -1,7 +1,7 @@
 'use client';
 
 // 基于 @tanstack/react-virtual 的窗口级动态高度虚拟滚动列表：
-// 扁平化分组标题与计划行，支持折叠面板展开后自动重测高度，上千条计划一滑到底零 DOM 卡顿。
+// 去圆角大卡套娃，分组头采用 2px 顶部标尺线 + 清晰分隔线。
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -95,7 +95,7 @@ export function VirtualPlanList({
 
   const virtualizer = useWindowVirtualizer({
     count: entries.length,
-    estimateSize: (index) => (entries[index]?.kind === 'header' ? 54 : 158),
+    estimateSize: (index) => (entries[index]?.kind === 'header' ? 56 : 168),
     overscan: 6,
     scrollMargin,
   });
@@ -122,36 +122,36 @@ export function VirtualPlanList({
             }}
           >
             {entry.kind === 'header' ? (
-              <div className={entry.isFirst ? '' : 'pt-4'}>
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-lg border border-b-0 border-[var(--c-border)] bg-[var(--c-card)] px-4 py-2.5 sm:px-5">
-                  <span className="inline-flex min-w-0 items-center gap-2">
+              <div className={entry.isFirst ? '' : 'pt-6'}>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[var(--c-fg)] border-b border-b-[var(--c-border)] bg-[var(--c-surface)]/70 px-4 py-2.5 sm:px-5">
+                  <h2 className="inline-flex min-w-0 items-center gap-2 text-base font-semibold text-[var(--c-fg)]">
                     {groupMode === 'major' && (
                       <MajorCategoryBadge name={entry.title} category={entry.category} size="xs" />
                     )}
                     {entry.href ? (
                       <Link
                         href={entry.href}
-                        className="truncate text-sm font-bold text-[var(--c-fg)] hover:text-[var(--c-accent)]"
+                        className="truncate text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)]"
                       >
                         {entry.title}
                       </Link>
                     ) : (
-                      <span className="truncate text-sm font-bold text-[var(--c-fg)]">{entry.title}</span>
+                      <span className="truncate">{entry.title}</span>
                     )}
-                  </span>
-                  {entry.sub && <span className="tnum shrink-0 text-xs text-[var(--c-muted-fg)]">{entry.sub}</span>}
+                  </h2>
+                  {entry.sub && <span className="tnum shrink-0 text-sm text-[var(--c-muted-fg)]">{entry.sub}</span>}
                 </div>
               </div>
             ) : (
               <ul
                 className={
                   entry.isFirstInFlat && entry.isLastInGroup
-                    ? 'overflow-hidden rounded-lg border border-[var(--c-border)] bg-[var(--c-card)]'
+                    ? 'border-y border-[var(--c-border)] bg-[var(--c-card)]'
                     : entry.isFirstInFlat
-                      ? 'overflow-hidden rounded-t-lg border border-b-0 border-[var(--c-border)] bg-[var(--c-card)]'
+                      ? 'border-t border-[var(--c-border)] bg-[var(--c-card)]'
                       : entry.isLastInGroup
-                        ? 'overflow-hidden rounded-b-lg border border-[var(--c-border)] bg-[var(--c-card)]'
-                        : 'border-x border-t border-[var(--c-border)] bg-[var(--c-card)]'
+                        ? 'border-t border-b border-[var(--c-border)] bg-[var(--c-card)]'
+                        : 'border-t border-[var(--c-border)] bg-[var(--c-card)]'
                 }
               >
                 <PlanRowItem
@@ -171,8 +171,8 @@ export function VirtualPlanList({
                     applicants: entry.item.row.applicantsNum,
                     ratePct: entry.item.row.planRatePct,
                     subText: t(
-                      `${trackShort}计划${entry.item.prevPlan !== null ? ` · 上年 ${fmt(entry.item.prevPlan)}` : ''}`,
-                      `${trackShort}${entry.item.prevPlan !== null ? ` · Prev ${fmt(entry.item.prevPlan)}` : ''}`,
+                      `${trackShort}计划${entry.item.prevPlan !== null ? `，上年 ${fmt(entry.item.prevPlan)}` : ''}`,
+                      `${trackShort}${entry.item.prevPlan !== null ? `, Prev ${fmt(entry.item.prevPlan)}` : ''}`,
                     ),
                     hideRateReason:
                       track !== 'regular' && track !== 'all'

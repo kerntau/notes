@@ -3,7 +3,7 @@
 import { PageHeader } from '@/components/ui/page-header';
 import { PageShell as Shell } from '@/components/ui/page-shell';
 
-/** 页面模板：全站唯一。宽度只有三档，页头只有一种。 */
+/** 页面模板：全站唯一。宽度三档，区块间距 32/40px。 */
 export function PageShell({
   title,
   titleEn,
@@ -24,7 +24,7 @@ export function PageShell({
   children: React.ReactNode;
 }) {
   return (
-    <Shell width={fluid ? 'wide' : 'content'} className="space-y-4 sm:space-y-5">
+    <Shell width={fluid ? 'wide' : 'content'} className="space-y-8 sm:space-y-10">
       <PageHeader
         title={title}
         titleEn={titleEn}

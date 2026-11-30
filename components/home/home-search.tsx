@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AutoComplete, Button, Input, Segmented, Space } from 'antd';
+import { AutoComplete, Button, Input, Segmented } from 'antd';
 import { Search } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { loadMajors, loadSchools, loadVocationalIndex } from '@/lib/zsb/data';
@@ -258,7 +258,7 @@ export function HomeSearch() {
 
       <form
         role="search"
-        className="flex flex-col gap-2 rounded-lg border border-[var(--c-border-strong)] bg-[var(--c-card)] p-1.5 transition-colors focus-within:border-[var(--c-accent)] sm:flex-row sm:items-center"
+        className="flex flex-col gap-2 rounded-md border border-[var(--c-border-strong)] bg-[var(--c-card)] p-1.5 transition-colors focus-within:border-[var(--c-accent)] sm:flex-row sm:items-center"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -293,24 +293,24 @@ export function HomeSearch() {
             aria-label={current.placeholder}
           />
         </AutoComplete>
-        <Button type="primary" size="large" htmlType="submit" className="w-full shrink-0 px-6 font-semibold sm:w-auto">
+        <Button type="primary" size="large" htmlType="submit" className="min-h-[44px] w-full shrink-0 px-6 font-semibold sm:min-h-[40px] sm:w-auto">
           {current.btn}
         </Button>
       </form>
 
-      <Space size={[10, 4]} wrap className="text-xs text-[var(--c-muted-fg)]">
-        <span>{t('常用：', 'Popular:')}</span>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--c-muted-fg)]">
+        <span className="text-xs">{t('常用：', 'Popular:')}</span>
         {HOT_BY_MODE[mode].map((item) => (
           <button
             key={item}
             type="button"
             onClick={() => runHot(item)}
-            className="cursor-pointer rounded-sm px-1 py-0.5 text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]"
+            className="inline-flex min-h-[32px] cursor-pointer items-center rounded-sm px-1.5 py-0.5 text-sm text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]"
           >
             {mode === 'school' ? trSchool(item) : mode === 'major' ? trMajor(item) : trJuniorMajor(item)}
           </button>
         ))}
-      </Space>
+      </div>
     </div>
   );
 }

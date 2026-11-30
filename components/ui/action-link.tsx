@@ -1,4 +1,4 @@
-// 全站统一的站内行动链接与外部来源链接原语，杜绝 `→` / `>` / 图标尺寸混用。
+// 全站统一的站内行动链接与外部来源链接原语，确保足够触控热区与清晰可读性。
 
 import Link from 'next/link';
 import { ChevronRight, ExternalLink } from 'lucide-react';
@@ -18,13 +18,13 @@ export function ActionLink({
     <Link
       href={href}
       className={cn(
-        'group inline-flex items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]',
+        'group inline-flex min-h-[36px] items-center gap-0.5 py-1 text-sm font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]',
         className,
       )}
     >
       <span>{children}</span>
       <ChevronRight
-        size={14}
+        size={15}
         strokeWidth={1.85}
         className="shrink-0 transition-transform duration-150 [@media(hover:hover)]:group-hover:translate-x-0.5"
         aria-hidden
@@ -49,12 +49,12 @@ export function ExternalActionLink({
       target="_blank"
       rel="noreferrer"
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]',
+        'inline-flex min-h-[36px] shrink-0 items-center gap-1 py-1 text-sm font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]',
         className,
       )}
     >
       <span>{children}</span>
-      <ExternalLink size={12} strokeWidth={1.85} className="shrink-0" aria-hidden />
+      <ExternalLink size={13} strokeWidth={1.85} className="shrink-0" aria-hidden />
     </a>
   );
 }

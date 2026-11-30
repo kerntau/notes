@@ -72,23 +72,28 @@ export function HomeSchoolBoard({
             ? t('约 4,000–5,850 元/年', '~¥4,000–5,850/yr')
             : t('约 1.5–2.8 万元/年', '~¥15k–28k/yr');
         return (
-          <Link href={`/schools/${s.id}`} className="group flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <Link href={`/schools/${s.id}`} className="group flex min-w-0 items-center gap-3">
             <SchoolEmblem schoolId={s.id} badge={s.badge} name={s.name} type={s.type} size="sm" className="sm:h-9 sm:w-9" />
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="truncate text-sm font-bold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="truncate text-sm font-semibold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]">
                   {trSchool(s.name)}
                 </span>
                 <SchoolTypeTag type={s.type} />
                 {s.scoreMinRange2026 && (
                   <span className="hidden text-xs font-medium text-[var(--c-accent)] sm:inline">
-                    {t('· 含分数线', '· Cutoffs')}
+                    {t('含总分录取线', 'Cutoffs available')}
                   </span>
                 )}
               </div>
               <p className="tnum mt-0.5 truncate text-xs text-[var(--c-muted-fg)]">
-                {trCity(s.location)} · {t(`${s.latestMajorCount} 专业`, `${s.latestMajorCount} majors`)}
-                <span className="hidden sm:inline"> · {tuition}</span>
+                <span>{trCity(s.location)}</span>
+                <span className="mx-1.5 text-[var(--c-border-strong)]" aria-hidden>/</span>
+                <span>{t(`${s.latestMajorCount} 个招生专业`, `${s.latestMajorCount} majors`)}</span>
+                <span className="hidden sm:inline">
+                  <span className="mx-1.5 text-[var(--c-border-strong)]" aria-hidden>/</span>
+                  {tuition}
+                </span>
               </p>
             </div>
           </Link>
@@ -96,16 +101,16 @@ export function HomeSchoolBoard({
       },
     },
     {
-      title: t('2026计划', '2026 Quota'),
+      title: t('2026 计划', '2026 Quota'),
       dataIndex: 'latestPlan',
       key: 'latestPlan',
       align: 'right',
-      width: 98,
+      width: 100,
       sorter: (a, b) => (a.latestPlan ?? -1) - (b.latestPlan ?? -1),
-      render: (val: number | null) => <span className="tnum font-bold text-[var(--c-fg)]">{fmt(val)}</span>,
+      render: (val: number | null) => <span className="tnum font-semibold text-[var(--c-fg)]">{fmt(val)}</span>,
     },
     {
-      title: t('2026报名', '2026 Apps'),
+      title: t('2026 报名', '2026 Apps'),
       dataIndex: 'latestApplicants',
       key: 'latestApplicants',
       align: 'right',
@@ -122,7 +127,7 @@ export function HomeSchoolBoard({
       width: 104,
       sorter: (a, b) => (a.latestPlanRate ?? 999) - (b.latestPlanRate ?? 999),
       render: (val: number | null) => (
-        <span className={cn('tnum font-bold', getRateTextClass(val))}>
+        <span className={cn('tnum font-semibold', getRateTextClass(val))}>
           {val != null ? `${val}%` : '—'}
         </span>
       ),
@@ -131,8 +136,8 @@ export function HomeSchoolBoard({
 
   return (
     <section aria-labelledby="home-school-board-title" className="space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="home-school-board-title" className="text-md font-bold tracking-tight text-[var(--c-fg)]">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-[var(--c-fg)] pb-2.5">
+        <h2 id="home-school-board-title" className="text-lg font-semibold text-[var(--c-fg)]">
           {t('在招高校速览', 'Active Universities Overview')}
         </h2>
         <ActionLink href="/schools" className="hidden sm:inline-flex">
@@ -140,8 +145,9 @@ export function HomeSchoolBoard({
         </ActionLink>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-[var(--c-border)] bg-[var(--c-card)]">
-        <div className="nav-tabs-card border-b border-[var(--c-border)] px-3 sm:px-4">
+      {/* 去卡化：整表不再套圆角白卡，用顶部细线与通栏底面呈现 */}
+      <div className="border-b border-[var(--c-border)] bg-[var(--c-card)]">
+        <div className="nav-tabs-card border-b border-[var(--c-border)] px-2 sm:px-3">
           <Tabs
             size="small"
             activeKey={tab}
@@ -164,14 +170,14 @@ export function HomeSchoolBoard({
           />
         </div>
 
-        <div className="border-t border-[var(--c-border)] px-3.5 py-2.5 sm:px-4">
+        <div className="border-t border-[var(--c-border)] bg-[var(--c-bg)] px-3 py-2.5">
           <RateLegend />
         </div>
 
         <div className="flex border-t border-[var(--c-border)] sm:hidden">
           <ActionLink
             href="/schools"
-            className="flex min-h-[44px] w-full justify-center gap-1 hover:bg-[var(--c-bg)]"
+            className="flex min-h-[44px] w-full justify-center gap-1 bg-[var(--c-card)] hover:bg-[var(--c-surface)]"
           >
             {t(`查看全部 ${totalLabelCount} 所招生院校`, `View All ${totalLabelCount} Universities`)}
           </ActionLink>

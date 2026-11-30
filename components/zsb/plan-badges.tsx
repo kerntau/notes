@@ -1,8 +1,9 @@
 'use client';
 
-// 计划条目共用的办学性质微标、匹配度状态标、科目元信息（点分文本替代胶囊墙）与网报口径说明。
+// 计划条目共用的办学性质微标、匹配度状态标、科目元信息与网报口径说明。
+// 标签规范：方角 2px、1px 细框 + 状态圆点 + 透明底，消除淡彩胶囊墙与紫色彩色标签。
 
-import { Tag, Tooltip } from 'antd';
+import { Tooltip } from 'antd';
 import { useI18n } from '@/lib/i18n';
 import type { Locale } from '@/lib/ui-settings';
 import { describeEnglishWeight, getStabilityMeta } from '@/lib/zsb/metrics';
@@ -10,13 +11,48 @@ import { computeEnglishWeight, type ExamStability, type MatchKey, type Track } f
 import { cn } from '@/components/ui/cn';
 
 /** 专业可报匹配度统一语义配置（供查可报、院校详情、专业详情共用）。 */
-export const MATCH_META: Record<MatchKey, { label: string; shortLabel: string; labelEn: string; shortLabelEn: string; color: string }> = {
-  yes: { label: '专业明确可报', shortLabel: '明确可报', labelEn: 'Direct Match', shortLabelEn: 'Direct', color: 'green' },
-  category: { label: '所属大类覆盖', shortLabel: '大类覆盖', labelEn: 'Category Match', shortLabelEn: 'Category', color: 'purple' },
-  unrestricted: { label: '不限专业', shortLabel: '不限专业', labelEn: 'Open Major', shortLabelEn: 'Open', color: 'blue' },
+export const MATCH_META: Record<
+  MatchKey,
+  {
+    label: string;
+    shortLabel: string;
+    labelEn: string;
+    shortLabelEn: string;
+    dotClass: string;
+    borderClass: string;
+    textClass: string;
+  }
+> = {
+  yes: {
+    label: '专业明确可报',
+    shortLabel: '明确可报',
+    labelEn: 'Direct Match',
+    shortLabelEn: 'Direct',
+    dotClass: 'bg-[var(--c-emerald)]',
+    borderClass: 'border-[var(--c-emerald)]/50',
+    textClass: 'text-[var(--c-emerald)]',
+  },
+  category: {
+    label: '所属大类覆盖',
+    shortLabel: '大类覆盖',
+    labelEn: 'Category Match',
+    shortLabelEn: 'Category',
+    dotClass: 'bg-[var(--c-accent)]',
+    borderClass: 'border-[var(--c-accent)]/50',
+    textClass: 'text-[var(--c-accent)]',
+  },
+  unrestricted: {
+    label: '不限专业',
+    shortLabel: '不限专业',
+    labelEn: 'Open Major',
+    shortLabelEn: 'Open',
+    dotClass: 'bg-[var(--c-fg-sub)]',
+    borderClass: 'border-[var(--c-border-strong)]',
+    textClass: 'text-[var(--c-fg-sub)]',
+  },
 };
 
-/** 办学性质微标：弱对比克制排版，不再使用高饱和彩色胶囊与主信息抢焦。 */
+/** 办学性质微标：方角 2px、透明底 1px 细框 + 圆点，零淡彩填充。 */
 export function SchoolTypeTag({
   type,
   className,
@@ -30,19 +66,26 @@ export function SchoolTypeTag({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center rounded-sm border px-1.5 py-0 text-xs font-medium leading-5',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-sm border px-1.5 py-0.5 text-xs font-medium leading-4',
         isPublic
-          ? 'border-[var(--c-emerald)]/30 bg-[var(--c-emerald-soft)] text-[var(--c-emerald)]'
-          : 'border-[var(--c-border-strong)] bg-[var(--c-bg)] text-[var(--c-fg-sub)]',
+          ? 'border-[var(--c-emerald)]/50 text-[var(--c-emerald)]'
+          : 'border-[var(--c-border-strong)] text-[var(--c-fg-sub)]',
         className,
       )}
     >
-      {trSchoolType(type)}
+      <span
+        aria-hidden
+        className={cn(
+          'inline-block h-1.5 w-1.5 shrink-0 rounded-full',
+          isPublic ? 'bg-[var(--c-emerald)]' : 'bg-[var(--c-muted-fg)]',
+        )}
+      />
+      <span>{trSchoolType(type)}</span>
     </span>
   );
 }
 
-/** 专科可报匹配度主状态标（每条计划保留的唯一高频语义色标）。 */
+/** 专科可报匹配度主状态标：方角 2px、透明底细框 + 圆点 + 文字。 */
 export function MatchLevelTag({
   level,
   reason,
@@ -58,10 +101,19 @@ export function MatchLevelTag({
   const label = compact ? (isEn ? meta.shortLabelEn : meta.shortLabel) : (isEn ? meta.labelEn : meta.label);
   const localizedReason = trMatchReason(reason);
   return (
-    <Tag color={meta.color} className="m-0 text-xs">
-      {label}
-      {!compact && localizedReason ? ` · ${localizedReason}` : ''}
-    </Tag>
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1.5 rounded-sm border px-1.5 py-0.5 text-xs font-medium leading-4',
+        meta.borderClass,
+        meta.textClass,
+      )}
+    >
+      <span aria-hidden className={cn('inline-block h-1.5 w-1.5 shrink-0 rounded-full', meta.dotClass)} />
+      <span>
+        {label}
+        {!compact && localizedReason ? (isEn ? ` (${localizedReason})` : `（${localizedReason}）`) : ''}
+      </span>
+    </span>
   );
 }
 
@@ -100,7 +152,7 @@ export function buildRateScopeNote({
 
 /**
  * 渲染英语分值占比 + 专业课/教材稳定性元信息：
- * 改为轻量点分文本（保留悬停详情），仅在教材/科目发生变动时以琥珀色提示风险，避免胶囊标签墙。
+ * 去除中点串，采用清爽间距与竖线分隔，仅在教材/科目发生变动时以琥珀色提示风险。
  */
 export function ExamMetaTags({
   examStability,
@@ -124,7 +176,7 @@ export function ExamMetaTags({
   const isNew = examStability === 'new';
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-1.5 text-xs">
+    <span className="inline-flex flex-wrap items-center gap-x-2.5 text-sm">
       {weight && (
         <Tooltip title={weight.detail}>
           <span className="cursor-help text-[var(--c-muted-fg)] underline decoration-dotted underline-offset-2">
@@ -133,13 +185,13 @@ export function ExamMetaTags({
         </Tooltip>
       )}
       {weight && stability && (
-        <span className="text-[var(--c-border-strong)]" aria-hidden>·</span>
+        <span className="h-3 w-px bg-[var(--c-border-strong)]" aria-hidden />
       )}
       {stability && (
         <Tooltip title={stability.tip}>
           <span
             className={cn(
-              'cursor-help',
+              'inline-flex cursor-help items-center gap-1',
               isWarning
                 ? 'font-medium text-[var(--c-amber)]'
                 : isNew
@@ -147,7 +199,16 @@ export function ExamMetaTags({
                   : 'text-[var(--c-muted-fg)]',
             )}
           >
-            {stability.label}
+            {(isWarning || isNew) && (
+              <span
+                aria-hidden
+                className={cn(
+                  'inline-block h-1.5 w-1.5 rounded-full',
+                  isWarning ? 'bg-[var(--c-amber)]' : 'bg-[var(--c-accent)]',
+                )}
+              />
+            )}
+            <span>{stability.label}</span>
           </span>
         </Tooltip>
       )}

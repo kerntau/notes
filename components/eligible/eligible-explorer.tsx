@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   Badge,
   Button,
-  Card,
   Checkbox,
   Collapse,
   Divider,
@@ -232,7 +231,7 @@ export function EligibleExplorer() {
           key,
           title: g.title,
           href: g.href,
-          sub: t(`${totalSchools} 校 · ${fmt(totalSeats)} 人`, `${totalSchools} schools · ${fmt(totalSeats)} seats`),
+          sub: t(`${totalSchools} 校，计划 ${fmt(totalSeats)} 人`, `${totalSchools} schools, ${fmt(totalSeats)} seats`),
           totalSeats,
           items: g.items,
         };
@@ -311,7 +310,7 @@ export function EligibleExplorer() {
     <div className="space-y-4">
       {juniorMajor && (
         <div className="space-y-1.5">
-          <p className="text-xs font-semibold text-[var(--c-fg-sub)]">{t('确定可报范围', 'Match Level')}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">{t('确定可报范围', 'Match Level')}</p>
           {(['yes', 'category', 'unrestricted'] as const).map((k) => {
             const active = filters.matchLevels.includes(k);
             return (
@@ -320,8 +319,10 @@ export function EligibleExplorer() {
                 type="button"
                 onClick={() => toggleMatch(k)}
                 className={cn(
-                  'flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs transition-colors',
-                  active ? 'bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]' : 'text-[var(--c-fg-sub)] hover:bg-[var(--c-bg)]',
+                  'flex min-h-[36px] w-full cursor-pointer items-center justify-between rounded-sm px-2.5 py-1.5 text-sm transition-colors',
+                  active
+                    ? 'bg-[var(--c-fg)] font-medium text-[var(--c-card)]'
+                    : 'text-[var(--c-fg-sub)] hover:bg-[var(--c-surface)]',
                 )}
               >
                 <span>{isEn ? MATCH_META[k].labelEn : MATCH_META[k].label}</span>
@@ -333,7 +334,7 @@ export function EligibleExplorer() {
       )}
 
       <div className="space-y-1.5">
-        <p className="text-xs font-semibold text-[var(--c-fg-sub)]">{t('办学性质', 'School Type')}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">{t('办学性质', 'School Type')}</p>
         {([
           ['all', t('全部院校', 'All Schools')],
           ['公办', t('公办本科', 'Public')],
@@ -346,8 +347,10 @@ export function EligibleExplorer() {
               type="button"
               onClick={() => { setFilters((p) => ({ ...p, schoolType: k })); update({ type: k === 'all' ? '' : k }); }}
               className={cn(
-                'flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs transition-colors',
-                active ? 'bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]' : 'text-[var(--c-fg-sub)] hover:bg-[var(--c-bg)]',
+                'flex min-h-[36px] w-full cursor-pointer items-center justify-between rounded-sm px-2.5 py-1.5 text-sm transition-colors',
+                active
+                  ? 'bg-[var(--c-fg)] font-medium text-[var(--c-card)]'
+                  : 'text-[var(--c-fg-sub)] hover:bg-[var(--c-surface)]',
               )}
             >
               <span>{label}</span>
@@ -358,7 +361,7 @@ export function EligibleExplorer() {
       </div>
 
       <div className="space-y-1.5">
-        <p className="text-xs font-semibold text-[var(--c-fg-sub)]">{t('专业课门数', 'Major Exam Count')}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">{t('专业课门数', 'Major Exam Count')}</p>
         <Segmented<QueryFilters['courseCount']>
           block
           size="small"
@@ -376,7 +379,7 @@ export function EligibleExplorer() {
       </div>
 
       <div className="space-y-1">
-        <p className="text-xs font-semibold text-[var(--c-fg-sub)]">{t('英语分值权重', 'English Score Weight')}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">{t('英语分值权重', 'English Score Weight')}</p>
         <Select
           allowClear
           placeholder={t('不限英语权重', 'Any English weight')}
@@ -392,7 +395,7 @@ export function EligibleExplorer() {
       </div>
 
       <div className="space-y-1">
-        <p className="text-xs font-semibold text-[var(--c-fg-sub)]">{t('学科门类', 'Discipline')}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">{t('学科门类', 'Discipline')}</p>
         <Select
           allowClear
           placeholder={t('全部门类', 'All Disciplines')}
@@ -404,7 +407,7 @@ export function EligibleExplorer() {
       </div>
 
       <div className="space-y-1">
-        <p className="text-xs font-semibold text-[var(--c-fg-sub)]">{t('所在城市', 'City')}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">{t('所在城市', 'City')}</p>
         <Select
           allowClear
           placeholder={t('全部城市', 'All Cities')}
@@ -416,7 +419,7 @@ export function EligibleExplorer() {
       </div>
 
       <div className="space-y-1">
-        <p className="text-xs font-semibold text-[var(--c-fg-sub)]">{t('学费上限（含公办标准）', 'Max Tuition')}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">{t('学费上限（含公办标准）', 'Max Tuition')}</p>
         <Select
           allowClear
           placeholder={t('不限学费', 'Any Tuition')}
@@ -428,13 +431,13 @@ export function EligibleExplorer() {
           }}
           className="w-full"
         />
-        <p className="text-xs leading-4 text-[var(--c-muted-fg)]">
+        <p className="text-xs leading-5 text-[var(--c-muted-fg)]">
           {t('≥6,000 元自动保留公办本科标准', '≥¥6,000 automatically keeps public universities')}
         </p>
       </div>
 
       <div className="space-y-1">
-        <p className="text-xs font-semibold text-[var(--c-fg-sub)]">{t('专业课关键词', 'Exam Subject Keyword')}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">{t('专业课关键词', 'Exam Subject Keyword')}</p>
         <Input
           allowClear
           placeholder={t('如：管理学、护理、C语言', 'e.g., 管理学, 护理, C语言')}
@@ -448,7 +451,7 @@ export function EligibleExplorer() {
       </div>
 
       <div className="space-y-1">
-        <p className="text-xs font-semibold text-[var(--c-fg-sub)]">{t('校名或本科专业', 'School or Major Keyword')}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">{t('校名或本科专业', 'School or Major Keyword')}</p>
         <Input
           allowClear
           placeholder={t('关键词过滤', 'Filter by keyword')}
@@ -459,7 +462,7 @@ export function EligibleExplorer() {
 
       <Divider className="my-2" />
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2.5">
         <Checkbox
           checked={filters.onlyStable}
           onChange={(e) => {
@@ -468,7 +471,7 @@ export function EligibleExplorer() {
             update({ onlyStable: checked ? '1' : '' });
           }}
         >
-          <span className="text-xs">{t('仅看科目稳定（2–3年未变）', 'Stable exams only (2–3 yrs)')}</span>
+          <span className="text-sm">{t('仅看科目稳定（2–3年未变）', 'Stable exams only (2–3 yrs)')}</span>
         </Checkbox>
         <Checkbox
           checked={filters.excludeMath}
@@ -478,13 +481,13 @@ export function EligibleExplorer() {
             update({ excludeMath: checked ? '1' : '' });
           }}
         >
-          <span className="text-xs">{t('排除考高数', 'Exclude Advanced Math')}</span>
+          <span className="text-sm">{t('排除考高数', 'Exclude Advanced Math')}</span>
         </Checkbox>
         <Checkbox
           checked={filters.onlyPositive}
           onChange={(e) => setFilters((p) => ({ ...p, onlyPositive: e.target.checked }))}
         >
-          <span className="text-xs">{t(`仅看${trackShort}有计划`, `Only ${trackShort} with quota > 0`)}</span>
+          <span className="text-sm">{t(`仅看${trackShort}有计划`, `Only ${trackShort} with quota > 0`)}</span>
         </Checkbox>
       </div>
     </div>
@@ -563,60 +566,52 @@ export function EligibleExplorer() {
         {filterPanel}
       </Drawer>
 
-      <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[248px_minmax(0,1fr)]">
-        <div className="hidden lg:sticky lg:top-[76px] lg:block">
-          <Card
-            size="small"
-            title={t('条件筛选', 'Filters')}
-            extra={
-              <Button type="link" size="small" onClick={reset} className="px-0 text-xs">
-                {t('重置', 'Reset')}
-              </Button>
-            }
-          >
-            {filterPanel}
-          </Card>
-        </div>
+      <div className="grid items-start gap-6 lg:grid-cols-[256px_minmax(0,1fr)]">
+        <aside className="hidden border-t-2 border-[var(--c-fg)] bg-[var(--c-card)] p-4 lg:sticky lg:top-[76px] lg:block">
+          <div className="mb-3 flex items-center justify-between border-b border-[var(--c-border)] pb-2.5">
+            <h2 className="text-base font-semibold text-[var(--c-fg)]">{t('条件筛选', 'Filters')}</h2>
+            <Button type="link" size="small" onClick={reset} className="px-0 text-sm">
+              {t('重置', 'Reset')}
+            </Button>
+          </div>
+          {filterPanel}
+        </aside>
 
-        <div className="min-w-0 space-y-4">
-          {/* 顶置轻量「专业格局诊断条」 */}
-          {!loading && sorted.length > 0 && (
-            <Card size="small">
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="tnum grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-1.5 text-xs">
-                    <div className="rounded-md bg-[var(--c-bg)] px-2.5 py-2 sm:bg-transparent sm:p-0">
-                      <span className="text-[var(--c-muted-fg)]">{t('公办席位比', 'Public Share')}</span>
-                      <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5 sm:mt-0 sm:ml-1.5 sm:inline-flex">
-                        <strong className="font-mono text-sm text-[var(--c-fg)]">
-                          {diag.publicSeatSharePct != null ? `${diag.publicSeatSharePct}%` : '—'}
-                        </strong>
-                        <span className="text-[var(--c-muted-fg)]">
-                          {t(
-                            `基准 ${PROVINCE_BENCHMARK_2026.publicSharePct}% · 公${diag.publicSchools}/民${diag.privateSchools}校`,
-                            `Avg ${PROVINCE_BENCHMARK_2026.publicSharePct}% · ${diag.publicSchools} Pub / ${diag.privateSchools} Pri`,
-                          )}
-                        </span>
-                      </div>
+        <div className="min-w-0 space-y-5">
+          {/* 合并诊断摘要与结果工具栏为单一扁平细线带，消除多卡片嵌套 */}
+          <div className="space-y-3.5 border-y border-[var(--c-border)] bg-[var(--c-card)] px-4 py-4 sm:px-5">
+            {!loading && sorted.length > 0 && (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="tnum flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+                    <div>
+                      <span className="text-[var(--c-muted-fg)]">{t('公办席位比：', 'Public Share: ')}</span>
+                      <strong className="font-semibold text-[var(--c-fg)]">
+                        {diag.publicSeatSharePct != null ? `${diag.publicSeatSharePct}%` : '—'}
+                      </strong>
+                      <span className="ml-2 text-xs text-[var(--c-muted-fg)]">
+                        {t(
+                          `全省基准 ${PROVINCE_BENCHMARK_2026.publicSharePct}%（公办 ${diag.publicSchools} 校 / 民办 ${diag.privateSchools} 校）`,
+                          `Avg ${PROVINCE_BENCHMARK_2026.publicSharePct}% (${diag.publicSchools} Pub / ${diag.privateSchools} Pri)`,
+                        )}
+                      </span>
                     </div>
 
-                    <div className="rounded-md bg-[var(--c-bg)] px-2.5 py-2 sm:bg-transparent sm:p-0">
-                      <span className="text-[var(--c-muted-fg)]">{t('计划/报名比', 'Quota/App Ratio')}</span>
-                      <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5 sm:mt-0 sm:ml-1.5 sm:inline-flex">
-                        <strong className={cn('font-mono text-sm', getRateTextClass(diag.weightedRatePct))}>
-                          {diag.weightedRatePct != null ? `${diag.weightedRatePct}%` : '—'}
-                        </strong>
-                        <span className="text-[var(--c-muted-fg)]">
-                          {t('公 ', 'Pub ')}
-                          <span className={cn('font-semibold', getRateTextClass(diag.publicWeightedRatePct))}>
-                            {diag.publicWeightedRatePct != null ? `${diag.publicWeightedRatePct}%` : '—'}
-                          </span>
-                          {t(' / 民 ', ' / Pri ')}
-                          <span className={cn('font-semibold', getRateTextClass(diag.privateWeightedRatePct))}>
-                            {diag.privateWeightedRatePct != null ? `${diag.privateWeightedRatePct}%` : '—'}
-                          </span>
+                    <div>
+                      <span className="text-[var(--c-muted-fg)]">{t('计划/报名比：', 'Quota/App Ratio: ')}</span>
+                      <strong className={cn('font-semibold', getRateTextClass(diag.weightedRatePct))}>
+                        {diag.weightedRatePct != null ? `${diag.weightedRatePct}%` : '—'}
+                      </strong>
+                      <span className="ml-2 text-xs text-[var(--c-muted-fg)]">
+                        {t('公办 ', 'Pub ')}
+                        <span className={cn('font-semibold', getRateTextClass(diag.publicWeightedRatePct))}>
+                          {diag.publicWeightedRatePct != null ? `${diag.publicWeightedRatePct}%` : '—'}
                         </span>
-                      </div>
+                        {t(' / 民办 ', ' / Pri ')}
+                        <span className={cn('font-semibold', getRateTextClass(diag.privateWeightedRatePct))}>
+                          {diag.privateWeightedRatePct != null ? `${diag.privateWeightedRatePct}%` : '—'}
+                        </span>
+                      </span>
                     </div>
                   </div>
 
@@ -626,8 +621,8 @@ export function EligibleExplorer() {
                 </div>
 
                 {diag.topCourses.length > 0 && (
-                  <div className="scroll-x-thin flex items-center gap-1.5 border-t border-[var(--c-border)] pt-2.5 text-xs sm:flex-wrap">
-                    <span className="shrink-0 text-[var(--c-muted-fg)]">{t('高频专业课：', 'Common Exams:')}</span>
+                  <div className="scroll-x-thin flex items-center gap-2 border-t border-[var(--c-border)] pt-3 text-sm sm:flex-wrap">
+                    <span className="shrink-0 text-xs font-medium text-[var(--c-muted-fg)]">{t('高频专业课：', 'Common Exams:')}</span>
                     {diag.topCourses.map((c) => {
                       const active = filters.courseQuery.trim() === c.course;
                       return (
@@ -647,63 +642,61 @@ export function EligibleExplorer() {
                     })}
                   </div>
                 )}
-              </div>
-            </Card>
-          )}
+              </>
+            )}
 
-          <Card size="small">
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="tnum text-sm text-[var(--c-fg-sub)]">
-                  {isEn ? (
-                    <>
-                      <strong className="text-[var(--c-fg)]">{sorted.length}</strong> plans ·{' '}
-                      <strong className="text-[var(--c-fg)]">{result.schools}</strong> schools ·{' '}
-                      <strong className="text-[var(--c-accent)]">{fmt(result.seats)}</strong> seats
-                    </>
-                  ) : (
-                    <>
-                      <strong className="text-[var(--c-fg)]">{sorted.length}</strong> 条计划 ·{' '}
-                      <strong className="text-[var(--c-fg)]">{result.schools}</strong> 所院校 ·{' '}
-                      <strong className="text-[var(--c-accent)]">{fmt(result.seats)}</strong> 人
-                    </>
-                  )}
-                </p>
+            <div className={cn('flex flex-wrap items-center justify-between gap-3', !loading && sorted.length > 0 && 'border-t border-[var(--c-border)] pt-3')}>
+              <p className="tnum text-sm text-[var(--c-fg-sub)]">
+                {isEn ? (
+                  <>
+                    <strong className="font-semibold text-[var(--c-fg)]">{sorted.length}</strong> plans,{' '}
+                    <strong className="font-semibold text-[var(--c-fg)]">{result.schools}</strong> schools,{' '}
+                    <strong className="font-semibold text-[var(--c-accent)]">{fmt(result.seats)}</strong> seats
+                  </>
+                ) : (
+                  <>
+                    共 <strong className="font-semibold text-[var(--c-fg)]">{sorted.length}</strong> 条计划，涉及{' '}
+                    <strong className="font-semibold text-[var(--c-fg)]">{result.schools}</strong> 所院校，计划{' '}
+                    <strong className="font-semibold text-[var(--c-accent)]">{fmt(result.seats)}</strong> 人
+                  </>
+                )}
+              </p>
 
-                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-                  <div className="scroll-x-thin max-w-full">
-                    <Segmented<GroupMode>
-                      size="small"
-                      value={groupMode}
-                      onChange={setGroupMode}
-                      options={[
-                        { value: 'major', label: t('按专业', 'By Major') },
-                        { value: 'schoolType', label: t('按公办/民办', 'Public/Private') },
-                        { value: 'course', label: t('按科目', 'By Exam') },
-                        { value: 'flat', label: t('平铺', 'Flat') },
-                      ]}
-                    />
-                  </div>
-                  <Select
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                <div className="scroll-x-thin max-w-full">
+                  <Segmented<GroupMode>
                     size="small"
-                    value={sortMode}
-                    options={sortOptions}
-                    onChange={(v) => {
-                      const next = (v as SortMode) || 'plan';
-                      setSortMode(next);
-                      update({ sort: next === 'plan' ? '' : next });
-                    }}
-                    className="w-full shrink-0 sm:w-[176px]"
+                    value={groupMode}
+                    onChange={setGroupMode}
+                    options={[
+                      { value: 'major', label: t('按专业', 'By Major') },
+                      { value: 'schoolType', label: t('按公办/民办', 'Public/Private') },
+                      { value: 'course', label: t('按科目', 'By Exam') },
+                      { value: 'flat', label: t('平铺', 'Flat') },
+                    ]}
                   />
                 </div>
+                <Select
+                  size="small"
+                  value={sortMode}
+                  options={sortOptions}
+                  onChange={(v) => {
+                    const next = (v as SortMode) || 'plan';
+                    setSortMode(next);
+                    update({ sort: next === 'plan' ? '' : next });
+                  }}
+                  className="w-full shrink-0 sm:w-[184px]"
+                />
               </div>
-
-              <RateLegend className="border-t border-[var(--c-border)] pt-2" />
             </div>
-          </Card>
+
+            <RateLegend className="border-t border-[var(--c-border)] pt-2.5" />
+          </div>
 
           {loading || (computing && sorted.length === 0) ? (
-            <Card><Skeleton active paragraph={{ rows: 6 }} /></Card>
+            <div className="border border-[var(--c-border)] bg-[var(--c-card)] p-5">
+              <Skeleton active paragraph={{ rows: 6 }} />
+            </div>
           ) : sorted.length === 0 ? (
             <EmptyState
               title={t('没有符合条件的招生计划', 'No matching enrollment plans')}
@@ -730,30 +723,30 @@ export function EligibleExplorer() {
                 {
                   key: 'unmatched-verify',
                   label: (
-                    <span className="tnum text-xs font-semibold text-[var(--c-amber)]">
+                    <span className="tnum text-sm font-semibold text-[var(--c-amber)]">
                       {t(
-                        `待致电招办核实：模糊口径 (${result.unmatchedVague.length}) · 范围未公布 (${result.unmatchedUnavailable.length})`,
-                        `Verify with Admissions Office: Ambiguous (${result.unmatchedVague.length}) · Unspecified (${result.unmatchedUnavailable.length})`,
+                        `待致电招办核实：模糊口径 (${result.unmatchedVague.length})，范围未公布 (${result.unmatchedUnavailable.length})`,
+                        `Verify with Admissions Office: Ambiguous (${result.unmatchedVague.length}), Unspecified (${result.unmatchedUnavailable.length})`,
                       )}
                     </span>
                   ),
                   children: (
-                    <div className="space-y-3 text-xs">
+                    <div className="space-y-3 text-sm">
                       <p className="text-[var(--c-fg-sub)]">
                         {t(
                           '以下计划因简章写「相同或相近专业」、附带前置条件或暂未公布范围，未计入确定可报列表，填报前请致电高校招办确认。',
                           'These programs use vague wording (e.g., "related majors"), extra prerequisites, or unpublished eligibility and are excluded from confirmed matches—confirm directly with the university.',
                         )}
                       </p>
-                      <ul className="divide-y divide-[var(--c-border)] rounded-md border border-[var(--c-border)] bg-[var(--c-card)]">
+                      <ul className="divide-y divide-[var(--c-border)] border border-[var(--c-border)] bg-[var(--c-card)]">
                         {[
                           ...result.unmatchedVague.map((item) => ({ item, isVague: true })),
                           ...result.unmatchedUnavailable.map((item) => ({ item, isVague: false })),
                         ].map(({ item, isVague }) => (
-                          <li key={`${isVague ? 'v' : 'u'}-${item.id}`} className="space-y-1 px-3.5 py-2.5">
+                          <li key={`${isVague ? 'v' : 'u'}-${item.id}`} className="space-y-1 px-4 py-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <Link href={`/schools/${item.row.schoolId}`} className="font-bold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Link href={`/schools/${item.row.schoolId}`} className="font-semibold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
                                   {trSchool(item.row.school)}
                                 </Link>
                                 <span className="text-[var(--c-muted-fg)]">/</span>
@@ -761,16 +754,23 @@ export function EligibleExplorer() {
                                   {trMajor(item.row.major)}
                                 </Link>
                                 <SchoolTypeTag type={item.row.type} />
-                                <Tag color={isVague ? 'orange' : 'default'} className="m-0 text-xs">
+                                <span
+                                  className={cn(
+                                    'inline-flex items-center rounded-sm border px-1.5 py-0.5 text-xs font-medium leading-4',
+                                    isVague
+                                      ? 'border-[var(--c-amber)]/50 text-[var(--c-amber)]'
+                                      : 'border-[var(--c-border-strong)] text-[var(--c-muted-fg)]',
+                                  )}
+                                >
                                   {isVague ? t('模糊/前置条件', 'Ambiguous') : t('范围未公布', 'Unspecified')}
-                                </Tag>
+                                </span>
                               </div>
-                              <span className="tnum font-mono font-semibold text-[var(--c-fg)]">
+                              <span className="tnum font-semibold text-[var(--c-fg)]">
                                 {t(`${fmt(item.plan)} 人`, fmt(item.plan))}
                               </span>
                             </div>
                             {item.row.scope && (
-                              <p className="text-[var(--c-muted-fg)]">{t('简章原文：', 'Charter text: ')}{item.row.scope}</p>
+                              <p className="text-sm text-[var(--c-muted-fg)]">{t('简章原文：', 'Charter text: ')}{item.row.scope}</p>
                             )}
                           </li>
                         ))}

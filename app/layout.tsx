@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
-import { Geist, Noto_Sans_SC, Plus_Jakarta_Sans } from 'next/font/google';
+import { Geist, Noto_Sans_SC } from 'next/font/google';
 import './global.css';
 import { Providers } from './providers';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { MobileTabBar } from '@/components/mobile-tab-bar';
 import { PwaManager } from '@/components/pwa-manager';
+import { ChunkRecovery } from '@/components/chunk-recovery';
 import { PromoModalHost } from '@/components/promo-modal';
 import { SkipLink } from '@/components/ui/skip-link';
 import { JsonLd } from '@/components/seo/json-ld';
@@ -24,21 +25,14 @@ import {
   SITE_NAME,
 } from '@/lib/seo';
 
-/** 英文与拉丁正文字体：几何温润，与中文黑体重心自然衔接 */
-const plusJakarta = Plus_Jakarta_Sans({
+/** 拉丁字符与数字主字体：Geist，原生 tabular-nums 等宽对齐 */
+const geist = Geist({
   subsets: ['latin'],
   variable: '--font-latin',
   display: 'swap',
 });
 
-/** 精密数据与数字字体：挺拔锐利，原生 tabular-nums 等宽对齐 */
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-num',
-  display: 'swap',
-});
-
-/** 中文字体：思源黑体 Variable 可变字体，全字重细腻平滑、跨平台告别微软雅黑 */
+/** 中文字体：思源黑体 Variable 可变字体 */
 const notoSansSC = Noto_Sans_SC({
   subsets: ['latin'],
   variable: '--font-noto-sc',
@@ -92,13 +86,14 @@ export const metadata: Metadata = {
   manifest: withBase('/site.webmanifest'),
   icons: {
     icon: [
-      { url: withBase('/favicon-48x48.png'), sizes: '48x48', type: 'image/png' },
-      { url: withBase('/favicon-192x192.png'), sizes: '192x192', type: 'image/png' },
-      { url: withBase('/logo.svg'), type: 'image/svg+xml' },
-      { url: withBase('/favicon-32x32.png'), sizes: '32x32', type: 'image/png' },
-      { url: withBase('/favicon.ico') },
+      { url: withBase('/logo.svg?v=2'), type: 'image/svg+xml' },
+      { url: withBase('/favicon-48x48.png?v=2'), sizes: '48x48', type: 'image/png' },
+      { url: withBase('/favicon-32x32.png?v=2'), sizes: '32x32', type: 'image/png' },
+      { url: withBase('/favicon-192x192.png?v=2'), sizes: '192x192', type: 'image/png' },
+      { url: withBase('/favicon.ico?v=2') },
     ],
-    apple: withBase('/apple-touch-icon.png'),
+    shortcut: withBase('/favicon.ico?v=2'),
+    apple: withBase('/apple-touch-icon.png?v=2'),
   },
   openGraph: {
     type: 'website',
@@ -118,8 +113,9 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-Hans" data-theme="light" className={`${plusJakarta.variable} ${geist.variable} ${notoSansSC.variable}`} suppressHydrationWarning>
+    <html lang="zh-Hans" data-theme="light" translate="no" className={`notranslate ${geist.variable} ${notoSansSC.variable}`} suppressHydrationWarning>
       <head>
+        <meta name="google" content="notranslate" />
         <script dangerouslySetInnerHTML={{ __html: UI_INIT_SCRIPT }} />
         <JsonLd data={[buildWebSiteJsonLd(), buildDatasetJsonLd()]} />
       </head>
@@ -132,6 +128,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <SiteFooter />
             <MobileTabBar />
             <PwaManager />
+            <ChunkRecovery />
             <PromoModalHost />
           </div>
         </Providers>

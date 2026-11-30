@@ -2,7 +2,7 @@
 
 // 「院校 × 专业」历年计划、报名人数与最低分走势条 + AntD Collapse 历年明细表。
 
-import { Collapse, Tag } from 'antd';
+import { Collapse } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useI18n } from '@/lib/i18n';
 import type { PlanHistoryPoint } from '@/lib/zsb/query';
@@ -45,10 +45,10 @@ export function PlanHistoryStrip({
   const hasExtraDetail = history.length > 1 || history.some((h) => h.applicants != null || h.admitted != null || h.minScore != null);
 
   const columns: ColumnsType<PlanHistoryPoint> = [
-    { title: t('年份', 'Year'), dataIndex: 'year', key: 'year', width: 64, render: (y: number) => <span className="font-mono font-semibold">{y}</span> },
-    { title: t('总计划', 'Total'), dataIndex: 'total', key: 'total', align: 'right', render: (v) => <span className="tnum font-mono">{fmt(v)}</span> },
-    { title: t('普通', 'Regular'), dataIndex: 'regular', key: 'regular', align: 'right', render: (v) => <span className="tnum font-mono">{fmt(v)}</span> },
-    { title: t('报名', 'Apps'), dataIndex: 'applicants', key: 'applicants', align: 'right', render: (v) => <span className="tnum font-mono">{v != null ? fmt(v) : '—'}</span> },
+    { title: t('年份', 'Year'), dataIndex: 'year', key: 'year', width: 64, render: (y: number) => <span className="tnum font-semibold">{y}</span> },
+    { title: t('总计划', 'Total'), dataIndex: 'total', key: 'total', align: 'right', render: (v) => <span className="tnum">{fmt(v)}</span> },
+    { title: t('普通', 'Regular'), dataIndex: 'regular', key: 'regular', align: 'right', render: (v) => <span className="tnum">{fmt(v)}</span> },
+    { title: t('报名', 'Apps'), dataIndex: 'applicants', key: 'applicants', align: 'right', render: (v) => <span className="tnum">{v != null ? fmt(v) : '—'}</span> },
     {
       title: t('计划/报名', 'Ratio'),
       key: 'rate',
@@ -57,19 +57,19 @@ export function PlanHistoryStrip({
         const r = ratePct(pt.regular ?? pt.total, pt.applicants);
         if (r == null) return '—';
         return (
-          <span className={cn('tnum font-mono font-semibold', getRateTextClass(r))}>
+          <span className={cn('tnum font-semibold', getRateTextClass(r))}>
             {r}%
           </span>
         );
       },
     },
-    { title: t('实录', 'Admitted'), dataIndex: 'admitted', key: 'admitted', align: 'right', render: (v) => <span className="tnum font-mono">{v != null ? fmt(v) : '—'}</span> },
+    { title: t('实录', 'Admitted'), dataIndex: 'admitted', key: 'admitted', align: 'right', render: (v) => <span className="tnum">{v != null ? fmt(v) : '—'}</span> },
     {
       title: t('最低分', 'Min Score'),
       dataIndex: 'minScore',
       key: 'minScore',
       align: 'right',
-      render: (v) => (v != null ? <span className="tnum font-mono font-semibold text-[var(--c-emerald)]">{v}</span> : '—'),
+      render: (v) => (v != null ? <span className="tnum font-semibold text-[var(--c-emerald)]">{v}</span> : '—'),
     },
   ];
 
@@ -77,7 +77,7 @@ export function PlanHistoryStrip({
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-xs text-[var(--c-muted-fg)]">
-          {anyApplicants ? t('历年(计划/报)：', 'History (Quota/Apps):') : t('历年计划：', 'Quota History:')}
+          {anyApplicants ? t('历年（计划/报）：', 'History (Quota/Apps):') : t('历年计划：', 'Quota History:')}
         </span>
         {recent.map((pt) => {
           const v = valOf(pt);
@@ -88,13 +88,13 @@ export function PlanHistoryStrip({
             <span
               key={pt.year}
               title={t(
-                `${pt.year}年 总计划 ${fmt(pt.total)} 人${pt.regular != null ? `（普通 ${fmt(pt.regular)}）` : ''}${pt.applicants != null ? ` · 报名 ${fmt(pt.applicants)} 人` : ''}${r != null ? ` · 计划/报名 ${r}%` : ''}${pt.minScore != null ? ` · 最低分 ${pt.minScore}` : ''}`,
-                `${pt.year}: Total ${fmt(pt.total)}${pt.regular != null ? ` (Reg ${fmt(pt.regular)})` : ''}${pt.applicants != null ? ` · Apps ${fmt(pt.applicants)}` : ''}${r != null ? ` · Ratio ${r}%` : ''}${pt.minScore != null ? ` · Min ${pt.minScore}` : ''}`,
+                `${pt.year}年 总计划 ${fmt(pt.total)} 人${pt.regular != null ? `（普通 ${fmt(pt.regular)}）` : ''}${pt.applicants != null ? `，报名 ${fmt(pt.applicants)} 人` : ''}${r != null ? `，计划/报名 ${r}%` : ''}${pt.minScore != null ? `，最低分 ${pt.minScore}` : ''}`,
+                `${pt.year}: Total ${fmt(pt.total)}${pt.regular != null ? ` (Reg ${fmt(pt.regular)})` : ''}${pt.applicants != null ? `, Apps ${fmt(pt.applicants)}` : ''}${r != null ? `, Ratio ${r}%` : ''}${pt.minScore != null ? `, Min ${pt.minScore}` : ''}`,
               )}
               className={cn(
                 'tnum relative inline-flex items-center gap-1 overflow-hidden rounded-sm border px-2 py-0.5 text-xs leading-5',
                 isCur
-                  ? 'border-[var(--c-accent)]/40 bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]'
+                  ? 'border-[var(--c-accent)] font-semibold text-[var(--c-accent)]'
                   : 'border-[var(--c-border)] bg-[var(--c-bg)] text-[var(--c-fg-sub)]',
               )}
             >
@@ -106,7 +106,7 @@ export function PlanHistoryStrip({
                   backgroundColor: isCur ? 'var(--c-accent)' : 'var(--c-border-strong)',
                 }}
               />
-              <span className="font-mono opacity-65">&apos;{String(pt.year).slice(2)}</span>
+              <span className="opacity-70">&apos;{String(pt.year).slice(2)}</span>
               <span>{fmt(v)}</span>
               {pt.applicants != null && (
                 <span className={isCur ? 'opacity-75' : 'text-[var(--c-muted-fg)]'}>
@@ -118,11 +118,20 @@ export function PlanHistoryStrip({
         })}
 
         {isNewInYear ? (
-          <Tag color="blue" className="m-0 text-xs">{t(`${activeYear} 新增`, `New in ${activeYear}`)}</Tag>
+          <span className="inline-flex items-center rounded-sm border border-[var(--c-accent)]/50 px-1.5 py-0.5 text-xs font-medium leading-4 text-[var(--c-accent)]">
+            {t(`${activeYear} 新增`, `New in ${activeYear}`)}
+          </span>
         ) : delta !== null && delta !== 0 ? (
-          <Tag color={delta > 0 ? 'green' : 'orange'} className="tnum m-0 font-mono text-xs">
+          <span
+            className={cn(
+              'tnum inline-flex items-center rounded-sm border px-1.5 py-0.5 text-xs font-medium leading-4',
+              delta > 0
+                ? 'border-[var(--c-emerald)]/50 text-[var(--c-emerald)]'
+                : 'border-[var(--c-amber)]/50 text-[var(--c-amber)]',
+            )}
+          >
             {delta > 0 ? `+${delta}` : `${delta}`}
-          </Tag>
+          </span>
         ) : null}
       </div>
 
@@ -138,8 +147,8 @@ export function PlanHistoryStrip({
               label: (
                 <span className="text-xs font-medium text-[var(--c-accent)]">
                   {t(
-                    `历年明细（${history[0].year}—${history[history.length - 1].year} · ${history.length} 年）`,
-                    `Yearly Breakdown (${history[0].year}–${history[history.length - 1].year} · ${history.length} yrs)`,
+                    `历年明细（${history[0].year}—${history[history.length - 1].year}，共 ${history.length} 年）`,
+                    `Yearly Breakdown (${history[0].year}–${history[history.length - 1].year}, ${history.length} yrs)`,
                   )}
                 </span>
               ),

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Button, Card, Checkbox, Input, Progress, Segmented, Select, Skeleton, Tag } from 'antd';
+import { Button, Checkbox, Input, Progress, Segmented, Select, Skeleton, Tag } from 'antd';
 import { ChevronRight, RotateCcw, Search } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { loadMajors, type MajorEntity } from '@/lib/zsb/data';
@@ -87,119 +87,120 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
     onlyEligible;
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      <Card size="small">
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Input
-              allowClear
-              prefix={<Search size={14} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
-              placeholder={t('搜本科专业、简拼(如 jsj/hlx)、代码或专业课', 'Search major, pinyin (e.g., jsj), code, or exam subject')}
-              value={params.q}
-              onChange={(e) => update({ q: e.target.value })}
-              className="w-full sm:min-w-[220px] sm:flex-1"
-            />
+    <div className="space-y-8">
+      {/* 扁平细线筛选带 */}
+      <div className="space-y-4 border-b border-[var(--c-border)] pb-5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Input
+            allowClear
+            prefix={<Search size={15} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
+            placeholder={t('搜本科专业、简拼(如 jsj/hlx)、代码或专业课', 'Search major, pinyin (e.g., jsj), code, or exam subject')}
+            value={params.q}
+            onChange={(e) => update({ q: e.target.value })}
+            className="w-full sm:min-w-[240px] sm:flex-1"
+          />
 
-            <div className="scroll-x-thin max-w-full">
-              <Segmented
-                value={params.status}
-                onChange={(val) => update({ status: String(val) })}
-                options={[
-                  { value: 'active', label: t(`2026在招 (${activeTotal || '—'})`, `2026 Active (${activeTotal || '—'})`) },
-                  { value: 'all', label: t(`全部历史 (${rows.length || '—'})`, `All History (${rows.length || '—'})`) },
-                ]}
-              />
-            </div>
-
-            <Select
-              value={params.sort}
+          <div className="scroll-x-thin max-w-full">
+            <Segmented
+              value={params.status}
+              onChange={(val) => update({ status: String(val) })}
               options={[
-                { value: 'latestPlan', label: t('按 2026 计划', '2026 Quota') },
-                { value: 'applicants', label: t('按 2026 报名人数', '2026 Applicants') },
-                { value: 'rateDesc', label: t('按计划/报名比', 'Quota/App Ratio') },
-                { value: 'schools', label: t('按 2026 招生校数', '2026 Schools') },
-                { value: 'publicSchools', label: t('按公办校数优先', 'Most Public Schools') },
-                { value: 'total', label: t('按历年累计计划', 'Cumulative Quota') },
-                { value: 'name', label: t('按名称', 'By Name') },
+                { value: 'active', label: t(`2026在招 (${activeTotal || '—'})`, `2026 Active (${activeTotal || '—'})`) },
+                { value: 'all', label: t(`全部历史 (${rows.length || '—'})`, `All History (${rows.length || '—'})`) },
               ]}
-              onChange={(val) => update({ sort: val || 'latestPlan' })}
-              className="w-full sm:w-[156px]"
             />
+          </div>
 
-            {dirty && (
-              <Button
-                type="link"
-                icon={<RotateCcw size={13} strokeWidth={1.85} aria-hidden />}
-                onClick={() => {
-                  setOnlyEligible(false);
-                  update(DEFAULTS);
-                }}
-              >
-                {t('重置', 'Reset')}
-              </Button>
+          <Select
+            value={params.sort}
+            options={[
+              { value: 'latestPlan', label: t('按 2026 计划', '2026 Quota') },
+              { value: 'applicants', label: t('按 2026 报名人数', '2026 Applicants') },
+              { value: 'rateDesc', label: t('按计划/报名比', 'Quota/App Ratio') },
+              { value: 'schools', label: t('按 2026 招生校数', '2026 Schools') },
+              { value: 'publicSchools', label: t('按公办校数优先', 'Most Public Schools') },
+              { value: 'total', label: t('按历年累计计划', 'Cumulative Quota') },
+              { value: 'name', label: t('按名称', 'By Name') },
+            ]}
+            onChange={(val) => update({ sort: val || 'latestPlan' })}
+            className="w-full sm:w-[164px]"
+          />
+
+          {dirty && (
+            <Button
+              type="link"
+              icon={<RotateCcw size={14} strokeWidth={1.85} aria-hidden />}
+              onClick={() => {
+                setOnlyEligible(false);
+                update(DEFAULTS);
+              }}
+            >
+              {t('重置', 'Reset')}
+            </Button>
+          )}
+        </div>
+
+        {categoryCounts.length > 0 && (
+          <div className="scroll-x-thin flex items-center gap-2 border-t border-[var(--c-border)] pt-3 sm:flex-wrap">
+            <Tag.CheckableTag
+              checked={params.category === ''}
+              onChange={() => update({ category: '' })}
+              className="tnum shrink-0"
+            >
+              <span className="inline-flex items-center whitespace-nowrap">
+                {t(`全部门类 (${poolByStatus.length})`, `All Disciplines (${poolByStatus.length})`)}
+              </span>
+            </Tag.CheckableTag>
+            {categoryCounts.map((c) => {
+              const active = params.category === c.name;
+              return (
+                <Tag.CheckableTag
+                  key={c.name}
+                  checked={active}
+                  onChange={() => update({ category: active ? '' : c.name })}
+                  className="tnum shrink-0"
+                >
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <CategoryGlyph category={c.name} size={13} active={active} />
+                    <span>{trCategory(c.name)} ({c.count})</span>
+                  </span>
+                </Tag.CheckableTag>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="tnum flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--c-border)] pt-3 text-sm">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-medium text-[var(--c-fg)]">
+              {loading ? t('载入中…', 'Loading…') : t(`共 ${filtered.length} 个本科专业`, `${filtered.length} bachelor majors`)}
+            </span>
+            {hasJunior && (
+              <>
+                <span className="h-3.5 w-px bg-[var(--c-border-strong)]" aria-hidden />
+                <span className="inline-flex items-center rounded-sm border border-[var(--c-accent)]/50 px-2 py-0.5 text-xs font-medium text-[var(--c-accent)]">
+                  {t(`已联动「${juniorMajor}」`, `Linked: ${trJuniorMajor(juniorMajor)}`)}
+                  {readySummary ? t(`，可报 ${byMajor.size} 个专业`, `, ${byMajor.size} eligible`) : t('，计算中…', ', calculating…')}
+                </span>
+                <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
+                  <span className="text-sm font-medium text-[var(--c-fg)]">{t('仅看我可报', 'Eligible Only')}</span>
+                </Checkbox>
+                <ActionLink href="/eligible">{t('切换', 'Change')}</ActionLink>
+              </>
             )}
           </div>
-
-          {categoryCounts.length > 0 && (
-            <div className="scroll-x-thin flex items-center gap-1.5 border-t border-[var(--c-border)] pt-2.5 sm:flex-wrap">
-              <Tag.CheckableTag
-                checked={params.category === ''}
-                onChange={() => update({ category: '' })}
-                className="tnum shrink-0"
-              >
-                <span className="inline-flex items-center whitespace-nowrap">
-                  {t(`全部门类 (${poolByStatus.length})`, `All Disciplines (${poolByStatus.length})`)}
-                </span>
-              </Tag.CheckableTag>
-              {categoryCounts.map((c) => {
-                const active = params.category === c.name;
-                return (
-                  <Tag.CheckableTag
-                    key={c.name}
-                    checked={active}
-                    onChange={() => update({ category: active ? '' : c.name })}
-                    className="tnum shrink-0"
-                  >
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                      <CategoryGlyph category={c.name} size={13} active={active} />
-                      <span>{trCategory(c.name)} ({c.count})</span>
-                    </span>
-                  </Tag.CheckableTag>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="tnum flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--c-border)] pt-2.5 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium text-[var(--c-fg-sub)]">
-                {loading ? t('载入中…', 'Loading…') : t(`共 ${filtered.length} 个本科专业`, `${filtered.length} bachelor majors`)}
-              </span>
-              {hasJunior && (
-                <>
-                  <span className="text-[var(--c-border-strong)]" aria-hidden>|</span>
-                  <Tag color="blue" className="m-0 text-xs">
-                    {t(`已联动「${juniorMajor}」`, `Linked: ${trJuniorMajor(juniorMajor)}`)}
-                    {readySummary ? t(` · 可报 ${byMajor.size} 个专业`, ` · ${byMajor.size} eligible`) : t(' · 计算中…', ' · Calculating…')}
-                  </Tag>
-                  <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
-                    <span className="text-xs font-medium text-[var(--c-fg)]">{t('仅看我可报', 'Eligible Only')}</span>
-                  </Checkbox>
-                  <ActionLink href="/eligible">{t('切换', 'Change')}</ActionLink>
-                </>
-              )}
-            </div>
-            <RateLegend />
-          </div>
+          <RateLegend />
         </div>
-      </Card>
+      </div>
 
       {error && <ErrorState message={error} />}
 
       {loading ? (
-        <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+        <div className="grid border-t border-l border-[var(--c-border)] bg-[var(--c-card)] sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Card key={i}><Skeleton active paragraph={{ rows: 3 }} /></Card>
+            <div key={i} className="border-r border-b border-[var(--c-border)] p-5">
+              <Skeleton active paragraph={{ rows: 3 }} />
+            </div>
           ))}
         </div>
       ) : filtered.length === 0 ? (
@@ -208,110 +209,121 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
           description={t('尝试清空学科筛选、取消「仅看我可报」或更换关键词。', 'Try clearing discipline filters, disabling Eligible Only, or using another keyword.')}
         />
       ) : (
-        <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+        <div className="grid border-t border-l border-[var(--c-border)] bg-[var(--c-card)] sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((major) => {
             const totalLP = Math.max(1, (major.latestPublicPlan ?? 0) + (major.latestPrivatePlan ?? 0));
             const pubPct = Math.round(((major.latestPublicPlan ?? 0) / totalLP) * 100);
             const eligibleHit = hasJunior && readySummary ? byMajor.get(major.id) : undefined;
 
             return (
-              <Link key={major.id} href={`/majors/${major.id}`} className="@container group block h-full min-w-0">
-                <Card hoverable className="h-full overflow-hidden" styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 14 } }}>
-                  <div className="flex min-w-0 items-center gap-3">
-                    <MajorCategoryBadge name={major.name} category={major.majorCategory} size="md" />
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="truncate text-base font-bold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]">
-                          {trMajor(major.name)}
-                        </h3>
-                        {major.majorCategory && (
-                          <Tag className="m-0 shrink-0 text-xs">{trCategory(major.majorCategory)}</Tag>
-                        )}
-                      </div>
-                      <p className="tnum text-xs text-[var(--c-muted-fg)]">
-                        {major.code ?? t('代码未公布', 'Code N/A')} · {t(`在招 ${major.yearCount} 年`, `${major.yearCount} yrs`)}
-                      </p>
+              <Link
+                key={major.id}
+                href={`/majors/${major.id}`}
+                className="group flex h-full min-w-0 flex-col justify-between gap-4 border-r border-b border-[var(--c-border)] p-4 transition-colors hover:bg-[var(--c-surface)]/55 sm:p-5"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <MajorCategoryBadge name={major.name} category={major.majorCategory} size="md" />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="truncate text-base font-semibold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]">
+                        {trMajor(major.name)}
+                      </h2>
+                      {major.majorCategory && (
+                        <span className="shrink-0 text-xs font-medium text-[var(--c-muted-fg)]">
+                          {trCategory(major.majorCategory)}
+                        </span>
+                      )}
                     </div>
+                    <p className="tnum text-sm text-[var(--c-muted-fg)]">
+                      <span>{major.code ?? t('代码未公布', 'Code N/A')}</span>
+                      <span className="mx-1.5 text-[var(--c-border-strong)]" aria-hidden>/</span>
+                      <span>{t(`在招 ${major.yearCount} 年`, `${major.yearCount} yrs`)}</span>
+                    </p>
                   </div>
+                </div>
 
-                  <div className="min-w-0 space-y-2 rounded-md bg-[var(--c-bg)] px-3.5 py-2.5 text-xs">
-                    <div className="tnum flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                      <span className="text-[var(--c-muted-fg)]">
+                <div className="min-w-0 space-y-2 border-y border-[var(--c-border)] py-2.5 text-sm">
+                  <div className="tnum flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                    <span className="text-[var(--c-muted-fg)]">
+                      {isEn ? (
+                        <>
+                          <strong className="font-medium text-[var(--c-emerald)]">{major.latestPublicSchools}</strong> Pub /{' '}
+                          <strong className="font-medium text-[var(--c-fg-sub)]">{major.latestPrivateSchools}</strong> Pri
+                        </>
+                      ) : (
+                        <>
+                          公办 <strong className="font-medium text-[var(--c-emerald)]">{major.latestPublicSchools}</strong> 校 / 民办{' '}
+                          <strong className="font-medium text-[var(--c-fg-sub)]">{major.latestPrivateSchools}</strong> 校
+                        </>
+                      )}
+                    </span>
+                    <span className="shrink-0 font-semibold text-[var(--c-fg)]">
+                      {isEn ? `${major.lastYear ?? 2026}: ${fmt(major.latestPlan)}` : `${major.lastYear ?? 2026}年 ${fmt(major.latestPlan)} 人`}
+                    </span>
+                  </div>
+                  <Progress
+                    percent={pubPct}
+                    showInfo={false}
+                    size={['100%', 4]}
+                    strokeColor="var(--c-accent)"
+                    railColor="var(--c-border)"
+                    className="!m-0 !leading-none"
+                  />
+                  {major.topCourses.length > 0 && (
+                    <p className="truncate text-xs text-[var(--c-muted-fg)]">
+                      {t('常见科目：', 'Common exams: ')}{major.topCourses.map((c) => trCourse(c)).join(isEn ? ', ' : '、')}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <div className="tnum flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[var(--c-muted-fg)]">
+                    {major.latestApplicants != null ? (
+                      <span>
                         {isEn ? (
                           <>
-                            <strong className="text-[var(--c-emerald)]">{major.latestPublicSchools}</strong> Pub ·{' '}
-                            <strong className="text-[var(--c-fg-sub)]">{major.latestPrivateSchools}</strong> Pri
+                            {major.lastYear} Apps <strong className="font-medium text-[var(--c-fg)]">{fmt(major.latestApplicants)}</strong>
                           </>
                         ) : (
                           <>
-                            公办 <strong className="text-[var(--c-emerald)]">{major.latestPublicSchools}</strong> 校 · 民办{' '}
-                            <strong className="text-[var(--c-fg-sub)]">{major.latestPrivateSchools}</strong> 校
+                            {major.lastYear} 报名 <strong className="font-medium text-[var(--c-fg)]">{fmt(major.latestApplicants)}</strong> 人
+                          </>
+                        )}
+                        {major.latestPlanRate != null && (
+                          <>
+                            <span className="mx-1.5 text-[var(--c-border-strong)]" aria-hidden>/</span>
+                            <strong className={getRateTextClass(major.latestPlanRate)}>
+                              {major.latestPlanRate}%
+                            </strong>
                           </>
                         )}
                       </span>
-                      <span className="shrink-0 font-mono text-sm font-bold text-[var(--c-fg)]">
-                        {isEn ? `${major.lastYear ?? 2026}: ${fmt(major.latestPlan)}` : `${major.lastYear ?? 2026}年 ${fmt(major.latestPlan)} 人`}
+                    ) : (
+                      <span>
+                        {isEn ? (
+                          <>
+                            Cumulative <strong className="font-medium text-[var(--c-fg)]">{fmt(major.planTotal)}</strong>, {major.schoolCount} schools
+                          </>
+                        ) : (
+                          <>
+                            历年累计 <strong className="font-medium text-[var(--c-fg)]">{fmt(major.planTotal)}</strong> 人，曾设 {major.schoolCount} 校
+                          </>
+                        )}
                       </span>
-                    </div>
-                    <Progress
-                      percent={pubPct}
-                      showInfo={false}
-                      size={['100%', 6]}
-                      strokeColor="var(--c-emerald)"
-                      railColor="var(--c-border-strong)"
-                      className="!m-0 !leading-none"
-                    />
-                    {major.topCourses.length > 0 && (
-                      <p className="truncate text-xs text-[var(--c-muted-fg)]">
-                        {t('常见科目：', 'Common exams: ')}{major.topCourses.map((c) => trCourse(c)).join(isEn ? ', ' : '、')}
-                      </p>
+                    )}
+                    {eligibleHit && (
+                      <span className="inline-flex items-center rounded-sm border border-[var(--c-accent)]/50 px-1.5 py-0.5 text-xs font-medium leading-4 text-[var(--c-accent)]">
+                        {t(`可报 ${eligibleHit.count} 校`, `${eligibleHit.count} eligible`)}
+                      </span>
                     )}
                   </div>
-
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <div className="tnum flex min-w-0 flex-wrap items-center gap-1.5 text-[var(--c-muted-fg)]">
-                      {major.latestApplicants != null ? (
-                        <span>
-                          {isEn ? (
-                            <>
-                              {major.lastYear} Apps <strong className="text-[var(--c-fg)]">{fmt(major.latestApplicants)}</strong>
-                            </>
-                          ) : (
-                            <>
-                              {major.lastYear} 报名 <strong className="text-[var(--c-fg)]">{fmt(major.latestApplicants)}</strong> 人
-                            </>
-                          )}
-                          {major.latestPlanRate != null && (
-                            <>
-                              {' · '}
-                              <strong className={getRateTextClass(major.latestPlanRate)}>
-                                {major.latestPlanRate}%
-                              </strong>
-                            </>
-                          )}
-                        </span>
-                      ) : (
-                        <span>
-                          {isEn ? (
-                            <>
-                              Cumulative <strong className="text-[var(--c-fg)]">{fmt(major.planTotal)}</strong> · {major.schoolCount} schools
-                            </>
-                          ) : (
-                            <>
-                              历年累计 <strong className="text-[var(--c-fg)]">{fmt(major.planTotal)}</strong> 人 · 曾设 {major.schoolCount} 校
-                            </>
-                          )}
-                        </span>
-                      )}
-                      {eligibleHit && (
-                        <Tag color="blue" className="m-0 text-xs">
-                          {t(`可报 ${eligibleHit.count} 校`, `${eligibleHit.count} eligible`)}
-                        </Tag>
-                      )}
-                    </div>
-                    <ChevronRight size={15} strokeWidth={1.85} className="shrink-0 text-[var(--c-muted-fg)] transition-transform duration-150 [@media(hover:hover)]:group-hover:translate-x-0.5 group-hover:text-[var(--c-accent)]" aria-hidden />
-                  </div>
-                </Card>
+                  <ChevronRight
+                    size={16}
+                    strokeWidth={1.85}
+                    className="shrink-0 text-[var(--c-muted-fg)] transition-transform duration-150 [@media(hover:hover)]:group-hover:translate-x-0.5 group-hover:text-[var(--c-accent)]"
+                    aria-hidden
+                  />
+                </div>
               </Link>
             );
           })}

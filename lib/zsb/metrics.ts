@@ -123,7 +123,7 @@ export function getStabilityMeta(
   }
   return {
     label: en ? 'New Program' : '新开专业',
-    color: 'purple',
+    color: 'blue',
     tip: en
       ? 'Newly added program with limited historical enrollment or ratio data.'
       : (note ?? '近期新增招生专业，暂无往年考情与报录比对照'),
@@ -173,17 +173,17 @@ export const PROVINCE_BENCHMARK_2026 = {
 
 /** 关键制度节点（供历年趋势图叠加因果标线）。 */
 export const POLICY_MARK_LINES = [
-  { x: 2020, label: '2020 统考扩招', color: '#0f8564' },
-  { x: 2024, label: '2024 无选择题', color: '#1c5bd6' },
-  { x: 2026, label: '2026 双单科30%线', color: '#d46b17' },
+  { x: 2020, label: '2020 统考扩招', color: '#0e0f11' },
+  { x: 2024, label: '2024 无选择题', color: '#2b4eff' },
+  { x: 2026, label: '2026 双单科30%线', color: '#b45309' },
 ];
 
 export function getPolicyMarkLines(locale: Locale = 'zh') {
   if (locale === 'zh') return POLICY_MARK_LINES;
   return [
-    { x: 2020, label: '2020 Expansion', color: '#0f8564' },
-    { x: 2024, label: '2024 No-MCQ', color: '#1c5bd6' },
-    { x: 2026, label: '2026 Dual 30% Line', color: '#d46b17' },
+    { x: 2020, label: '2020 Expansion', color: '#0e0f11' },
+    { x: 2024, label: '2024 No-MCQ', color: '#2b4eff' },
+    { x: 2026, label: '2026 Dual 30% Line', color: '#b45309' },
   ];
 }
 

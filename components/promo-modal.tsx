@@ -1,8 +1,7 @@
 'use client';
 
-// 27 专升本 C 语言搜集整理合集：右下角克制悬浮卡片 + 按需点击展开详情弹窗（进入页面不自动弹窗）。
-// 1) 右下角悬浮卡片展示封面缩略图与简介，点击打开高清内页预览/封面/微信弹窗，可随时关闭（7 天冷却）；
-// 2) 页脚点击「微信 ouoinaa」或「C 语言资料预览」亦可随时唤起详情弹窗。
+// 27 专升本 C 语言搜集整理合集：右下角克制悬浮推荐卡片 + 按需点击展开详情弹窗（进入页面不自动弹窗）。
+// 现代数据编辑材质：实底无模糊、1px 清晰边框、单层克制中性柔影、44px 触控友好关闭热区，可随时关闭（7 天冷却）。
 
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Image as AntImage, Modal, Segmented } from 'antd';
@@ -54,7 +53,6 @@ export function PromoModalHost() {
         setFloatVisible(true);
       }
     } catch {
-      // 无痕模式或禁用存储时仍允许展示悬浮卡片
       setFloatVisible(true);
     }
 
@@ -96,23 +94,23 @@ export function PromoModalHost() {
       {floatVisible && !open && (
         <aside
           aria-label={t('C 语言备考资料悬浮推荐', 'C language study pack floating card')}
-          className="fixed right-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 w-[272px] max-w-[calc(100vw-1.5rem)] rounded-lg border border-[var(--c-border-strong)] bg-[var(--c-card)]/95 shadow-lg backdrop-blur-md transition-colors hover:border-[var(--c-accent)]/50 md:right-5 md:bottom-5 md:w-[292px]"
+          className="fixed right-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 w-[292px] max-w-[calc(100vw-1.5rem)] rounded-lg border border-[var(--c-border-strong)] bg-[var(--c-card)] shadow-[0_8px_24px_rgba(14,15,17,0.12)] transition-colors hover:border-[var(--c-accent)] md:right-5 md:bottom-5 md:w-[312px]"
         >
           <button
             type="button"
             onClick={handleDismissFloat}
             aria-label={t('关闭悬浮提示', 'Dismiss')}
-            className="absolute top-1.5 right-1.5 z-10 inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[var(--c-muted-fg)] transition-colors hover:bg-[var(--c-bg)] hover:text-[var(--c-fg)]"
+            className="absolute top-0 right-0 z-10 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-tr-lg text-[var(--c-muted-fg)] transition-colors hover:text-[var(--c-fg)]"
           >
-            <X size={13} strokeWidth={2} aria-hidden />
+            <X size={15} strokeWidth={2} aria-hidden />
           </button>
 
           <button
             type="button"
             onClick={handleOpenFromFloat}
-            className="flex w-full cursor-pointer items-center gap-2.5 p-2.5 pr-7 text-left"
+            className="flex w-full cursor-pointer items-center gap-3 p-3 pr-10 text-left"
           >
-            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md border border-[var(--c-border)] bg-white">
+            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-sm border border-[var(--c-border)] bg-white">
               <picture className="block h-full w-full">
                 <source srcSet={withBase('/images/promo-c-cover.webp')} type="image/webp" />
                 <img
@@ -125,16 +123,16 @@ export function PromoModalHost() {
               </picture>
             </div>
             <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="flex items-center gap-1 text-xs font-medium text-[var(--c-accent)]">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--c-accent)]">
                 <BookOpen size={12} strokeWidth={2} className="shrink-0" aria-hidden />
-                <span className="truncate">{t('搜集整理合集 · PDF', 'Curated PDF Pack')}</span>
+                <span className="truncate">{t('搜集整理合集 / PDF', 'Curated PDF Pack')}</span>
               </div>
-              <p className="truncate text-xs font-semibold text-[var(--c-fg)]">
+              <p className="truncate text-sm font-semibold text-[var(--c-fg)]">
                 {t('27 专升本 C 语言讲义与题解', '2027 C Notes & 285 Solutions')}
               </p>
               <p className="flex items-center gap-0.5 text-xs text-[var(--c-muted-fg)]">
-                <span className="truncate">{t('231 页 285 题 · 点击查看预览', '231p · Click to preview')}</span>
-                <ChevronRight size={12} strokeWidth={2} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
+                <span className="truncate">{t('231 页 285 题，点击查看预览', '231p, click to preview')}</span>
+                <ChevronRight size={13} strokeWidth={2} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
               </p>
             </div>
           </button>
@@ -145,23 +143,23 @@ export function PromoModalHost() {
         open={open}
         onCancel={handleCloseModal}
         footer={null}
-        width={520}
+        width={540}
         centered
         destroyOnHidden
         title={
-          <div className="flex items-center gap-2 pr-6">
-            <BookOpen size={15} strokeWidth={1.85} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
+          <div className="flex items-center gap-2 pr-8">
+            <BookOpen size={16} strokeWidth={1.85} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
             <span className="text-base font-semibold text-[var(--c-fg)]">
-              {t('搜集整理 · 27 专升本《C 语言讲义 + 285 题精解》', 'Curated Pack · 2027 C Programming Notes & 285 Solutions')}
+              {t('27 专升本《C 语言讲义 + 285 题精解》', '2027 C Programming Notes & 285 Solutions')}
             </span>
           </div>
         }
       >
-        <div className="space-y-3.5 pt-1.5">
-          <p className="text-pretty text-xs leading-5 text-[var(--c-fg-sub)]">
+        <div className="space-y-4 pt-2">
+          <p className="text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)]">
             {t(
-              '搜集整理的专升本 C 语言备考合集（按谭浩强第五版主线整理排版，231 页 16 开纯黑白高清 PDF）：95 页讲义含 35 张内存/指针/链表图解 + 5 张速查表；136 页题解含 213 道一题一考点同步题 + 6 套无选择题 150 分实战卷（编程 90 分）。整册与分章双版本到手，3 月群内免费领各大机构押题卷。',
-              'Curated C programming study compilation following Tan Haoqiang 5th ed. (231-page monochrome PDF: 95p lectures with 35 diagrams + 136p with 285 solutions & 6 coding-focused mock exams). Full-book and chapter-split packs included.',
+              '按谭浩强第五版主线整理排版，231 页 16 开纯黑白高清 PDF：95 页讲义含 35 张内存/指针/链表图解与 5 张速查表；136 页题解含 213 道一题一考点同步题与 6 套无选择题 150 分实战卷（编程 90 分）。整册与分章双版本到手。',
+              'Curated C programming study compilation following Tan Haoqiang 5th ed. (231-page monochrome PDF: 95p lectures with 35 diagrams + 136p with 285 solutions & 6 coding-focused mock exams).',
             )}
           </p>
 
@@ -170,15 +168,15 @@ export function PromoModalHost() {
             value={tab}
             onChange={setTab}
             options={[
-              { value: 'preview', label: t('实拍内页预览（点击放大）', 'Interior Preview') },
+              { value: 'preview', label: t('实拍内页预览', 'Interior Preview') },
               { value: 'cover', label: t('全套封面与规格', 'Cover & Specs') },
               { value: 'wechat', label: t('联系微信 ouoinaa', 'WeChat ouoinaa') },
             ]}
           />
 
           {tab === 'preview' && (
-            <div className="space-y-2 rounded-lg border border-[var(--c-border)] bg-[var(--c-bg)] p-2.5">
-              <div className="overflow-hidden rounded-md border border-[var(--c-border)] bg-white">
+            <div className="space-y-2 rounded-sm border border-[var(--c-border)] bg-[var(--c-bg)] p-3">
+              <div className="overflow-hidden rounded-sm border border-[var(--c-border)] bg-white">
                 <AntImage
                   src={withBase('/images/promo-c-preview.webp')}
                   fallback={withBase('/images/promo-c-preview.jpg')}
@@ -190,14 +188,14 @@ export function PromoModalHost() {
                 />
               </div>
               <p className="text-center text-xs text-[var(--c-muted-fg)]">
-                {t('16 开纯黑白激光省墨排版 · 点击图片可放大查看代码、图解与易错点细节', 'Click image to zoom in on diagrams, code, and notes')}
+                {t('16 开纯黑白激光省墨排版，点击图片可放大查看细节', 'Click image to zoom in on diagrams, code, and notes')}
               </p>
             </div>
           )}
 
           {tab === 'cover' && (
-            <div className="flex flex-col items-center rounded-lg border border-[var(--c-border)] bg-[var(--c-bg)] p-3">
-              <div className="w-full max-w-[340px] overflow-hidden rounded-md border border-[var(--c-border)] bg-white">
+            <div className="flex flex-col items-center rounded-sm border border-[var(--c-border)] bg-[var(--c-bg)] p-3">
+              <div className="w-full max-w-[340px] overflow-hidden rounded-sm border border-[var(--c-border)] bg-white">
                 <AntImage
                   src={withBase('/images/promo-c-cover.webp')}
                   fallback={withBase('/images/promo-c-cover.jpg')}
@@ -212,8 +210,8 @@ export function PromoModalHost() {
           )}
 
           {tab === 'wechat' && (
-            <div className="flex flex-col items-center rounded-lg border border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-4">
-              <div className="w-[184px] overflow-hidden rounded-md border border-[var(--c-border)] bg-white p-1.5">
+            <div className="flex flex-col items-center rounded-sm border border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-4">
+              <div className="w-[184px] overflow-hidden rounded-sm border border-[var(--c-border)] bg-white p-1.5">
                 <picture className="block w-full">
                   <source srcSet={withBase('/images/promo-wx-qr.webp')} type="image/webp" />
                   <img
@@ -225,7 +223,7 @@ export function PromoModalHost() {
                   />
                 </picture>
               </div>
-              <p className="mt-2.5 text-xs font-medium text-[var(--c-fg)]">
+              <p className="mt-3 text-sm font-medium text-[var(--c-fg)]">
                 {t('微信：ouoinaa（数据纠错 / 领试读 / 购后进售后群）', 'WeChat: ouoinaa (feedback / sample preview / after-sales)')}
               </p>
               <p className="mt-0.5 text-xs text-[var(--c-muted-fg)]">
@@ -237,34 +235,36 @@ export function PromoModalHost() {
           <div className="flex flex-wrap items-center gap-2 border-t border-[var(--c-border)] pt-3">
             <Button
               type="primary"
+              size="large"
               href={SHOP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex flex-1 items-center justify-center gap-1"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1"
             >
               <span>{t('去自动小铺下单（24h 发货）', 'Get PDF Pack (24h Auto Delivery)')}</span>
-              <ChevronRight size={14} strokeWidth={2} aria-hidden />
+              <ChevronRight size={15} strokeWidth={2} aria-hidden />
             </Button>
             <Button
               type="default"
-              icon={copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
+              size="large"
+              icon={copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
               onClick={handleCopyWechat}
-              className="inline-flex items-center justify-center"
+              className="inline-flex min-h-[44px] items-center justify-center"
             >
               {copied ? t('已复制 ouoinaa', 'Copied ouoinaa') : t('复制微信', 'Copy WeChat')}
             </Button>
           </div>
 
-          <p className="flex items-center justify-between text-xs text-[var(--c-muted-fg)]">
-            <span>{t('纯 PDF 电子资料（不含视频课） · 搜集整理合集', 'PDF-only study pack · Curated compilation')}</span>
+          <div className="flex items-center justify-between gap-2 text-xs text-[var(--c-muted-fg)]">
+            <span>{t('纯 PDF 电子资料（不含视频课）', 'PDF-only study pack')}</span>
             <button
               type="button"
               onClick={handleCloseModal}
-              className="cursor-pointer text-[var(--c-fg-sub)] underline-offset-2 transition-colors hover:text-[var(--c-fg)] hover:underline"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center px-2 text-sm text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-fg)]"
             >
               {t('关闭', 'Close')}
             </button>
-          </p>
+          </div>
         </div>
       </Modal>
     </>
@@ -286,9 +286,9 @@ export function WechatContactButton({
     <button
       type="button"
       onClick={() => openPromoModal(defaultTab)}
-      className={`inline-flex cursor-pointer items-center gap-1 font-mono font-medium text-[var(--c-fg)] underline decoration-[var(--c-border-strong)] underline-offset-2 transition-colors hover:text-[var(--c-accent)] hover:decoration-[var(--c-accent)] ${className}`}
+      className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1 font-medium text-[var(--c-fg)] underline decoration-[var(--c-border-strong)] underline-offset-4 transition-colors hover:text-[var(--c-accent)] hover:decoration-[var(--c-accent)] ${className}`}
     >
-      {showIcon && <MessageCircle size={13} strokeWidth={1.85} className="shrink-0" aria-hidden />}
+      {showIcon && <MessageCircle size={14} strokeWidth={1.85} className="shrink-0" aria-hidden />}
       <span>{t(`微信 ${AUTHOR_WECHAT}`, `WeChat ${AUTHOR_WECHAT}`)}</span>
     </button>
   );

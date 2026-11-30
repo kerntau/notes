@@ -15,7 +15,7 @@ const TARGET_2027 = (examDates.upcoming as Upcoming[]).find((i) => i.year === 20
 };
 const TARGET_MS = new Date(`${TARGET_2027.date}T09:00:00+08:00`).getTime();
 
-/** 克制考期提示条：只按天展示预计考期与剩余天数，去除读秒与促销进度条感。 */
+/** 克制考期提示条：仅按天展示预计考期与剩余天数。 */
 export function Countdown() {
   const { t } = useI18n();
   const [now, setNow] = useState<number | null>(null);
@@ -33,14 +33,14 @@ export function Countdown() {
     <div
       role="timer"
       aria-label={t('距离 2027 年湖北专升本预计考试日天数', 'Days remaining until the estimated 2027 Hubei ZSB exam')}
-      className="tnum inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--c-fg-sub)]"
+      className="tnum inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-[var(--c-fg-sub)]"
     >
-      <Calendar size={13} strokeWidth={1.85} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
+      <Calendar size={14} strokeWidth={1.85} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
       <span>{t(`2027 统考（预计 ${TARGET_2027.date}）`, `2027 Exam (Est. ${TARGET_2027.date})`)}</span>
-      <span className="text-[var(--c-border-strong)]" aria-hidden>·</span>
+      <span className="hidden h-3.5 w-px bg-[var(--c-border-strong)] min-[400px]:inline-block" aria-hidden />
       <span>
         {t('距考试 ', '')}
-        <strong className="font-mono font-semibold text-[var(--c-fg)]">{days}</strong>
+        <strong className="font-semibold text-[var(--c-fg)]">{days}</strong>
         {t(' 天', ' days left')}
       </span>
     </div>

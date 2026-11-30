@@ -24,8 +24,8 @@
       "type": "image/png"
     }
   ],
-  "theme_color": "#1140B8",
-  "background_color": "#ffffff",
+  "theme_color": "#0E0F11",
+  "background_color": "#F7F7F5",
   "display": "standalone",
   "start_url": "./"
 }

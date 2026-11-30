@@ -88,11 +88,11 @@ export function SchoolEmblem({
     <span
       aria-hidden
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full border font-semibold tracking-tight select-none',
+        'inline-flex shrink-0 items-center justify-center rounded-full border font-semibold select-none',
         box,
-        size === 'xs' ? 'text-[9px]' : size === 'xl' ? 'text-sm' : 'text-[11px]',
+        size === 'xl' ? 'text-sm' : 'text-xs',
         isPublic
-          ? 'border-[var(--c-emerald)]/30 bg-[var(--c-emerald-soft)] text-[var(--c-emerald)]'
+          ? 'border-[var(--c-emerald)]/50 bg-[var(--c-card)] text-[var(--c-emerald)]'
           : 'border-[var(--c-border-strong)] bg-[var(--c-surface)] text-[var(--c-fg-sub)]',
         className,
       )}
