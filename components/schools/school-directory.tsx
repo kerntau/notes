@@ -177,7 +177,7 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
             {hasJunior && (
               <>
                 <span className="h-3.5 w-px bg-[var(--c-border-strong)]" aria-hidden />
-                <span className="inline-flex items-center gap-1.5 rounded-sm border border-[var(--c-accent)]/50 px-2 py-0.5 text-xs font-medium text-[var(--c-accent)]">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-[var(--c-accent)]/50 px-2 py-0.5 text-xs font-medium text-[var(--c-accent)]">
                   {t(`已联动「${juniorMajor}」`, `Linked: ${trJuniorMajor(juniorMajor)}`)}
                   {readySummary ? t(`，可报 ${bySchool.size} 校`, `, ${bySchool.size} eligible`) : t('，计算中…', ', calculating…')}
                 </span>

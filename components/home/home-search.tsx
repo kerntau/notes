@@ -246,9 +246,9 @@ export function HomeSearch() {
     <div className="w-full max-w-[660px] space-y-2.5">
       <div className="w-full sm:inline-block sm:w-auto">
         <Segmented<SearchMode>
-          block
           value={mode}
           onChange={(v) => { setMode(v); setText(''); ensureIndexLoaded(); }}
+          className="zsb-seg-mobile-block"
           options={[
             { value: 'eligible', label: modes.eligible.label },
             { value: 'school', label: modes.school.label },

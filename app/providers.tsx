@@ -15,9 +15,12 @@ function buildAntdTheme(isDark: boolean): ThemeConfig {
     borderRadius: 4,
     borderRadiusLG: 4,
     borderRadiusSM: 2,
+    controlHeight: 36,
+    controlHeightLG: 42,
+    controlHeightSM: 30,
     fontSize: baseFont,
     fontSizeSM: 13,
-    lineHeight: 1.6,
+    lineHeight: 1.55,
     fontFamily:
       "var(--font-latin), 'PingFang SC', 'Hiragino Sans GB', var(--font-noto-sc), 'Microsoft YaHei', ui-sans-serif, system-ui, sans-serif",
     fontFamilyCode:

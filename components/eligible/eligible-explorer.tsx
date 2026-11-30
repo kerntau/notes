@@ -309,32 +309,45 @@ export function EligibleExplorer() {
   const filterPanel = (
     <div className="space-y-4">
       {juniorMajor && (
-        <div className="space-y-1.5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">{t('确定可报范围', 'Match Level')}</p>
+        <div className="space-y-1">
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">{t('确定可报范围', 'Match Level')}</p>
           {(['yes', 'category', 'unrestricted'] as const).map((k) => {
             const active = filters.matchLevels.includes(k);
+            const meta = MATCH_META[k];
             return (
               <button
                 key={k}
                 type="button"
                 onClick={() => toggleMatch(k)}
+                aria-pressed={active}
                 className={cn(
-                  'flex min-h-[36px] w-full cursor-pointer items-center justify-between rounded-sm px-2.5 py-1.5 text-sm transition-colors',
+                  'flex min-h-[34px] w-full cursor-pointer items-center justify-between rounded-sm border px-2.5 py-1.5 text-sm transition-colors',
                   active
-                    ? 'bg-[var(--c-fg)] font-medium text-[var(--c-card)]'
-                    : 'text-[var(--c-fg-sub)] hover:bg-[var(--c-surface)]',
+                    ? 'border-[var(--c-border-strong)] bg-[var(--c-surface)] font-medium text-[var(--c-fg)]'
+                    : 'border-transparent text-[var(--c-muted-fg)] hover:bg-[var(--c-bg)] hover:text-[var(--c-fg-sub)]',
                 )}
               >
-                <span>{isEn ? MATCH_META[k].labelEn : MATCH_META[k].label}</span>
-                <span className="tnum">{result.matchCounts[k]}</span>
+                <span className="inline-flex min-w-0 items-center gap-2">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'inline-block h-2 w-2 shrink-0 rounded-full transition-opacity',
+                      active ? meta.dotClass : 'bg-[var(--c-border-strong)] opacity-50',
+                    )}
+                  />
+                  <span className="truncate">{isEn ? meta.labelEn : meta.label}</span>
+                </span>
+                <span className={cn('tnum shrink-0 text-xs', active ? 'font-semibold text-[var(--c-fg)]' : 'text-[var(--c-muted-fg)]')}>
+                  {result.matchCounts[k]}
+                </span>
               </button>
             );
           })}
         </div>
       )}
 
-      <div className="space-y-1.5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">{t('办学性质', 'School Type')}</p>
+      <div className="space-y-1">
+        <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">{t('办学性质', 'School Type')}</p>
         {([
           ['all', t('全部院校', 'All Schools')],
           ['公办', t('公办本科', 'Public')],
@@ -346,15 +359,16 @@ export function EligibleExplorer() {
               key={k}
               type="button"
               onClick={() => { setFilters((p) => ({ ...p, schoolType: k })); update({ type: k === 'all' ? '' : k }); }}
+              aria-pressed={active}
               className={cn(
-                'flex min-h-[36px] w-full cursor-pointer items-center justify-between rounded-sm px-2.5 py-1.5 text-sm transition-colors',
+                'flex min-h-[34px] w-full cursor-pointer items-center justify-between rounded-sm border-l-2 px-2.5 py-1.5 text-sm transition-colors',
                 active
-                  ? 'bg-[var(--c-fg)] font-medium text-[var(--c-card)]'
-                  : 'text-[var(--c-fg-sub)] hover:bg-[var(--c-surface)]',
+                  ? 'border-[var(--c-accent)] bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]'
+                  : 'border-transparent text-[var(--c-fg-sub)] hover:bg-[var(--c-surface)]',
               )}
             >
               <span>{label}</span>
-              <span className="tnum">{result.typeCounts[k]}</span>
+              <span className="tnum text-xs">{result.typeCounts[k]}</span>
             </button>
           );
         })}
@@ -665,11 +679,10 @@ export function EligibleExplorer() {
               <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
                 <div className="w-full sm:w-auto">
                   <Segmented<GroupMode>
-                    block
                     size="small"
                     value={groupMode}
                     onChange={setGroupMode}
-                    className="sm:w-auto"
+                    className="zsb-seg-mobile-block"
                     options={[
                       { value: 'major', label: t('按专业', 'Major') },
                       { value: 'schoolType', label: t('公民办', 'Type') },

@@ -581,48 +581,62 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
               })}
             </div>
 
-            {/* 报录比四梯队分布：1px 细线网格带（去 5 个内嵌圆角灰盒） */}
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-base font-semibold text-[var(--c-fg)]">{t('计划/报名比四梯队分布', 'Competition Tier Distribution')}</h3>
-                <RateLegend />
-              </div>
+            {/* 报录比梯队分布：空「未采集」列自动隐藏以对齐四梯队网格 */}
+            {(() => {
+              const displayTiers = rateTiers.filter((tier) => tier.level !== 'none' || tier.count > 0);
+              return (
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-base font-semibold text-[var(--c-fg)]">
+                      {displayTiers.length === 4
+                        ? t('计划/报名比四梯队分布', 'Competition Tier Distribution')
+                        : t('计划/报名比梯队分布', 'Competition Tier Distribution')}
+                    </h3>
+                    <RateLegend />
+                  </div>
 
-              <div className="grid grid-cols-2 border-t border-l border-[var(--c-border)] bg-[var(--c-card)] sm:grid-cols-3 lg:grid-cols-5">
-                {rateTiers.map((tier, idx) => {
-                  const share = matchedItems.length
-                    ? Math.round((tier.count / matchedItems.length) * 100)
-                    : 0;
-                  const isOddLast = rateTiers.length % 2 === 1 && idx === rateTiers.length - 1;
-                  return (
-                    <div
-                      key={tier.level}
-                      className={cn(
-                        'tnum min-w-0 border-r border-b border-[var(--c-border)] px-3.5 py-3 text-sm',
-                        isOddLast && 'col-span-2 sm:col-span-1',
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="inline-flex items-center gap-1.5 font-medium text-[var(--c-fg)]">
-                          <span className={cn('inline-block h-2 w-2 shrink-0 rounded-full', tier.dotClass)} aria-hidden />
-                          {isEn ? (rateLevelLabelEn[tier.level] ?? tier.label) : tier.label}
-                        </span>
-                        <span className="text-xs text-[var(--c-muted-fg)]">{share}%</span>
-                      </div>
-                      <p className="mt-1.5 text-lg font-semibold text-[var(--c-fg)]">
-                        {tier.count}
-                        <span className="ml-1.5 text-xs font-normal text-[var(--c-muted-fg)]">
-                          {t(`条（${fmt(tier.seats)} 人）`, `plans (${fmt(tier.seats)})`)}
-                        </span>
-                      </p>
-                      <p className="mt-0.5 text-xs text-[var(--c-muted-fg)]">
-                        {t(`公办 ${tier.publicCount} / 民办 ${tier.privateCount}`, `Pub ${tier.publicCount} / Pri ${tier.privateCount}`)}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+                  <div
+                    className={cn(
+                      'grid grid-cols-2 border-t border-l border-[var(--c-border)] bg-[var(--c-card)] sm:grid-cols-2',
+                      displayTiers.length >= 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4',
+                    )}
+                  >
+                    {displayTiers.map((tier, idx) => {
+                      const share = matchedItems.length
+                        ? Math.round((tier.count / matchedItems.length) * 100)
+                        : 0;
+                      const isOddLast = displayTiers.length % 2 === 1 && idx === displayTiers.length - 1;
+                      return (
+                        <div
+                          key={tier.level}
+                          className={cn(
+                            'tnum min-w-0 border-r border-b border-[var(--c-border)] px-3.5 py-3 text-sm',
+                            isOddLast && 'col-span-2 lg:col-span-1',
+                          )}
+                        >
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="inline-flex items-center gap-1.5 font-medium text-[var(--c-fg)]">
+                              <span className={cn('inline-block h-2 w-2 shrink-0 rounded-full', tier.dotClass)} aria-hidden />
+                              {isEn ? (rateLevelLabelEn[tier.level] ?? tier.label) : tier.label}
+                            </span>
+                            <span className="text-xs text-[var(--c-muted-fg)]">{share}%</span>
+                          </div>
+                          <p className="mt-1.5 text-lg font-semibold text-[var(--c-fg)]">
+                            {tier.count}
+                            <span className="ml-1.5 text-xs font-normal text-[var(--c-muted-fg)]">
+                              {t(`条（${fmt(tier.seats)} 人）`, `plans (${fmt(tier.seats)})`)}
+                            </span>
+                          </p>
+                          <p className="mt-0.5 text-xs text-[var(--c-muted-fg)]">
+                            {t(`公办 ${tier.publicCount} / 民办 ${tier.privateCount}`, `Pub ${tier.publicCount} / Pri ${tier.privateCount}`)}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* 个人赛道历年计划演变图 */}
             <div className="space-y-3 border-t border-[var(--c-border)] pt-5">

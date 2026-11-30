@@ -232,9 +232,55 @@
     transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out);
   }
 
+  .ant-segmented {
+    box-sizing: border-box;
+  }
   .ant-segmented .ant-segmented-item-selected {
     box-shadow: none !important;
     border: 1px solid var(--c-border-strong);
+  }
+  /* 统一同行控件高度（Input / Select / Button / Segmented 严格齐平） */
+  .ant-input-affix-wrapper:not(.ant-input-affix-wrapper-lg):not(.ant-input-affix-wrapper-sm):not(.ant-input-affix-wrapper-borderless),
+  .ant-segmented:not(.ant-segmented-lg):not(.ant-segmented-sm) {
+    height: 36px;
+  }
+  .ant-segmented:not(.ant-segmented-lg):not(.ant-segmented-sm) .ant-segmented-item-label {
+    min-height: 30px;
+    line-height: 30px;
+  }
+  .ant-input-affix-wrapper.ant-input-affix-wrapper-lg:not(.ant-input-affix-wrapper-borderless),
+  .ant-segmented.ant-segmented-lg {
+    height: 42px;
+  }
+  .ant-segmented.ant-segmented-lg .ant-segmented-item-label {
+    min-height: 36px;
+    line-height: 36px;
+  }
+  .ant-input-affix-wrapper.ant-input-affix-wrapper-sm:not(.ant-input-affix-wrapper-borderless),
+  .ant-segmented.ant-segmented-sm {
+    height: 30px;
+  }
+  .ant-segmented.ant-segmented-sm .ant-segmented-item-label {
+    min-height: 24px;
+    line-height: 24px;
+  }
+  /* 仅在窄屏铺满等分，桌面端保持自然内容宽度不触发省略号 */
+  @media (max-width: 639px) {
+    .zsb-seg-mobile-block.ant-segmented {
+      display: flex;
+      width: 100%;
+    }
+    .zsb-seg-mobile-block .ant-segmented-group {
+      display: flex;
+      width: 100%;
+    }
+    .zsb-seg-mobile-block .ant-segmented-item {
+      flex: 1 1 0%;
+      min-width: 0;
+    }
+    .zsb-seg-mobile-block .ant-segmented-item-label {
+      padding-inline: 6px;
+    }
   }
 
   /* 标签系统：方角 2px、透明底 + 1px 细框 + 文字色，彻底消除淡彩胶囊填充 */
@@ -278,14 +324,14 @@
   .ant-tag-checkable {
     display: inline-flex;
     align-items: center;
-    min-height: 32px;
+    min-height: 30px;
     margin-inline-end: 0;
     border: 1px solid var(--c-border-strong) !important;
     background-color: transparent !important;
     color: var(--c-fg-sub);
     padding-inline: 10px;
-    padding-block: 3px;
-    font-size: var(--text-sm);
+    padding-block: 2px;
+    font-size: 13px;
     line-height: 1.4;
     border-radius: var(--radius-sm) !important;
     transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out);
@@ -376,8 +422,9 @@
   /* 移动端触控尺寸与防越界 */
   @media (max-width: 639px) {
     .ant-tag-checkable {
-      min-height: 40px;
-      padding-inline: 12px;
+      min-height: 34px;
+      padding-inline: 10px;
+      font-size: 13px;
     }
 
     .ant-card-head-title {

@@ -229,7 +229,7 @@ export function JuniorMajorPicker({
 
           {extraControls}
 
-          <Button type="primary" size="large" htmlType="submit" className="min-h-[44px] w-full shrink-0 lg:min-h-[40px] lg:w-auto">
+          <Button type="primary" size="large" htmlType="submit" className="min-h-[42px] w-full shrink-0 lg:w-auto">
             {resolvedSubmitLabel}
           </Button>
         </form>
@@ -261,6 +261,11 @@ export function JuniorMajorPicker({
                 <Cascader
                   value={cascaderValue}
                   options={cascaderOptions}
+                  displayRender={(labels) =>
+                    labels.length >= 2
+                      ? `${labels[labels.length - 1]} / ${String(labels[labels.length - 2]).replace(/^\d+\s*/, '')}`
+                      : labels.join(' / ')
+                  }
                   showSearch={{
                     filter: (inputValue, path) =>
                       path.some((option) => String(option.label ?? '').toLowerCase().includes(inputValue.toLowerCase())),
@@ -270,7 +275,7 @@ export function JuniorMajorPicker({
                     const chosen = val?.[val.length - 1];
                     commit(chosen ? String(chosen) : '');
                   }}
-                  className="w-[272px]"
+                  className="w-[310px]"
                 />
               </div>
 

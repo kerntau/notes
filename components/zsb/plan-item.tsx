@@ -101,20 +101,24 @@ export function PlanRowItem({
   return (
     <li className="px-4 py-4 transition-colors duration-150 hover:bg-[var(--c-surface)]/45 sm:px-5 sm:py-5">
       <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-        <div className="flex min-w-0 flex-1 items-start gap-3">
+        <div className="flex min-w-0 flex-1 items-start sm:gap-3">
+          {/* 桌面端校徽/门类标置左，移动端嵌入首行标题释放 48px 完整宽度给历年明细与说明 */}
           {variant === 'school' ? (
-            <Link href={`/schools/${row.schoolId}`} className="mt-0.5 shrink-0">
+            <Link href={`/schools/${row.schoolId}`} className="mt-0.5 hidden shrink-0 sm:inline-flex">
               <SchoolEmblem schoolId={row.schoolId} badge={row.schoolBadge} name={row.school} type={row.type} size="md" />
             </Link>
           ) : (
-            <MajorCategoryBadge name={row.major} category={row.majorCategory} size="sm" className="mt-0.5" />
+            <MajorCategoryBadge name={row.major} category={row.majorCategory} size="sm" className="mt-0.5 hidden sm:block" />
           )}
 
           <div className="min-w-0 flex-1 space-y-2">
             {/* 第一层：主标识与核心匹配状态 */}
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 sm:gap-x-2.5">
               {variant === 'school' ? (
                 <>
+                  <Link href={`/schools/${row.schoolId}`} className="inline-flex shrink-0 sm:hidden">
+                    <SchoolEmblem schoolId={row.schoolId} badge={row.schoolBadge} name={row.school} type={row.type} size="sm" />
+                  </Link>
                   <Link
                     href={`/schools/${row.schoolId}`}
                     className="text-base font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)]"
@@ -136,6 +140,7 @@ export function PlanRowItem({
                 </>
               ) : (
                 <>
+                  <MajorCategoryBadge name={row.major} category={row.majorCategory} size="xs" className="shrink-0 sm:hidden" />
                   <Link
                     href={`/majors/${row.majorId}`}
                     className="text-base font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)]"

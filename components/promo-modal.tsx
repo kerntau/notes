@@ -47,7 +47,7 @@ function persistPromoDismiss() {
   }
 }
 
-/** 移动端文档流内单行轻量推荐条：位于顶栏下方，随页面滚动、绝不遮挡正文与操作条 */
+/** 全端文档流顶栏下方轻量推荐条：随页面自然滚动，彻底消除桌面端与移动端对表格/指标/操作栏的任何遮挡 */
 export function MobilePromoBar() {
   const { t } = useI18n();
   const [visible, setVisible] = useState(false);
@@ -67,28 +67,35 @@ export function MobilePromoBar() {
     <div
       role="region"
       aria-label={t('C 语言备考资料推荐', 'C language study pack')}
-      className="border-b border-[var(--c-border)] bg-[var(--c-surface)] md:hidden"
+      className="border-b border-[var(--c-border)] bg-[var(--c-surface)]"
     >
-      <div className="w-wide flex min-h-[44px] items-center justify-between gap-2 pl-4 pr-1">
+      <div className="w-wide flex min-h-[42px] items-center justify-between gap-2 pl-4 pr-1 sm:px-6 sm:pr-3">
         <button
           type="button"
           onClick={() => openPromoModal('preview')}
-          className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+          className="flex min-h-[42px] min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
         >
-          <BookOpen size={14} strokeWidth={2} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
-          <span className="truncate text-xs font-medium text-[var(--c-fg)]">
-            {t('27 专升本 C 语言 231 页讲义与题解 PDF', '2027 C Notes & 285 Solutions (231p PDF)')}
+          <span className="hidden shrink-0 items-center gap-1 rounded-sm border border-[var(--c-accent)]/40 bg-[var(--c-card)] px-1.5 py-0.5 text-xs font-medium text-[var(--c-accent)] sm:inline-flex">
+            <BookOpen size={12} strokeWidth={2} aria-hidden />
+            {t('搜集整理 / PDF', 'Curated PDF')}
           </span>
-          <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-[var(--c-accent)]">
-            {t('预览', 'View')}
-            <ChevronRight size={13} strokeWidth={2} aria-hidden />
+          <BookOpen size={14} strokeWidth={2} className="shrink-0 text-[var(--c-accent)] sm:hidden" aria-hidden />
+          <span className="truncate text-xs font-medium text-[var(--c-fg)] sm:text-sm">
+            {t(
+              '27 专升本《C 语言讲义 + 285 题精解》231 页纯黑白高清 PDF（含 6 套无选择题实战卷）',
+              '2027 C Programming Notes & 285 Solutions (231p Monochrome PDF + 6 Mock Exams)',
+            )}
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-[var(--c-accent)] sm:text-sm">
+            {t('查看预览', 'Preview')}
+            <ChevronRight size={14} strokeWidth={2} aria-hidden />
           </span>
         </button>
         <button
           type="button"
           onClick={persistPromoDismiss}
           aria-label={t('关闭推荐条', 'Dismiss banner')}
-          className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-[var(--c-muted-fg)] transition-colors hover:text-[var(--c-fg)]"
+          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center text-[var(--c-muted-fg)] transition-colors hover:text-[var(--c-fg)]"
         >
           <X size={15} strokeWidth={2} aria-hidden />
         </button>
@@ -100,7 +107,6 @@ export function MobilePromoBar() {
 export function PromoModalHost() {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  const [floatVisible, setFloatVisible] = useState(false);
   const [tab, setTab] = useState<PromoTab>('preview');
   const [copied, setCopied] = useState(false);
 
@@ -112,32 +118,15 @@ export function PromoModalHost() {
       }
       setOpen(true);
     };
-    const onDismiss = () => setFloatVisible(false);
     window.addEventListener(OPEN_EVENT, onOpen);
-    window.addEventListener(DISMISS_EVENT, onDismiss);
-
-    if (shouldShowPromoBanner()) {
-      setFloatVisible(true);
-    }
 
     return () => {
       window.removeEventListener(OPEN_EVENT, onOpen);
-      window.removeEventListener(DISMISS_EVENT, onDismiss);
     };
   }, []);
 
   const handleCloseModal = useCallback(() => {
     setOpen(false);
-  }, []);
-
-  const handleDismissFloat = useCallback(() => {
-    setFloatVisible(false);
-    persistPromoDismiss();
-  }, []);
-
-  const handleOpenFromFloat = useCallback(() => {
-    setTab('preview');
-    setOpen(true);
   }, []);
 
   const handleCopyWechat = useCallback(async () => {
@@ -151,55 +140,6 @@ export function PromoModalHost() {
   }, []);
 
   return (
-    <>
-      {floatVisible && !open && (
-        <aside
-          aria-label={t('C 语言备考资料悬浮推荐', 'C language study pack floating card')}
-          className="fixed right-5 bottom-5 z-40 hidden w-[312px] rounded-lg border border-[var(--c-border-strong)] bg-[var(--c-card)] shadow-[0_8px_24px_rgba(14,15,17,0.12)] transition-colors hover:border-[var(--c-accent)] md:block"
-        >
-          <button
-            type="button"
-            onClick={handleDismissFloat}
-            aria-label={t('关闭悬浮提示', 'Dismiss')}
-            className="absolute top-0 right-0 z-10 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-tr-lg text-[var(--c-muted-fg)] transition-colors hover:text-[var(--c-fg)]"
-          >
-            <X size={15} strokeWidth={2} aria-hidden />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleOpenFromFloat}
-            className="flex w-full cursor-pointer items-center gap-3 p-3 pr-10 text-left"
-          >
-            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-sm border border-[var(--c-border)] bg-white">
-              <picture className="block h-full w-full">
-                <source srcSet={withBase('/images/promo-c-cover.webp')} type="image/webp" />
-                <img
-                  src={withBase('/images/promo-c-cover.jpg')}
-                  alt={t('C 语言讲义与题解封面', 'C Programming Notes & Solutions Cover')}
-                  loading="lazy"
-                  decoding="async"
-                  className="block h-full w-full object-cover"
-                />
-              </picture>
-            </div>
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--c-accent)]">
-                <BookOpen size={12} strokeWidth={2} className="shrink-0" aria-hidden />
-                <span className="truncate">{t('搜集整理合集 / PDF', 'Curated PDF Pack')}</span>
-              </div>
-              <p className="truncate text-sm font-semibold text-[var(--c-fg)]">
-                {t('27 专升本 C 语言讲义与题解', '2027 C Notes & 285 Solutions')}
-              </p>
-              <p className="flex items-center gap-0.5 text-xs text-[var(--c-muted-fg)]">
-                <span className="truncate">{t('231 页 285 题，点击查看预览', '231p, click to preview')}</span>
-                <ChevronRight size={13} strokeWidth={2} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
-              </p>
-            </div>
-          </button>
-        </aside>
-      )}
-
       <Modal
         open={open}
         onCancel={handleCloseModal}
@@ -328,7 +268,6 @@ export function PromoModalHost() {
           </div>
         </div>
       </Modal>
-    </>
   );
 }
 
