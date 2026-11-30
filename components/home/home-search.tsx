@@ -244,8 +244,9 @@ export function HomeSearch() {
 
   return (
     <div className="w-full max-w-[660px] space-y-2.5">
-      <div className="scroll-x-thin max-w-full">
+      <div className="w-full sm:inline-block sm:w-auto">
         <Segmented<SearchMode>
+          block
           value={mode}
           onChange={(v) => { setMode(v); setText(''); ensureIndexLoaded(); }}
           options={[

@@ -141,7 +141,7 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
         </div>
 
         {categoryCounts.length > 0 && (
-          <div className="scroll-x-thin flex items-center gap-2 border-t border-[var(--c-border)] pt-3 sm:flex-wrap">
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--c-border)] pt-3 sm:gap-2">
             <Tag.CheckableTag
               checked={params.category === ''}
               onChange={() => update({ category: '' })}

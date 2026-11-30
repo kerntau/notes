@@ -575,9 +575,18 @@ export function SchoolDetail({
                   : t(`${selectedYear} 年招生专业与考试科目`, `${selectedYear} Programs & Exam Subjects`)}
               </h2>
               <p className="tnum mt-1 text-sm text-[var(--c-muted-fg)]">
-                {viewMode === 'matrix'
-                  ? t(`共 ${matrixRows.length} 个专业，首列固定便于横向对比`, `${matrixRows.length} majors, sticky first column`)
-                  : t(`当前显示 ${visible.length} / ${plans.length} 个专业`, `Showing ${visible.length} / ${plans.length} majors`)}
+                {viewMode === 'matrix' ? (
+                  <>
+                    <span className="hidden md:inline">
+                      {t(`共 ${matrixRows.length} 个专业，首列固定便于横向对比`, `${matrixRows.length} majors, sticky first column`)}
+                    </span>
+                    <span className="md:hidden">
+                      {t(`共 ${matrixRows.length} 个专业，按专业卡片展示历年走势`, `${matrixRows.length} majors, yearly card view`)}
+                    </span>
+                  </>
+                ) : (
+                  t(`当前显示 ${visible.length} / ${plans.length} 个专业`, `Showing ${visible.length} / ${plans.length} majors`)
+                )}
               </p>
             </div>
 

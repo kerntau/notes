@@ -589,14 +589,18 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
               </div>
 
               <div className="grid grid-cols-2 border-t border-l border-[var(--c-border)] bg-[var(--c-card)] sm:grid-cols-3 lg:grid-cols-5">
-                {rateTiers.map((tier) => {
+                {rateTiers.map((tier, idx) => {
                   const share = matchedItems.length
                     ? Math.round((tier.count / matchedItems.length) * 100)
                     : 0;
+                  const isOddLast = rateTiers.length % 2 === 1 && idx === rateTiers.length - 1;
                   return (
                     <div
                       key={tier.level}
-                      className="tnum border-r border-b border-[var(--c-border)] px-3.5 py-3 text-sm"
+                      className={cn(
+                        'tnum min-w-0 border-r border-b border-[var(--c-border)] px-3.5 py-3 text-sm',
+                        isOddLast && 'col-span-2 sm:col-span-1',
+                      )}
                     >
                       <div className="flex items-center justify-between gap-1.5">
                         <span className="inline-flex items-center gap-1.5 font-medium text-[var(--c-fg)]">
@@ -699,36 +703,129 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                 </div>
               ) : (
                 <>
-                  <DataTable<CourseCluster>
-                    flush
-                    rowKey="course"
-                    columns={courseColumns}
-                    dataSource={visibleClusters}
-                    expandable={{
-                      expandedRowKeys: expandedCourses,
-                      showExpandColumn: false,
-                      expandedRowRender: (cluster) => (
-                        <div className="soft-fade sticky left-0 max-w-[calc(100vw-56px)] space-y-3 border border-[var(--c-border)] bg-[var(--c-bg)] p-3.5 md:static md:max-w-none">
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                            <span className="font-semibold text-[var(--c-fg)]">
-                              {t(
-                                `同考「${cluster.course}」院校梯度（公办优先，共 ${cluster.items.length} 条）`,
-                                `Schools sharing "${trCourse(cluster.course)}" (Public first, ${cluster.items.length} plans)`,
+                  {/* 移动端专属同考科目堆叠列表，避免宽表横向截断 */}
+                  <ul className="divide-y divide-[var(--c-border)] md:hidden">
+                    {visibleClusters.map((c) => {
+                      const rv = getRateVisual(c.weightedRatePct, locale);
+                      const expanded = expandedCourses.includes(c.course);
+                      return (
+                        <li key={c.course} className="space-y-2.5 px-4 py-3.5">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleCourseExpand(c.course)}
+                                  className="cursor-pointer text-left text-sm font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)]"
+                                >
+                                  {trCourse(c.course)}
+                                </button>
+                                {c.hasMath && (
+                                  <span className="inline-flex items-center rounded-sm border border-[var(--c-amber)]/50 px-1.5 py-0.5 text-xs font-medium leading-4 text-[var(--c-amber)]">
+                                    {t('高数类', 'Math')}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="tnum text-xs text-[var(--c-muted-fg)]">
+                                {t(
+                                  `${c.schools} 校（公办 ${c.publicSchools} / 民办 ${c.privateSchools}） / ${trackShort} ${fmt(c.seats)} 人`,
+                                  `${c.schools} schools (${c.publicSchools} Pub / ${c.privateSchools} Pri) / ${fmt(c.seats)} seats`,
+                                )}
+                              </p>
+                            </div>
+                            <div className="tnum shrink-0 text-right">
+                              <span className={cn('text-sm font-semibold', rv.textClass)}>
+                                {c.weightedRatePct != null ? `${c.weightedRatePct}%` : '—'}
+                              </span>
+                              <p className="text-xs text-[var(--c-muted-fg)]">{t('计划/报名', 'Ratio')}</p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 pt-0.5 text-xs">
+                            <span className="tnum text-[var(--c-fg-sub)]">
+                              {t(`稳定 ${c.stableCount}/${c.rows}`, `Stable ${c.stableCount}/${c.rows}`)}
+                              {c.changedCount > 0 && (
+                                <span className="ml-1.5 font-medium text-[var(--c-amber)]">
+                                  {t(`变 ${c.changedCount}`, `Δ${c.changedCount}`)}
+                                </span>
                               )}
                             </span>
-                            <ActionLink href={buildEligibleUrl(baseParams, { course: cluster.course })}>
-                              {t('在「查可报」查看', 'View in Eligibility')}
-                            </ActionLink>
+                            <div className="flex items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() => toggleCourseExpand(c.course)}
+                                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 font-medium text-[var(--c-accent)]"
+                              >
+                                {expanded ? <ChevronUp size={13} strokeWidth={2} aria-hidden /> : <ChevronDown size={13} strokeWidth={2} aria-hidden />}
+                                {expanded ? t('收起梯度', 'Hide') : t('看院校梯度', 'Schools')}
+                              </button>
+                              <Link
+                                href={buildEligibleUrl(baseParams, { course: c.course })}
+                                className="inline-flex min-h-[36px] items-center font-medium text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]"
+                              >
+                                {t('查可报', 'Filter')}
+                              </Link>
+                            </div>
                           </div>
-                          <div className="grid gap-2.5 md:grid-cols-2">
-                            {cluster.items.map((item) => (
-                              <CourseSchoolCard key={item.id} item={item} showMajor surface="card" />
-                            ))}
+
+                          {expanded && (
+                            <div className="soft-fade space-y-2.5 border border-[var(--c-border)] bg-[var(--c-bg)] p-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span className="font-semibold text-[var(--c-fg)]">
+                                  {t(
+                                    `同考「${c.course}」共 ${c.items.length} 条（公办优先）`,
+                                    `${c.items.length} plans sharing "${trCourse(c.course)}"`,
+                                  )}
+                                </span>
+                                <ActionLink href={buildEligibleUrl(baseParams, { course: c.course })}>
+                                  {t('在「查可报」查看', 'Eligibility')}
+                                </ActionLink>
+                              </div>
+                              <div className="space-y-2">
+                                {c.items.map((item) => (
+                                  <CourseSchoolCard key={item.id} item={item} showMajor surface="card" />
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+
+                  {/* 桌面端数据表 */}
+                  <div className="hidden md:block">
+                    <DataTable<CourseCluster>
+                      flush
+                      rowKey="course"
+                      columns={courseColumns}
+                      dataSource={visibleClusters}
+                      expandable={{
+                        expandedRowKeys: expandedCourses,
+                        showExpandColumn: false,
+                        expandedRowRender: (cluster) => (
+                          <div className="soft-fade space-y-3 border border-[var(--c-border)] bg-[var(--c-bg)] p-3.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                              <span className="font-semibold text-[var(--c-fg)]">
+                                {t(
+                                  `同考「${cluster.course}」院校梯度（公办优先，共 ${cluster.items.length} 条）`,
+                                  `Schools sharing "${trCourse(cluster.course)}" (Public first, ${cluster.items.length} plans)`,
+                                )}
+                              </span>
+                              <ActionLink href={buildEligibleUrl(baseParams, { course: cluster.course })}>
+                                {t('在「查可报」查看', 'View in Eligibility')}
+                              </ActionLink>
+                            </div>
+                            <div className="grid gap-2.5 md:grid-cols-2">
+                              {cluster.items.map((item) => (
+                                <CourseSchoolCard key={item.id} item={item} showMajor surface="card" />
+                              ))}
+                            </div>
                           </div>
-                        </div>
-                      ),
-                    }}
-                  />
+                        ),
+                      }}
+                    />
+                  </div>
                   {courseClusters.length > 12 && (
                     <div className="flex justify-center border-t border-[var(--c-border)] py-3">
                       <Button type="link" size="small" onClick={() => setShowAllCourses((v) => !v)}>
@@ -760,7 +857,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                 { title: t('专业课门数分层', 'Major Exam Count'), items: structureStats.courseCountTiers },
                 { title: t('高等数学维度', 'Advanced Math Requirement'), items: structureStats.mathTiers },
               ].map((group) => (
-                <div key={group.title} className="border-r border-b border-[var(--c-border)] p-4 sm:p-5">
+                <div key={group.title} className="min-w-0 border-r border-b border-[var(--c-border)] p-4 sm:p-5">
                   <h3 className="border-b border-[var(--c-border)] pb-2.5 text-base font-semibold text-[var(--c-fg)]">{group.title}</h3>
                   <ul className="divide-y divide-[var(--c-border)]">
                     {group.items.map((b) => {
@@ -834,7 +931,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                         { title: t('2025 → 2026 扩招榜', '2025 → 2026 Expansions'), rows: deltaLists.expanded, isExpand: true },
                         { title: t('2025 → 2026 缩招预警', '2025 → 2026 Contractions'), rows: deltaLists.shrunk, isExpand: false },
                       ].map((col) => (
-                        <div key={col.title} className="border-r border-b border-[var(--c-border)]">
+                        <div key={col.title} className="min-w-0 border-r border-b border-[var(--c-border)]">
                           <h3 className="border-b border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--c-fg)]">
                             {col.title}
                           </h3>
@@ -1071,21 +1168,21 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                 const rv = getRateVisual(tier.weightedRatePct, locale);
                 const share = queryResult.seats > 0 ? Math.round((tier.seats / queryResult.seats) * 100) : 0;
                 return (
-                  <div key={tier.key} className="flex flex-col justify-between border-r border-b border-[var(--c-border)] p-4 sm:p-5">
-                    <div className="space-y-4">
-                      <div>
+                  <div key={tier.key} className="flex min-w-0 flex-col justify-between border-r border-b border-[var(--c-border)] p-4 sm:p-5">
+                    <div className="min-w-0 space-y-4">
+                      <div className="min-w-0">
                         <div className="flex items-center justify-between gap-2">
-                          <h3 className="text-base font-semibold text-[var(--c-fg)]">{tier.title}</h3>
-                          <span className={cn('tnum text-base font-semibold', rv.textClass)}>
+                          <h3 className="min-w-0 text-base font-semibold text-[var(--c-fg)]">{tier.title}</h3>
+                          <span className={cn('tnum shrink-0 text-base font-semibold', rv.textClass)}>
                             {tier.weightedRatePct != null ? `${tier.weightedRatePct}%` : '—'}
                           </span>
                         </div>
-                        <p className="mt-1 text-sm text-[var(--c-muted-fg)]">{tier.subtitle}</p>
+                        <p className="mt-1 break-words text-sm text-[var(--c-muted-fg)]">{tier.subtitle}</p>
                       </div>
 
-                      <div className="tnum space-y-2 border-y border-[var(--c-border)] py-3 text-sm">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[var(--c-muted-fg)]">{t('涵盖规模', 'Coverage')}</span>
+                      <div className="tnum min-w-0 space-y-2 border-y border-[var(--c-border)] py-3 text-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                          <span className="shrink-0 text-[var(--c-muted-fg)]">{t('涵盖规模', 'Coverage')}</span>
                           <span className="font-medium text-[var(--c-fg)]">
                             {t(
                               `${tier.schools} 校，${tier.count} 条，${fmt(tier.seats)} 人`,
@@ -1101,7 +1198,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                           railColor="var(--c-surface)"
                           className="!m-0 !leading-none"
                         />
-                        <div className="flex items-center justify-between text-xs text-[var(--c-muted-fg)]">
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs text-[var(--c-muted-fg)]">
                           <span>
                             {tier.tuitionRange
                               ? t(`已标学费 ¥${fmt(tier.tuitionRange[0])}–¥${fmt(tier.tuitionRange[1])}`, `Tuition ¥${fmt(tier.tuitionRange[0])}–¥${fmt(tier.tuitionRange[1])}`)

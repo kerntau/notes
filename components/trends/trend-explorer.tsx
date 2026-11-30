@@ -320,7 +320,35 @@ export function TrendExplorer({
                 <h2 id="trend-main-chart-title" className="text-lg font-semibold text-[var(--c-fg)]">
                   {t('湖北省普通专升本历年核心走势（2016—2026）', 'Hubei Transfer Exam Historical Trends (2016–2026)')}
                 </h2>
-                <div className="scroll-x-thin max-w-full">
+                {/* 移动端 2×2 模式切换，四项完整展示不截断 */}
+                <div className="grid w-full grid-cols-2 gap-1.5 sm:hidden" role="tablist" aria-label={t('图表视图切换', 'Chart mode')}>
+                  {[
+                    { value: 'scale', label: t('计划 vs 报名', 'Quota vs Apps') },
+                    { value: 'split', label: t('公办 vs 民办', 'Public vs Private') },
+                    { value: 'rate', label: t('公民办录取率', 'Admit Rates') },
+                    { value: 'supp', label: t('补录走势', 'Clearing') },
+                  ].map((opt) => {
+                    const active = chartTab === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setChartTab(opt.value)}
+                        className={cn(
+                          'min-h-[36px] cursor-pointer rounded-sm border px-2.5 text-xs font-medium transition-colors',
+                          active
+                            ? 'border-[var(--c-accent)] bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]'
+                            : 'border-[var(--c-border)] bg-[var(--c-card)] text-[var(--c-fg-sub)]',
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="hidden sm:block">
                   <Segmented
                     size="small"
                     value={chartTab}

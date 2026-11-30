@@ -16,7 +16,7 @@ export function SiteFooter() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <img
-              src={withBase('/logo.svg?v=2')}
+              src={withBase('/logo.svg?v=5')}
               alt=""
               width={20}
               height={20}

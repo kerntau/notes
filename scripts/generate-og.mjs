@@ -20,31 +20,27 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" v
   <rect x="0" y="0" width="840" height="6" fill="#0E0F11" />
   <rect x="840" y="0" width="360" height="6" fill="#2B4EFF" />
 
-  <!-- 左上角扁平品牌标记与眉标 -->
+  <!-- 左上角透明品牌标记（#14 精装实录档案夹）与眉标 -->
   <g transform="translate(80 76)">
     <g transform="scale(0.6875)">
-      <rect width="64" height="64" rx="4" fill="#0E0F11" />
-      <rect x="12" y="44" width="40" height="3" fill="#5A5F66" />
-      <rect x="12" y="34" width="10" height="10" fill="#F4F4F2" />
-      <rect x="27" y="25" width="10" height="19" fill="#F4F4F2" />
-      <rect x="42" y="15" width="10" height="29" fill="#2B4EFF" />
-      <rect x="12" y="15" width="10" height="3" fill="#2B4EFF" />
+      <rect x="11" y="8" width="9" height="48" rx="3" fill="#7596FF" />
+      <path d="M24 8H49C51.8 8 54 10.2 54 13V51C54 53.8 51.8 56 49 56H24V8Z" fill="#2B4EFF" />
+      <rect x="30" y="19" width="16" height="4.5" rx="2.2" fill="#FFFFFF" fill-opacity="0.92" />
+      <rect x="30" y="28" width="11" height="4.5" rx="2.2" fill="#FFFFFF" fill-opacity="0.68" />
     </g>
     <text x="60" y="29" fill="#5A5F66" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="600" letter-spacing="1.5">
       HUBEI ZSB 2027 / 公益开源招考数据实录
     </text>
   </g>
 
-  <!-- 右侧大尺寸扁平品牌印记与坐标线 -->
+  <!-- 右侧大尺寸品牌印记与坐标线 -->
   <g transform="translate(876 128)">
     <rect x="0" y="0" width="244" height="244" fill="#FFFFFF" stroke="#C9CBC7" stroke-width="1.5" />
     <g transform="translate(26 26) scale(3)">
-      <rect width="64" height="64" rx="4" fill="#0E0F11" />
-      <rect x="12" y="44" width="40" height="3" fill="#5A5F66" />
-      <rect x="12" y="34" width="10" height="10" fill="#F4F4F2" />
-      <rect x="27" y="25" width="10" height="19" fill="#F4F4F2" />
-      <rect x="42" y="15" width="10" height="29" fill="#2B4EFF" />
-      <rect x="12" y="15" width="10" height="3" fill="#2B4EFF" />
+      <rect x="11" y="8" width="9" height="48" rx="3" fill="#7596FF" />
+      <path d="M24 8H49C51.8 8 54 10.2 54 13V51C54 53.8 51.8 56 49 56H24V8Z" fill="#2B4EFF" />
+      <rect x="30" y="19" width="16" height="4.5" rx="2.2" fill="#FFFFFF" fill-opacity="0.92" />
+      <rect x="30" y="28" width="11" height="4.5" rx="2.2" fill="#FFFFFF" fill-opacity="0.68" />
     </g>
     <text x="0" y="274" fill="#6B7078" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="14" font-weight="500" letter-spacing="1">
       HUBEI PROVINCE / 11 CITIES / 48 ACTIVE

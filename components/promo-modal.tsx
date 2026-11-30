@@ -17,12 +17,84 @@ type PromoTab = 'preview' | 'cover' | 'wechat';
 const FLOAT_DISMISSED_KEY = 'zsb_c_promo_float_dismissed_v1';
 const COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
 const OPEN_EVENT = 'zsb:open-promo-modal';
+const DISMISS_EVENT = 'zsb:dismiss-promo-float';
 
 /** 从站内任意位置按需打开推广/联系弹窗 */
 export function openPromoModal(tab: PromoTab = 'preview') {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent<PromoTab>(OPEN_EVENT, { detail: tab }));
   }
+}
+
+function shouldShowPromoBanner(): boolean {
+  if (typeof navigator !== 'undefined' && navigator.webdriver) return false;
+  try {
+    const last = Number(window.localStorage.getItem(FLOAT_DISMISSED_KEY) || '0');
+    return !last || Date.now() - last > COOLDOWN_MS;
+  } catch {
+    return true;
+  }
+}
+
+function persistPromoDismiss() {
+  try {
+    window.localStorage.setItem(FLOAT_DISMISSED_KEY, String(Date.now()));
+  } catch {
+    // 忽略存储异常
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(DISMISS_EVENT));
+  }
+}
+
+/** 移动端文档流内单行轻量推荐条：位于顶栏下方，随页面滚动、绝不遮挡正文与操作条 */
+export function MobilePromoBar() {
+  const { t } = useI18n();
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (shouldShowPromoBanner()) {
+      setVisible(true);
+    }
+    const onDismiss = () => setVisible(false);
+    window.addEventListener(DISMISS_EVENT, onDismiss);
+    return () => window.removeEventListener(DISMISS_EVENT, onDismiss);
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <div
+      role="region"
+      aria-label={t('C 语言备考资料推荐', 'C language study pack')}
+      className="border-b border-[var(--c-border)] bg-[var(--c-surface)] md:hidden"
+    >
+      <div className="w-wide flex min-h-[44px] items-center justify-between gap-2 pl-4 pr-1">
+        <button
+          type="button"
+          onClick={() => openPromoModal('preview')}
+          className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+        >
+          <BookOpen size={14} strokeWidth={2} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
+          <span className="truncate text-xs font-medium text-[var(--c-fg)]">
+            {t('27 专升本 C 语言 231 页讲义与题解 PDF', '2027 C Notes & 285 Solutions (231p PDF)')}
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-[var(--c-accent)]">
+            {t('预览', 'View')}
+            <ChevronRight size={13} strokeWidth={2} aria-hidden />
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={persistPromoDismiss}
+          aria-label={t('关闭推荐条', 'Dismiss banner')}
+          className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-[var(--c-muted-fg)] transition-colors hover:text-[var(--c-fg)]"
+        >
+          <X size={15} strokeWidth={2} aria-hidden />
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function PromoModalHost() {
@@ -40,24 +112,17 @@ export function PromoModalHost() {
       }
       setOpen(true);
     };
+    const onDismiss = () => setFloatVisible(false);
     window.addEventListener(OPEN_EVENT, onOpen);
+    window.addEventListener(DISMISS_EVENT, onDismiss);
 
-    // 自动化无头测试环境不展示悬浮卡片，避免遮挡自动化断言
-    if (typeof navigator !== 'undefined' && navigator.webdriver) {
-      return () => window.removeEventListener(OPEN_EVENT, onOpen);
-    }
-
-    try {
-      const last = Number(window.localStorage.getItem(FLOAT_DISMISSED_KEY) || '0');
-      if (!last || Date.now() - last > COOLDOWN_MS) {
-        setFloatVisible(true);
-      }
-    } catch {
+    if (shouldShowPromoBanner()) {
       setFloatVisible(true);
     }
 
     return () => {
       window.removeEventListener(OPEN_EVENT, onOpen);
+      window.removeEventListener(DISMISS_EVENT, onDismiss);
     };
   }, []);
 
@@ -67,11 +132,7 @@ export function PromoModalHost() {
 
   const handleDismissFloat = useCallback(() => {
     setFloatVisible(false);
-    try {
-      window.localStorage.setItem(FLOAT_DISMISSED_KEY, String(Date.now()));
-    } catch {
-      // 忽略存储异常
-    }
+    persistPromoDismiss();
   }, []);
 
   const handleOpenFromFloat = useCallback(() => {
@@ -94,7 +155,7 @@ export function PromoModalHost() {
       {floatVisible && !open && (
         <aside
           aria-label={t('C 语言备考资料悬浮推荐', 'C language study pack floating card')}
-          className="fixed right-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 w-[292px] max-w-[calc(100vw-1.5rem)] rounded-lg border border-[var(--c-border-strong)] bg-[var(--c-card)] shadow-[0_8px_24px_rgba(14,15,17,0.12)] transition-colors hover:border-[var(--c-accent)] md:right-5 md:bottom-5 md:w-[312px]"
+          className="fixed right-5 bottom-5 z-40 hidden w-[312px] rounded-lg border border-[var(--c-border-strong)] bg-[var(--c-card)] shadow-[0_8px_24px_rgba(14,15,17,0.12)] transition-colors hover:border-[var(--c-accent)] md:block"
         >
           <button
             type="button"

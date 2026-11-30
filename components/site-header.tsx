@@ -41,7 +41,7 @@ export function SiteHeader() {
         <div className="flex min-w-0 flex-1 items-center gap-4 lg:gap-7">
           <Link href="/" className="flex min-w-0 items-center gap-2.5">
             <img
-              src={withBase('/logo.svg?v=2')}
+              src={withBase('/logo.svg?v=5')}
               alt=""
               width={26}
               height={26}
@@ -133,7 +133,7 @@ export function SiteHeader() {
       <Drawer
         title={
           <span className="flex items-center gap-2">
-            <img src={withBase('/logo.svg?v=2')} alt="" width={22} height={22} className="h-[22px] w-[22px] shrink-0" />
+            <img src={withBase('/logo.svg?v=5')} alt="" width={22} height={22} className="h-[22px] w-[22px] shrink-0" />
             <span className="text-base font-semibold text-[var(--c-fg)]">{t('更多与偏好设置', 'More & Preferences')}</span>
           </span>
         }

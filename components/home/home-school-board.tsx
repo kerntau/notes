@@ -162,12 +162,50 @@ export function HomeSchoolBoard({
         </div>
 
         <div key={tab} className="soft-fade">
-          <DataTable<HomeSchoolItem>
-            flush
-            rowKey="id"
-            columns={columns}
-            dataSource={list}
-          />
+          {/* 移动端紧凑堆叠列表：完整呈现计划数与计划/报名比，零横向溢出 */}
+          <ul className="divide-y divide-[var(--c-border)] sm:hidden">
+            {list.map((s) => (
+              <li key={s.id}>
+                <Link
+                  href={`/schools/${s.id}`}
+                  className="flex min-h-[60px] items-center justify-between gap-3 px-3.5 py-3 transition-colors active:bg-[var(--c-surface)]"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <SchoolEmblem schoolId={s.id} badge={s.badge} name={s.name} type={s.type} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-sm font-semibold text-[var(--c-fg)]">
+                          {trSchool(s.name)}
+                        </span>
+                        <SchoolTypeTag type={s.type} className="shrink-0" />
+                      </div>
+                      <p className="tnum mt-0.5 truncate text-xs text-[var(--c-muted-fg)]">
+                        {trCity(s.location)} / {t(`${s.latestMajorCount} 个专业`, `${s.latestMajorCount} majors`)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="tnum shrink-0 text-right">
+                    <p className="text-sm font-semibold text-[var(--c-fg)]">
+                      {fmt(s.latestPlan)}
+                      {!isEn && <span className="ml-0.5 text-xs font-normal text-[var(--c-muted-fg)]">人</span>}
+                    </p>
+                    <p className={cn('mt-0.5 text-xs font-semibold', getRateTextClass(s.latestPlanRate))}>
+                      {s.latestPlanRate != null ? `${s.latestPlanRate}%` : '—'}
+                    </p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden sm:block">
+            <DataTable<HomeSchoolItem>
+              flush
+              rowKey="id"
+              columns={columns}
+              dataSource={list}
+            />
+          </div>
         </div>
 
         <div className="border-t border-[var(--c-border)] bg-[var(--c-bg)] px-3 py-2.5">

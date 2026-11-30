@@ -8,7 +8,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { MobileTabBar } from '@/components/mobile-tab-bar';
 import { PwaManager } from '@/components/pwa-manager';
 import { ChunkRecovery } from '@/components/chunk-recovery';
-import { PromoModalHost } from '@/components/promo-modal';
+import { MobilePromoBar, PromoModalHost } from '@/components/promo-modal';
 import { SkipLink } from '@/components/ui/skip-link';
 import { JsonLd } from '@/components/seo/json-ld';
 import { withBase } from '@/lib/zsb/base-path';
@@ -86,14 +86,14 @@ export const metadata: Metadata = {
   manifest: withBase('/site.webmanifest'),
   icons: {
     icon: [
-      { url: withBase('/logo.svg?v=2'), type: 'image/svg+xml' },
-      { url: withBase('/favicon-48x48.png?v=2'), sizes: '48x48', type: 'image/png' },
-      { url: withBase('/favicon-32x32.png?v=2'), sizes: '32x32', type: 'image/png' },
-      { url: withBase('/favicon-192x192.png?v=2'), sizes: '192x192', type: 'image/png' },
-      { url: withBase('/favicon.ico?v=2') },
+      { url: withBase('/logo.svg?v=5'), type: 'image/svg+xml' },
+      { url: withBase('/favicon-48x48.png?v=5'), sizes: '48x48', type: 'image/png' },
+      { url: withBase('/favicon-32x32.png?v=5'), sizes: '32x32', type: 'image/png' },
+      { url: withBase('/favicon-192x192.png?v=5'), sizes: '192x192', type: 'image/png' },
+      { url: withBase('/favicon.ico?v=5') },
     ],
-    shortcut: withBase('/favicon.ico?v=2'),
-    apple: withBase('/apple-touch-icon.png?v=2'),
+    shortcut: withBase('/favicon.ico?v=5'),
+    apple: withBase('/apple-touch-icon.png?v=5'),
   },
   openGraph: {
     type: 'website',
@@ -124,6 +124,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="flex min-h-dvh flex-col">
             <SkipLink />
             <SiteHeader />
+            <MobilePromoBar />
             <div id="main-content" className="flex-1" tabIndex={-1}>{children}</div>
             <SiteFooter />
             <MobileTabBar />

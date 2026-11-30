@@ -621,7 +621,7 @@ export function EligibleExplorer() {
                 </div>
 
                 {diag.topCourses.length > 0 && (
-                  <div className="scroll-x-thin flex items-center gap-2 border-t border-[var(--c-border)] pt-3 text-sm sm:flex-wrap">
+                  <div className="flex flex-wrap items-center gap-2 border-t border-[var(--c-border)] pt-3 text-sm">
                     <span className="shrink-0 text-xs font-medium text-[var(--c-muted-fg)]">{t('高频专业课：', 'Common Exams:')}</span>
                     {diag.topCourses.map((c) => {
                       const active = filters.courseQuery.trim() === c.course;
@@ -663,15 +663,17 @@ export function EligibleExplorer() {
               </p>
 
               <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-                <div className="scroll-x-thin max-w-full">
+                <div className="w-full sm:w-auto">
                   <Segmented<GroupMode>
+                    block
                     size="small"
                     value={groupMode}
                     onChange={setGroupMode}
+                    className="sm:w-auto"
                     options={[
-                      { value: 'major', label: t('按专业', 'By Major') },
-                      { value: 'schoolType', label: t('按公办/民办', 'Public/Private') },
-                      { value: 'course', label: t('按科目', 'By Exam') },
+                      { value: 'major', label: t('按专业', 'Major') },
+                      { value: 'schoolType', label: t('公民办', 'Type') },
+                      { value: 'course', label: t('按科目', 'Exam') },
                       { value: 'flat', label: t('平铺', 'Flat') },
                     ]}
                   />
