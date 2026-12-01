@@ -8,13 +8,14 @@ import { SiteFooter } from '@/components/site-footer';
 import { MobileTabBar } from '@/components/mobile-tab-bar';
 import { PwaManager } from '@/components/pwa-manager';
 import { ChunkRecovery } from '@/components/chunk-recovery';
-import { MobilePromoBar, PromoModalHost } from '@/components/promo-modal';
+import { PromoModalHost } from '@/components/promo-modal';
 import { SkipLink } from '@/components/ui/skip-link';
 import { JsonLd } from '@/components/seo/json-ld';
 import { withBase } from '@/lib/zsb/base-path';
 import { UI_INIT_SCRIPT } from '@/lib/ui-settings-script';
 import {
-  buildDatasetJsonLd,
+  absoluteUrl,
+  buildOrganizationJsonLd,
   buildWebSiteJsonLd,
   DEFAULT_OG_IMAGE_ALT,
   getDefaultOgImage,
@@ -23,6 +24,7 @@ import {
   SITE_DESCRIPTION,
   SITE_KEYWORDS,
   SITE_NAME,
+  SITE_SHORT_NAME,
 } from '@/lib/seo';
 
 /** 拉丁字符与数字主字体：Geist，原生 tabular-nums 等宽对齐 */
@@ -52,7 +54,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(getSiteOrigin()),
   title: {
     default: SITE_DEFAULT_TITLE,
-    template: `%s · ${SITE_NAME}`,
+    template: `%s · ${SITE_SHORT_NAME}`,
   },
   description: SITE_DESCRIPTION,
   keywords: SITE_KEYWORDS,
@@ -62,6 +64,14 @@ export const metadata: Metadata = {
   creator: SITE_NAME,
   publisher: SITE_NAME,
   formatDetection: { telephone: false, email: false, address: false },
+  alternates: {
+    types: {
+      'text/plain': absoluteUrl('/llms.txt'),
+    },
+  },
+  other: {
+    'applicable-device': 'pc,mobile',
+  },
   robots: {
     index: true,
     follow: true,
@@ -117,15 +127,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta name="google" content="notranslate" />
         <script dangerouslySetInnerHTML={{ __html: UI_INIT_SCRIPT }} />
-        <JsonLd data={[buildWebSiteJsonLd(), buildDatasetJsonLd()]} />
+        <JsonLd data={[buildWebSiteJsonLd(), buildOrganizationJsonLd()]} />
       </head>
       <body className="flex min-h-dvh flex-col">
         <Providers>
           <div className="flex min-h-dvh flex-col">
             <SkipLink />
             <SiteHeader />
-            <MobilePromoBar />
-            <div id="main-content" className="flex-1" tabIndex={-1}>{children}</div>
+            <main id="main-content" className="flex-1" tabIndex={-1}>{children}</main>
             <SiteFooter />
             <MobileTabBar />
             <PwaManager />

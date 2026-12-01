@@ -1,0 +1,77 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { cn } from '@/components/ui/cn';
+
+export type EditorialTabItem = {
+  key: string;
+  label: string;
+};
+
+/** 现代数据编辑横向页签栏：原生水平滚动、无隐藏吞点与焦点回弹问题，适配桌面与移动端触控。 */
+export function EditorialTabs({
+  items,
+  activeKey,
+  onChange,
+  extra,
+  size = 'default',
+  ariaLabel,
+  className,
+}: {
+  items: EditorialTabItem[];
+  activeKey: string;
+  onChange: (key: string) => void;
+  extra?: React.ReactNode;
+  size?: 'default' | 'small';
+  ariaLabel?: string;
+  className?: string;
+}) {
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const wrap = listRef.current;
+    const activeEl = wrap?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!wrap || !activeEl) return;
+    const wrapRect = wrap.getBoundingClientRect();
+    const tabRect = activeEl.getBoundingClientRect();
+    if (tabRect.right > wrapRect.right - 8) {
+      wrap.scrollBy({ left: tabRect.right - wrapRect.right + 16 });
+    } else if (tabRect.left < wrapRect.left + 8) {
+      wrap.scrollBy({ left: tabRect.left - wrapRect.left - 16 });
+    }
+  }, [activeKey]);
+
+  return (
+    <div className={cn('flex items-center justify-between gap-4 border-b border-[var(--c-border)]', className)}>
+      <div
+        ref={listRef}
+        role="tablist"
+        aria-label={ariaLabel}
+        className="scroll-x-thin flex min-w-0 flex-1 items-center gap-5 sm:gap-6"
+      >
+        {items.map((item) => {
+          const active = item.key === activeKey;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => onChange(item.key)}
+              className={cn(
+                'relative -mb-px inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap border-b-2 font-medium transition-colors',
+                size === 'small' ? 'min-h-[40px] py-2 text-sm' : 'min-h-[44px] py-2.5 text-sm sm:text-base',
+                active
+                  ? 'border-[var(--c-accent)] font-semibold text-[var(--c-accent)]'
+                  : 'border-transparent text-[var(--c-fg-sub)] hover:text-[var(--c-fg)]',
+              )}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+      {extra && <div className="shrink-0">{extra}</div>}
+    </div>
+  );
+}

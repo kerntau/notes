@@ -12,7 +12,10 @@ import { HubeiSchoolMap } from '@/components/home/hubei-school-map';
 import { ActionLink } from '@/components/ui/action-link';
 import { MajorCategoryBadge } from '@/components/ui/domain-badges';
 import { PageShell } from '@/components/ui/page-shell';
+import { PromoEditorialCard } from '@/components/promo-modal';
 import { SponsorTrigger } from '@/components/sponsor-modal';
+import { EditorialFaq } from '@/components/seo/editorial-faq';
+import type { FaqEntry } from '@/lib/seo';
 import { cn } from '@/components/ui/cn';
 
 const QUICK_JUNIORS = [
@@ -60,6 +63,7 @@ export type HomeContentProps = {
     planRegular: number;
   }[];
   guidance2027: { tag: string; title: string; body: string }[];
+  faqs: FaqEntry[];
 };
 
 export function HomeContent({
@@ -77,6 +81,7 @@ export function HomeContent({
   timeline2027,
   topMajors2026,
   guidance2027,
+  faqs,
 }: HomeContentProps) {
   const { t, fmt, locale, trMajor, trJuniorMajor, trTimelineNode, trGuidanceItem } = useI18n();
   const guidanceMetrics = buildGuidanceMetrics(latest, locale);
@@ -85,16 +90,19 @@ export function HomeContent({
     <div>
       {/* 现代数据编辑首屏：左检索与大标题，右真实湖北省 17 地市高校分布图，底接通栏细线核心统计带 */}
       <section className="border-b border-[var(--c-border)] bg-[var(--c-card)]">
-        <div className="w-wide px-4 pt-6 pb-6 sm:px-6 sm:pt-9 sm:pb-8">
-          <div className="grid items-center gap-7 lg:grid-cols-12 lg:gap-9">
-            <div className="soft-reveal space-y-5 lg:col-span-6">
+        <div className="w-wide px-4 pt-5 pb-5 sm:px-6 sm:pt-9 sm:pb-8">
+          <div className="grid items-center gap-6 lg:grid-cols-12 lg:gap-9">
+            <div className="soft-reveal min-w-0 space-y-4 sm:space-y-5 lg:col-span-6">
               <Countdown />
 
-              <div className="space-y-2.5">
-                <h1 className="text-balance text-xl font-bold text-[var(--c-fg)] sm:text-3xl">
-                  {t('2027 湖北专升本招考实录', '2027 Hubei Transfer Exam Hub')}
+              <div className="space-y-2">
+                <h1 className="text-xl font-bold leading-tight text-[var(--c-fg)] sm:text-3xl">
+                  {t(
+                    '2027 湖北专升本招考实录',
+                    '2027 Hubei Transfer Exam Hub',
+                  )}
                 </h1>
-                <p className="tnum max-w-[54ch] text-pretty text-base leading-relaxed text-[var(--c-fg-sub)]">
+                <p className="tnum max-w-[54ch] text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)] sm:text-base">
                   {t(
                     `收录 ${activeSchoolsCount} 所在招高校（公办 ${latest?.publicSchools ?? '—'} 所、民办 ${latest?.privateSchools ?? '—'} 所）、${majorsCount} 个本科专业，以及 ${firstYear}—${latestYear} 年历年招录与分数实录。`,
                     `${activeSchoolsCount} active universities (${latest?.publicSchools ?? '—'} public, ${latest?.privateSchools ?? '—'} private), ${majorsCount} bachelor majors & ${firstYear}–${latestYear} admissions records.`,
@@ -105,13 +113,13 @@ export function HomeContent({
               <HomeSearch />
             </div>
 
-            <div className="lg:col-span-6">
+            <div className="min-w-0 lg:col-span-6">
               <HubeiSchoolMap schools={slimSchools} />
             </div>
           </div>
 
           {/* 通栏 4 格核心数据统计带：移动端 2×2 独立细线防相撞，桌面 4 列竖线分隔 */}
-          <div className="mt-7 border-t border-[var(--c-border)] pt-5">
+          <div className="mt-5 border-t border-[var(--c-border)] pt-4 sm:mt-7 sm:pt-5">
             <div className="mb-3 flex items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">
                 {t(`${latestYear} 湖北招考实录概览`, `${latestYear} Hubei Admissions Snapshot`)}
@@ -173,11 +181,14 @@ export function HomeContent({
         </div>
       </section>
 
-      <PageShell width="wide" className="py-8 sm:py-12">
-        <div className="grid items-start gap-10 lg:grid-cols-12">
+      <PageShell width="wide" className="py-6 sm:py-12">
+        <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
           {/* 左侧主区（8 栏） */}
-          <div className="min-w-0 space-y-10 lg:col-span-8">
+          <div className="min-w-0 space-y-8 sm:space-y-10 lg:col-span-8">
             <HomeSchoolBoard schools={slimSchools} totalSchools={totalSchoolsCount} />
+
+            {/* 移动端与平板端自然穿插一次出版物级专刊卡（桌面端位于右侧栏顶位，整页仅出现一次） */}
+            <PromoEditorialCard className="lg:hidden" />
 
             <HomeTrends rows={slimAnnual} />
 
@@ -211,8 +222,10 @@ export function HomeContent({
             </section>
           </div>
 
-          {/* 右侧侧边栏（4 栏）：无外框细线列表 */}
-          <aside className="min-w-0 space-y-10 lg:col-span-4">
+          {/* 右侧侧边栏（4 栏）：顶部原生出版物推荐卡 + 无外框细线列表 */}
+          <aside className="min-w-0 space-y-8 sm:space-y-10 lg:col-span-4">
+            <PromoEditorialCard className="hidden lg:block" />
+
             <section aria-labelledby="home-top-majors-title" className="space-y-3">
               <div className="flex items-baseline justify-between gap-2 border-b-2 border-[var(--c-fg)] pb-2.5">
                 <h2 id="home-top-majors-title" className="text-lg font-semibold text-[var(--c-fg)]">
@@ -327,6 +340,19 @@ export function HomeContent({
               </div>
             </section>
           </aside>
+        </div>
+
+        {/* 可见常见问题区块（与首页 FAQPage JSON-LD 完全一致） */}
+        <div className="mt-10 border-t border-[var(--c-border)] pt-8 sm:mt-12 sm:pt-10">
+          <EditorialFaq
+            id="home-faq-title"
+            title="2027 湖北专升本常见问题"
+            titleEn="2027 Hubei Transfer Exam FAQ"
+            actionHref="/trends/?tab=policy2026"
+            actionLabel="查看官方政策细则"
+            actionLabelEn="Official Policy Rules"
+            items={faqs}
+          />
         </div>
       </PageShell>
     </div>

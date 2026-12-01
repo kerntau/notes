@@ -68,6 +68,7 @@ import { cn } from '@/components/ui/cn';
 import { JuniorMajorPicker } from '@/components/zsb/junior-major-picker';
 import { SchoolTypeTag } from '@/components/zsb/plan-badges';
 import { CourseSchoolCard } from '@/components/zsb/plan-item';
+import { PromoContextBanner, isCLanguageCourse } from '@/components/promo-modal';
 
 const URL_DEFAULTS = { major: '', track: '', type: '' };
 const ANALYSIS_YEAR = 2026;
@@ -183,6 +184,15 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
 
   const rateTiers = useMemo(() => buildRateTiers(matchedItems, locale), [matchedItems, locale]);
   const courseClusters = useMemo(() => buildCourseClusters(matchedItems), [matchedItems]);
+  const cLangSchoolCount = useMemo(() => {
+    const ids = new Set<string>();
+    for (const c of courseClusters) {
+      if (isCLanguageCourse(c.course)) {
+        for (const it of c.items) ids.add(it.row.schoolId);
+      }
+    }
+    return ids.size;
+  }, [courseClusters]);
   const structureStats = useMemo(() => buildExamStructureStats(matchedItems, locale), [matchedItems, locale]);
   const deltaLists = useMemo(() => buildPlanDeltaLists(matchedItems, 20), [matchedItems]);
   const tuitionTiers = useMemo(() => buildTuitionCompetitionTiers(matchedItems, locale), [matchedItems, locale]);
@@ -387,7 +397,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
       : null;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6 sm:space-y-10">
       <JuniorMajorPicker
         value={juniorMajor}
         onCommit={handleMajorCommit}
@@ -396,32 +406,36 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
         extraDict={juniorDict}
         submitLabel={t('生成分析', 'Analyze')}
         extraControls={
-          <>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-end sm:gap-3 lg:contents">
             <div className="min-w-0">
-              <p className="mb-1.5 text-sm font-medium text-[var(--c-fg-sub)]">{t('考生类别', 'Candidate Track')}</p>
-              <div className="scroll-x-thin max-w-full">
+              <p className="mb-1.5 text-xs font-semibold text-[var(--c-fg-sub)]">{t('考生类别', 'Candidate Track')}</p>
+              <div className="w-full sm:w-auto">
                 <Segmented<Track>
                   size="large"
                   value={track}
                   onChange={handleTrackChange}
+                  className="zsb-seg-mobile-block"
                   options={TRACKS.map((tr) => ({ value: tr.value, label: isEn ? trTrack(tr.value) : tr.short }))}
                 />
               </div>
             </div>
-            <div className="min-w-0">
-              <p className="mb-1.5 text-sm font-medium text-[var(--c-fg-sub)]">{t('办学导向', 'School Type')}</p>
-              <Segmented<QueryFilters['schoolType']>
-                size="large"
-                value={schoolType}
-                onChange={handleSchoolTypeChange}
-                options={[
-                  { value: 'all', label: t('全部', 'All') },
-                  { value: '公办', label: t('公办', 'Public') },
-                  { value: '民办', label: t('民办', 'Private') },
-                ]}
-              />
+            <div className="flex items-center gap-2.5 sm:block sm:shrink-0">
+              <p className="shrink-0 text-xs font-semibold text-[var(--c-fg-sub)] sm:mb-1.5">{t('办学导向', 'School Type')}</p>
+              <div className="min-w-0 flex-1 sm:w-auto">
+                <Segmented<QueryFilters['schoolType']>
+                  size="large"
+                  value={schoolType}
+                  onChange={handleSchoolTypeChange}
+                  className="zsb-seg-mobile-block"
+                  options={[
+                    { value: 'all', label: t('全部', 'All') },
+                    { value: '公办', label: t('公办', 'Public') },
+                    { value: '民办', label: t('民办', 'Private') },
+                  ]}
+                />
+              </div>
             </div>
-          </>
+          </div>
         }
         emptyHint={
           <Alert
@@ -472,7 +486,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
           </Empty>
         </div>
       ) : (
-        <div className="space-y-12">
+        <div className="space-y-9 sm:space-y-12">
           {/* 1. 赛道格局诊断 */}
           <section aria-labelledby="analysis-diag-title" className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--c-fg)] pb-3">
@@ -711,6 +725,16 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
             </div>
 
             <div className="border-b border-[var(--c-border)] bg-[var(--c-card)]">
+              {juniorMajor.trim().length >= 2 && cLangSchoolCount > 0 && (
+                <div className="border-b border-[var(--c-border)] bg-[var(--c-bg)] p-3 sm:p-4">
+                  <PromoContextBanner
+                    matchHint={t(
+                      `赛道 ${cLangSchoolCount} 校考 C 语言`,
+                      `${cLangSchoolCount} track schools test C`,
+                    )}
+                  />
+                </div>
+              )}
               {courseClusters.length === 0 ? (
                 <div className="p-8 text-center text-sm text-[var(--c-muted-fg)]">
                   {t('当前筛选条目暂未采集到具体专业课名称。', 'No specific major exam subjects found for current filters.')}

@@ -21,6 +21,47 @@ function read<T>(rel: string): T {
   return parsed;
 }
 
+export type DataMeta = {
+  generatedAt: string;
+  version?: string;
+  majorYears?: number[];
+};
+
+const FALLBACK_GENERATED_AT = '2026-11-26T15:37:18.686Z';
+
+/** 读取数据构建时间戳与版本元信息（用于 sitemap lastmod 与 JSON-LD dateModified）。 */
+export function readDataMeta(): DataMeta {
+  const cacheKey = '__data_meta__';
+  const hit = cache.get(cacheKey);
+  if (hit) return hit as DataMeta;
+  let generatedAt = FALLBACK_GENERATED_AT;
+  let version: string | undefined;
+  let majorYears: number[] | undefined;
+
+  const contentMetaPath = path.join(process.cwd(), 'content/data/meta.json');
+  if (fs.existsSync(contentMetaPath)) {
+    const raw = JSON.parse(fs.readFileSync(contentMetaPath, 'utf8')) as Partial<DataMeta>;
+    if (typeof raw.generatedAt === 'string' && raw.generatedAt) generatedAt = raw.generatedAt;
+    if (Array.isArray(raw.majorYears)) majorYears = raw.majorYears;
+  }
+
+  const manifestPath = path.join(DIR, 'manifest.json');
+  if (fs.existsSync(manifestPath)) {
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
+      version?: string;
+      generatedAt?: string;
+      years?: number[];
+    };
+    if (typeof manifest.version === 'string' && manifest.version) version = manifest.version;
+    if (typeof manifest.generatedAt === 'string' && manifest.generatedAt) generatedAt = manifest.generatedAt;
+    if (!majorYears && Array.isArray(manifest.years)) majorYears = manifest.years;
+  }
+
+  const out: DataMeta = { generatedAt, version, majorYears };
+  cache.set(cacheKey, out);
+  return out;
+}
+
 export const readSchools = () => read<SchoolEntity[]>('schools.json');
 export const readMajors = () => read<MajorEntity[]>('majors.json');
 export const readAnnual = () => read<AnnualRow[]>('annual.json');

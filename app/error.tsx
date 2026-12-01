@@ -62,158 +62,138 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   };
 
   return (
-    <div data-error-boundary="true" className="relative overflow-hidden">
-      {/* 顶部柔和环境光晕 */}
-      <div
-        aria-hidden
-        className={cn(
-          'pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b to-transparent',
-          reloading
-            ? 'from-[var(--c-accent-soft)]/75 via-[var(--c-accent-soft)]/15'
-            : 'from-[var(--c-amber-soft)]/80 via-[var(--c-amber-soft)]/15',
-        )}
-      />
-
-      <div className="w-content relative mx-auto px-4 py-14 sm:px-6 sm:py-20">
-        {/* 严格居中的单一视觉主轴 */}
-        <div className="mx-auto flex max-w-[540px] flex-col items-center text-center">
-          {/* 同心圆环状态图徽 */}
-          <div className="relative mb-6 flex h-20 w-20 items-center justify-center" aria-hidden>
-            <span
-              className={cn(
-                'absolute inset-0 rounded-full border border-dashed opacity-45',
-                reloading ? 'border-[var(--c-accent)]' : 'border-[var(--c-amber)]',
-              )}
-            />
-            <span
-              className={cn(
-                'absolute inset-2 rounded-full',
-                reloading ? 'bg-[var(--c-accent-soft)]' : 'bg-[var(--c-amber-soft)]',
-              )}
-            />
-            <span
-              className={cn(
-                'relative flex h-12 w-12 items-center justify-center rounded-full border bg-[var(--c-card)] shadow-sm',
-                reloading
-                  ? 'border-[var(--c-accent)]/25 text-[var(--c-accent)]'
-                  : 'border-[var(--c-amber)]/30 text-[var(--c-amber)]',
-              )}
-            >
-              {reloading ? (
-                <RefreshCw size={22} strokeWidth={2} className="animate-spin" />
-              ) : (
-                <AlertTriangle size={22} strokeWidth={2} />
-              )}
-            </span>
-          </div>
-
-          <span
-            className={cn(
-              'mb-2.5 inline-flex items-center rounded-full border px-3 py-0.5 font-mono text-xs font-semibold',
-              reloading
-                ? 'border-[var(--c-accent)]/25 bg-[var(--c-accent-soft)] text-[var(--c-accent)]'
-                : 'border-[var(--c-amber)]/25 bg-[var(--c-amber-soft)] text-[var(--c-amber)]',
-            )}
-          >
-            {reloading ? t('正在同步最新资源', 'SYNCING UPDATE') : t('页面加载受阻', 'RECOVERY')}
-          </span>
-
-          <h1 className="text-balance text-xl font-bold tracking-tight text-[var(--c-fg)] sm:text-2xl">
-            {reloading
-              ? t('检测到站点更新，正在自动恢复…', 'Updating page resources…')
-              : t('页面加载出错', 'Something went wrong')}
-          </h1>
-
-          <p className="mt-2.5 max-w-[44ch] text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)]">
-            {t(
-              '通常由弱网中断或站点刚发版、旧缓存未同步导致，点击「强制刷新」即可清除旧缓存并恢复正常。',
-              'Usually caused by a brief network drop or stale cache after a release. Tap Force Refresh to clear old cache and recover.',
-            )}
-          </p>
-
-          {/* 居中主操作栏 */}
-          <div className="mt-7 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
-            <Button
-              type="primary"
-              size="large"
-              loading={reloading}
-              icon={<RefreshCw size={15} strokeWidth={2} aria-hidden />}
-              onClick={() => {
-                setReloading(true);
-                void recoverFromChunkError({ force: true });
-              }}
-              className="w-full px-6 font-semibold sm:w-auto"
-            >
-              {t('强制刷新', 'Force Refresh')}
-            </Button>
-
-            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:gap-3">
-              <Button
-                size="large"
-                loading={reloading}
-                icon={<RotateCcw size={15} strokeWidth={1.9} aria-hidden />}
-                onClick={reset}
-                className="w-full sm:w-auto"
-              >
-                {t('原地重试', 'Retry')}
-              </Button>
-              <Link href="/" className="w-full sm:w-auto">
-                <Button
-                  size="large"
-                  icon={<Home size={15} strokeWidth={1.9} aria-hidden />}
-                  className="w-full sm:w-auto"
-                >
-                  {t('回到首页', 'Home')}
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* 底部轻量化导航条 + 折叠诊断区 */}
-        <div className="mx-auto mt-12 max-w-[600px] space-y-5 sm:mt-14">
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-[var(--c-border)] pt-6 text-xs text-[var(--c-fg-sub)]">
-            {QUICK_LINKS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="transition-colors hover:text-[var(--c-accent)]"
-              >
-                {isEn ? item.en : item.zh}
-              </Link>
-            ))}
-          </div>
-
-          {detailText && (
-            <details className="rounded-lg border border-[var(--c-border)] bg-[var(--c-card)] text-xs">
-              <summary className="flex cursor-pointer select-none items-center justify-between gap-2 px-4 py-3 font-medium text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-fg)]">
-                <span>{t('查看技术诊断信息', 'Technical details')}</span>
-                <span className="font-mono text-[var(--c-muted-fg)]">{error?.name || 'Error'}</span>
-              </summary>
-              <div className="space-y-3 border-t border-[var(--c-border)] bg-[var(--c-bg)]/60 px-4 py-3.5">
-                <p className="break-all font-mono leading-relaxed text-[var(--c-muted-fg)]">
-                  {detailText}
-                </p>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[var(--c-muted-fg)]">
-                    <MessageCircle size={13} strokeWidth={1.85} className="text-[var(--c-accent)]" aria-hidden />
-                    {t('如仍复现，请反馈至 ', 'Still failing? Report via ')}
-                    <span className="font-mono font-semibold text-[var(--c-accent)]">
-                      {t('微信 ouoinaa', 'WeChat ouoinaa')}
-                    </span>
-                  </span>
-                  <Button
-                    size="small"
-                    icon={copied ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
-                    onClick={handleCopyDiagnostic}
-                  >
-                    {copied ? t('已复制', 'Copied') : t('复制诊断信息', 'Copy Details')}
-                  </Button>
-                </div>
-              </div>
-            </details>
+    <div data-error-boundary="true" className="w-content mx-auto px-4 py-10 sm:px-6 sm:py-16">
+      {/* 严格居中的现代数据编辑主轴：无渐变光晕、方角细框 */}
+      <div className="mx-auto flex max-w-[540px] flex-col items-center text-center">
+        <div
+          aria-hidden
+          className={cn(
+            'mb-5 flex h-14 w-14 items-center justify-center rounded-sm border bg-[var(--c-card)]',
+            reloading
+              ? 'border-[var(--c-accent)]/50 text-[var(--c-accent)]'
+              : 'border-[var(--c-amber)]/50 text-[var(--c-amber)]',
+          )}
+        >
+          {reloading ? (
+            <RefreshCw size={24} strokeWidth={2} className="animate-spin" />
+          ) : (
+            <AlertTriangle size={24} strokeWidth={2} />
           )}
         </div>
+
+        <span
+          className={cn(
+            'mb-2.5 inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 font-mono text-xs font-semibold',
+            reloading
+              ? 'border-[var(--c-accent)]/45 text-[var(--c-accent)]'
+              : 'border-[var(--c-amber)]/45 text-[var(--c-amber)]',
+          )}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              'inline-block h-1.5 w-1.5 rounded-full',
+              reloading ? 'bg-[var(--c-accent)]' : 'bg-[var(--c-amber)]',
+            )}
+          />
+          {reloading ? t('正在同步最新资源', 'SYNCING UPDATE') : t('页面加载受阻', 'RECOVERY')}
+        </span>
+
+        <h1 className="text-xl font-bold leading-tight text-[var(--c-fg)] sm:text-2xl">
+          {reloading
+            ? t('检测到站点更新，正在自动恢复…', 'Updating page resources…')
+            : t('页面加载出错', 'Something went wrong')}
+        </h1>
+
+        <p className="mt-2 max-w-[44ch] text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)] sm:text-base">
+          {t(
+            '通常由弱网中断或站点刚发版、旧缓存未同步导致，点击「强制刷新」即可清除旧缓存并恢复正常。',
+            'Usually caused by a brief network drop or stale cache after a release. Tap Force Refresh to clear old cache and recover.',
+          )}
+        </p>
+
+        {/* 居中主操作栏 */}
+        <div className="mt-6 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+          <Button
+            type="primary"
+            size="large"
+            loading={reloading}
+            icon={<RefreshCw size={15} strokeWidth={2} aria-hidden />}
+            onClick={() => {
+              setReloading(true);
+              void recoverFromChunkError({ force: true });
+            }}
+            className="w-full px-6 font-semibold sm:w-auto"
+          >
+            {t('强制刷新', 'Force Refresh')}
+          </Button>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:gap-3">
+            <Button
+              size="large"
+              loading={reloading}
+              icon={<RotateCcw size={15} strokeWidth={1.9} aria-hidden />}
+              onClick={reset}
+              className="w-full sm:w-auto"
+            >
+              {t('原地重试', 'Retry')}
+            </Button>
+            <Link href="/" className="w-full sm:w-auto">
+              <Button
+                size="large"
+                icon={<Home size={15} strokeWidth={1.9} aria-hidden />}
+                className="w-full sm:w-auto"
+              >
+                {t('回到首页', 'Home')}
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* 底部轻量化导航条 + 折叠诊断区 */}
+      <div className="mx-auto mt-10 max-w-[600px] space-y-5 sm:mt-14">
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-[var(--c-border)] pt-5 text-sm">
+          {QUICK_LINKS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="inline-flex min-h-[36px] items-center text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]"
+            >
+              {isEn ? item.en : item.zh}
+            </Link>
+          ))}
+        </div>
+
+        {detailText && (
+          <details className="rounded-sm border border-[var(--c-border)] bg-[var(--c-card)] text-xs">
+            <summary className="flex cursor-pointer select-none items-center justify-between gap-2 px-4 py-3 font-medium text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-fg)]">
+              <span>{t('查看技术诊断信息', 'Technical details')}</span>
+              <span className="font-mono text-[var(--c-muted-fg)]">{error?.name || 'Error'}</span>
+            </summary>
+            <div className="space-y-3 border-t border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-3.5">
+              <p className="break-all font-mono leading-relaxed text-[var(--c-muted-fg)]">
+                {detailText}
+              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[var(--c-muted-fg)]">
+                  <MessageCircle size={13} strokeWidth={1.85} className="text-[var(--c-accent)]" aria-hidden />
+                  {t('如仍复现，请反馈至 ', 'Still failing? Report via ')}
+                  <span className="font-mono font-semibold text-[var(--c-accent)]">
+                    {t('微信 ouoinaa', 'WeChat ouoinaa')}
+                  </span>
+                </span>
+                <Button
+                  size="small"
+                  icon={copied ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
+                  onClick={handleCopyDiagnostic}
+                >
+                  {copied ? t('已复制', 'Copied') : t('复制诊断信息', 'Copy Details')}
+                </Button>
+              </div>
+            </div>
+          </details>
+        )}
       </div>
     </div>
   );

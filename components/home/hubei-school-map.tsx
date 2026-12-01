@@ -34,8 +34,8 @@ const CITY_LABEL_LAYOUT_ZH: Record<string, LabelPlacement> = {
   宜昌市: { lx: 186, ly: 189, anchor: 'middle' },
   荆门市: { lx: 280, ly: 164, anchor: 'middle' },
   荆州市: { lx: 266, ly: 274, anchor: 'middle' },
-  孝感市: { lx: 356, ly: 158, anchor: 'end', leader: true },
-  武汉市: { lx: 392, ly: 187, anchor: 'middle' },
+  孝感市: { lx: 356, ly: 156, anchor: 'end', leader: true },
+  武汉市: { lx: 392, ly: 196, anchor: 'middle' },
   黄冈市: { lx: 468, ly: 194, anchor: 'middle' },
   黄石市: { lx: 472, ly: 268, anchor: 'start', leader: true },
   咸宁市: { lx: 382, ly: 304, anchor: 'middle' },
@@ -49,7 +49,7 @@ const CITY_LABEL_LAYOUT_EN: Record<string, LabelPlacement> = {
   荆门市: { lx: 272, ly: 168, anchor: 'end' },
   荆州市: { lx: 262, ly: 278, anchor: 'middle' },
   孝感市: { lx: 362, ly: 146, anchor: 'middle', leader: true },
-  武汉市: { lx: 394, ly: 185, anchor: 'middle' },
+  武汉市: { lx: 392, ly: 196, anchor: 'middle' },
   黄冈市: { lx: 506, ly: 194, anchor: 'end' },
   黄石市: { lx: 506, ly: 282, anchor: 'end', leader: true },
   咸宁市: { lx: 382, ly: 312, anchor: 'middle' },
@@ -118,6 +118,14 @@ export function HubeiSchoolMap({ schools }: { schools: HomeSchoolItem[] }) {
   }, [schools]);
 
   const activeTotal = useMemo(() => schools.filter((s) => s.isActive2026).length, [schools]);
+  const activeRegions = useMemo(
+    () =>
+      HUBEI_REGIONS
+        .map((region) => ({ region, count: cityStats.get(region.schoolCity)?.active.length ?? 0 }))
+        .filter((x) => x.count > 0)
+        .sort((a, b) => b.count - a.count),
+    [cityStats],
+  );
   const activeRegion: HubeiRegionPath =
     HUBEI_REGIONS.find((r) => r.schoolCity === selectedCity) ??
     HUBEI_REGIONS.find((r) => r.schoolCity === '武汉市') ??
@@ -126,7 +134,7 @@ export function HubeiSchoolMap({ schools }: { schools: HomeSchoolItem[] }) {
   const currentActiveCount = currentStat?.active.length ?? 0;
 
   return (
-    <div className="border-t-2 border-[var(--c-fg)] bg-[var(--c-card)]">
+    <div className="min-w-0 border-t-2 border-[var(--c-fg)] bg-[var(--c-card)]">
       {/* 顶部标题栏 + 简洁比例色阶图例 */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--c-border)] bg-[var(--c-bg)] px-3.5 py-2.5">
         <div className="flex items-baseline gap-2">
@@ -317,7 +325,7 @@ export function HubeiSchoolMap({ schools }: { schools: HomeSchoolItem[] }) {
                     fontSize="12"
                     fontWeight={isSelected || isWuhan ? '700' : '500'}
                     stroke="var(--c-card)"
-                    strokeWidth="3.6"
+                    strokeWidth="4.4"
                     strokeLinejoin="round"
                     paintOrder="stroke"
                     fill={isWuhan ? 'var(--c-fg)' : isSelected ? 'var(--c-accent)' : 'var(--c-fg)'}
@@ -329,6 +337,35 @@ export function HubeiSchoolMap({ schools }: { schools: HomeSchoolItem[] }) {
             })}
           </g>
         </svg>
+      </div>
+
+      {/* 移动端触控友好地市快选条：省去手指点选鄂东细小地市多边形的困难 */}
+      <div
+        role="tablist"
+        aria-label={t('按地市切换招生高校', 'Select city')}
+        className="scroll-x-thin flex flex-nowrap items-center gap-1.5 border-x border-t border-[var(--c-border)] bg-[var(--c-card)] px-3 py-2 sm:hidden"
+      >
+        {activeRegions.map(({ region, count }) => {
+          const isSelected = region.schoolCity === activeRegion.schoolCity;
+          return (
+            <button
+              key={region.schoolCity}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => setSelectedCity(region.schoolCity)}
+              className={cn(
+                'tnum inline-flex min-h-[30px] shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-sm border px-2 py-0.5 text-xs font-medium transition-colors',
+                isSelected
+                  ? 'border-[var(--c-fg)] bg-[var(--c-fg)] text-[var(--c-card)]'
+                  : 'border-[var(--c-border)] bg-[var(--c-bg)] text-[var(--c-fg-sub)]',
+              )}
+            >
+              <span>{isEn ? region.shortEn : region.shortZh}</span>
+              <span className={isSelected ? 'opacity-80' : 'text-[var(--c-muted-fg)]'}>{count}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* 底部选中地市实录卡：公办/民办计划摘要 + 真实校徽高校直达 */}

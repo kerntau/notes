@@ -2,12 +2,12 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Tabs } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useI18n } from '@/lib/i18n';
 import { getRateTextClass } from '@/lib/zsb/metrics';
 import { ActionLink } from '@/components/ui/action-link';
 import { DataTable } from '@/components/ui/data-table';
+import { EditorialTabs } from '@/components/ui/editorial-tabs';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
 import { RateLegend } from '@/components/ui/rate-legend';
 import { cn } from '@/components/ui/cn';
@@ -147,19 +147,19 @@ export function HomeSchoolBoard({
 
       {/* 去卡化：整表不再套圆角白卡，用顶部细线与通栏底面呈现 */}
       <div className="border-b border-[var(--c-border)] bg-[var(--c-card)]">
-        <div className="nav-tabs-card border-b border-[var(--c-border)] px-2 sm:px-3">
-          <Tabs
-            size="small"
-            activeKey={tab}
-            onChange={(k) => setTab(k as BoardTab)}
-            items={[
-              { key: 'public', label: t(`公办本科 (${publicCount})`, `Public (${publicCount})`) },
-              { key: 'private', label: t(`热门民办 (${privateCount})`, `Private (${privateCount})`) },
-              { key: 'competitive', label: t('竞争最热', 'Most Competitive') },
-              { key: 'largest', label: t('招生规模榜', 'Largest Quota') },
-            ]}
-          />
-        </div>
+        <EditorialTabs
+          size="small"
+          activeKey={tab}
+          onChange={(k) => setTab(k as BoardTab)}
+          ariaLabel={t('院校榜单切换', 'University Board Tabs')}
+          className="px-3 sm:px-4"
+          items={[
+            { key: 'public', label: t(`公办本科 (${publicCount})`, `Public (${publicCount})`) },
+            { key: 'private', label: t(`热门民办 (${privateCount})`, `Private (${privateCount})`) },
+            { key: 'competitive', label: t('竞争最热', 'Most Competitive') },
+            { key: 'largest', label: t('招生规模榜', 'Largest Quota') },
+          ]}
+        />
 
         <div key={tab} className="soft-fade">
           {/* 移动端紧凑堆叠列表：完整呈现计划数与计划/报名比，零横向溢出 */}

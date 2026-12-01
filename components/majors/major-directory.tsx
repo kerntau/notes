@@ -87,10 +87,10 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
     onlyEligible;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 sm:space-y-8">
       {/* 扁平细线筛选带 */}
-      <div className="space-y-4 border-b border-[var(--c-border)] pb-5">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="space-y-3 border-b border-[var(--c-border)] pb-4 sm:space-y-4 sm:pb-5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           <Input
             allowClear
             prefix={<Search size={15} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
@@ -100,10 +100,11 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
             className="w-full sm:min-w-[240px] sm:flex-1"
           />
 
-          <div className="scroll-x-thin max-w-full">
+          <div className="w-full sm:w-auto">
             <Segmented
               value={params.status}
               onChange={(val) => update({ status: String(val) })}
+              className="zsb-seg-mobile-block"
               options={[
                 { value: 'active', label: t(`2026在招 (${activeTotal || '—'})`, `2026 Active (${activeTotal || '—'})`) },
                 { value: 'all', label: t(`全部历史 (${rows.length || '—'})`, `All History (${rows.length || '—'})`) },
@@ -141,7 +142,7 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
         </div>
 
         {categoryCounts.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--c-border)] pt-3 sm:gap-2">
+          <div className="scroll-x-thin -mx-1 flex flex-nowrap items-center gap-1.5 border-t border-[var(--c-border)] px-1 pt-2.5 sm:mx-0 sm:flex-wrap sm:gap-2 sm:px-0 sm:pt-3">
             <Tag.CheckableTag
               checked={params.category === ''}
               onChange={() => update({ category: '' })}
@@ -209,7 +210,11 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
           description={t('尝试清空学科筛选、取消「仅看我可报」或更换关键词。', 'Try clearing discipline filters, disabling Eligible Only, or using another keyword.')}
         />
       ) : (
-        <div className="grid border-t border-l border-[var(--c-border)] bg-[var(--c-card)] sm:grid-cols-2 lg:grid-cols-3">
+        <section aria-labelledby="major-dir-list-title">
+          <h2 id="major-dir-list-title" className="sr-only">
+            {t('本科招生专业列表', 'Bachelor Majors List')}
+          </h2>
+          <div className="grid border-t border-l border-[var(--c-border)] bg-[var(--c-card)] sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((major) => {
             const totalLP = Math.max(1, (major.latestPublicPlan ?? 0) + (major.latestPrivatePlan ?? 0));
             const pubPct = Math.round(((major.latestPublicPlan ?? 0) / totalLP) * 100);
@@ -225,9 +230,9 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
                   <MajorCategoryBadge name={major.name} category={major.majorCategory} size="md" />
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <h2 className="truncate text-base font-semibold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]">
+                      <h3 className="truncate text-base font-semibold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]">
                         {trMajor(major.name)}
-                      </h2>
+                      </h3>
                       {major.majorCategory && (
                         <span className="shrink-0 text-xs font-medium text-[var(--c-muted-fg)]">
                           {trCategory(major.majorCategory)}
@@ -327,7 +332,8 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
               </Link>
             );
           })}
-        </div>
+          </div>
+        </section>
       )}
     </div>
   );

@@ -4,17 +4,17 @@ import Link from 'next/link';
 import { MessageCircle } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { withBase } from '@/lib/zsb/base-path';
-import { openPromoModal, WechatContactButton } from './promo-modal';
+import { PromoFooterStrip, WechatContactButton } from './promo-modal';
 import { SponsorTrigger } from './sponsor-modal';
 
 export function SiteFooter() {
   const { t } = useI18n();
 
   return (
-    <footer className="mt-16 border-t border-[var(--c-border)] bg-[var(--c-card)] pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-[env(safe-area-inset-bottom)]">
-      <div className="w-wide space-y-5 px-4 py-8 sm:px-6 sm:py-10">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3">
+    <footer className="mt-10 border-t border-[var(--c-border)] bg-[var(--c-card)] pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:mt-16 md:pb-[env(safe-area-inset-bottom)]">
+      <div className="w-wide space-y-5 px-4 py-6 sm:px-6 sm:py-10">
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <img
               src={withBase('/logo.svg?v=5')}
               alt=""
@@ -31,15 +31,17 @@ export function SiteFooter() {
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[var(--c-fg-sub)]">
-            <Link href="/eligible" className="inline-flex min-h-[36px] items-center transition-colors hover:text-[var(--c-accent)]">{t('查可报', 'Eligibility')}</Link>
-            <Link href="/analysis" className="inline-flex min-h-[36px] items-center transition-colors hover:text-[var(--c-accent)]">{t('择校分析', 'Analysis')}</Link>
-            <Link href="/schools" className="inline-flex min-h-[36px] items-center transition-colors hover:text-[var(--c-accent)]">{t('院校库', 'Schools')}</Link>
-            <Link href="/majors" className="inline-flex min-h-[36px] items-center transition-colors hover:text-[var(--c-accent)]">{t('专业库', 'Majors')}</Link>
-            <Link href="/trends" className="inline-flex min-h-[36px] items-center transition-colors hover:text-[var(--c-accent)]">{t('政策与趋势', 'Trends & Policy')}</Link>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm sm:gap-x-5">
+            <Link href="/eligible" className="inline-flex min-h-[36px] items-center text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]">{t('查可报', 'Eligibility')}</Link>
+            <Link href="/analysis" className="inline-flex min-h-[36px] items-center text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]">{t('择校分析', 'Analysis')}</Link>
+            <Link href="/schools" className="inline-flex min-h-[36px] items-center text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]">{t('院校库', 'Schools')}</Link>
+            <Link href="/majors" className="inline-flex min-h-[36px] items-center text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]">{t('专业库', 'Majors')}</Link>
+            <Link href="/trends" className="inline-flex min-h-[36px] items-center text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]">{t('政策与趋势', 'Trends & Policy')}</Link>
             <SponsorTrigger label={t('赞赏支持', 'Support')} size="small" variant="header" />
           </div>
         </div>
+
+        <PromoFooterStrip />
 
         <div className="space-y-2 border-t border-[var(--c-border)] pt-5 text-sm leading-relaxed text-[var(--c-muted-fg)]">
           <p className="max-w-[72ch] text-pretty">
@@ -60,15 +62,8 @@ export function SiteFooter() {
             <span className="inline-flex items-center gap-1.5">
               <MessageCircle size={14} strokeWidth={1.85} className="shrink-0 text-[var(--c-muted-fg)]" aria-hidden />
               <span>{t('数据纠错与联系：', 'Corrections & contact: ')}</span>
-              <WechatContactButton defaultTab="preview" />
+              <WechatContactButton defaultTab="wechat" />
             </span>
-            <button
-              type="button"
-              onClick={() => openPromoModal('preview')}
-              className="inline-flex min-h-[36px] cursor-pointer items-center font-medium text-[var(--c-accent)] transition-opacity hover:opacity-80"
-            >
-              {t('27 专升本 C 语言讲义与 285 题精解（查看预览）', '2027 C Language Study Pack (Preview)')}
-            </button>
           </div>
         </div>
       </div>

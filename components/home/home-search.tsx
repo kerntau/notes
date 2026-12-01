@@ -243,7 +243,7 @@ export function HomeSearch() {
   const current = modes[mode];
 
   return (
-    <div className="w-full max-w-[660px] space-y-2.5">
+    <div className="min-w-0 w-full max-w-[660px] space-y-2.5">
       <div className="w-full sm:inline-block sm:w-auto">
         <Segmented<SearchMode>
           value={mode}
@@ -299,14 +299,14 @@ export function HomeSearch() {
         </Button>
       </form>
 
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--c-muted-fg)]">
-        <span className="text-xs">{t('常用：', 'Popular:')}</span>
+      <div className="scroll-x-thin -mx-1 flex flex-nowrap items-center gap-1.5 px-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        <span className="shrink-0 text-xs font-medium text-[var(--c-muted-fg)]">{t('常用：', 'Popular:')}</span>
         {HOT_BY_MODE[mode].map((item) => (
           <button
             key={item}
             type="button"
             onClick={() => runHot(item)}
-            className="inline-flex min-h-[32px] cursor-pointer items-center rounded-sm px-1.5 py-0.5 text-sm text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]"
+            className="inline-flex min-h-[30px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-sm border border-[var(--c-border)] bg-[var(--c-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--c-fg-sub)] transition-colors hover:border-[var(--c-accent)] hover:text-[var(--c-accent)]"
           >
             {mode === 'school' ? trSchool(item) : mode === 'major' ? trMajor(item) : trJuniorMajor(item)}
           </button>

@@ -78,7 +78,7 @@ export function PwaManager() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed right-4 bottom-20 z-50 flex max-w-[calc(100vw-32px)] items-center gap-2.5 rounded-lg border border-[var(--c-border-strong)] bg-[var(--c-card)] px-3.5 py-2.5 text-xs shadow-lg md:bottom-5"
+      className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex max-w-[calc(100vw-32px)] items-center gap-2.5 rounded-md border border-[var(--c-border-strong)] bg-[var(--c-card)] px-3.5 py-2 text-xs md:bottom-5"
     >
       {updateReady ? (
         <>
@@ -106,9 +106,9 @@ export function PwaManager() {
         type="button"
         aria-label={t('关闭提示', 'Dismiss')}
         onClick={() => setDismissed(true)}
-        className="ml-0.5 rounded-sm p-0.5 text-[var(--c-muted-fg)] transition-colors hover:text-[var(--c-fg)]"
+        className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-sm text-[var(--c-muted-fg)] transition-colors hover:bg-[var(--c-surface)] hover:text-[var(--c-fg)]"
       >
-        <X size={13} strokeWidth={2} aria-hidden />
+        <X size={14} strokeWidth={2} aria-hidden />
       </button>
     </div>
   );

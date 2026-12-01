@@ -7,7 +7,7 @@ import {
   buildSchoolDescription,
   buildSchoolJsonLd,
 } from '@/lib/seo';
-import { findSchool, readSchoolPlansByYears, readSchools } from '@/lib/zsb/server';
+import { findSchool, readDataMeta, readSchoolPlansByYears, readSchools } from '@/lib/zsb/server';
 
 export const dynamicParams = false;
 
@@ -24,7 +24,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const description = buildSchoolDescription(entity);
   return buildPageMetadata({
     path: `/schools/${entity.id}/`,
-    title: `${entity.name}专升本（${latestYear} 招生计划、分数线、报录比与专业科目）`,
+    title: entity.name,
+    ogTitle: `${entity.name}专升本（${latestYear} 招生计划、分数线与专业科目）`,
     description,
     keywords: [
       entity.name,
@@ -45,6 +46,29 @@ export default async function SchoolDetailPage({ params }: { params: Promise<{ i
   if (!entity) notFound();
   const latestYear = entity.lastYear ?? 2026;
   const plansByYear = readSchoolPlansByYears(entity.id, entity.years);
+  const dataMeta = readDataMeta();
+  const latestPlans = plansByYear[latestYear] ?? [];
+
+  // 精选同城/同类在招高校用于底部内链网，提升关联院校发现率
+  const relatedSchools = readSchools()
+    .filter((s) => s.id !== entity.id && s.isActive2026)
+    .sort((a, b) => {
+      const aScore = (a.location === entity.location ? 2 : 0) + (a.type === entity.type ? 1 : 0);
+      const bScore = (b.location === entity.location ? 2 : 0) + (b.type === entity.type ? 1 : 0);
+      if (bScore !== aScore) return bScore - aScore;
+      return (b.latestPlan ?? 0) - (a.latestPlan ?? 0);
+    })
+    .slice(0, 8)
+    .map((s) => ({
+      id: s.id,
+      name: s.name,
+      badge: s.badge,
+      type: s.type,
+      location: s.location,
+      latestMajorCount: s.latestMajorCount,
+      latestPlan: s.latestPlan,
+      latestPlanRate: s.latestPlanRate,
+    }));
 
   return (
     <>
@@ -55,10 +79,15 @@ export default async function SchoolDetailPage({ params }: { params: Promise<{ i
             { name: '院校库', path: '/schools/' },
             { name: entity.name, path: `/schools/${entity.id}/` },
           ]),
-          buildSchoolJsonLd(entity),
+          buildSchoolJsonLd(entity, { latestPlans, dateModified: dataMeta.generatedAt }),
         ]}
       />
-      <SchoolDetail entity={entity} latestYear={latestYear} plansByYear={plansByYear} />
+      <SchoolDetail
+        entity={entity}
+        latestYear={latestYear}
+        plansByYear={plansByYear}
+        relatedSchools={relatedSchools}
+      />
     </>
   );
 }

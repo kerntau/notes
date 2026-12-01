@@ -196,59 +196,64 @@ export function JuniorMajorPicker({
   );
 
   return (
-    <div className="rounded-sm border border-[var(--c-border-strong)] bg-[var(--c-card)] p-4 sm:p-5">
-      <div className="space-y-4">
+    <div className="rounded-sm border border-[var(--c-border-strong)] bg-[var(--c-card)] p-3.5 sm:p-5">
+      <div className="space-y-3 sm:space-y-4">
         <form
-          className="flex flex-col gap-3 lg:flex-row lg:items-end"
+          className="flex flex-col gap-2.5 sm:gap-3 lg:flex-row lg:items-end"
           onSubmit={(e) => {
             e.preventDefault();
             commit(input);
           }}
         >
           <div className="min-w-0 flex-1">
-            <label htmlFor="zsb-major-q" className="mb-1.5 block text-sm font-medium text-[var(--c-fg-sub)]">
+            <label htmlFor="zsb-major-q" className="mb-1.5 block text-xs font-semibold text-[var(--c-fg-sub)]">
               {t('专科专业', 'Associate Major')}
             </label>
-            <AutoComplete
-              value={input}
-              options={autoOptions}
-              onChange={(v) => setInput(v)}
-              onSelect={(v) => commit(String(v))}
-              className="w-full"
-            >
-              <Input
-                id="zsb-major-q"
-                size="large"
-                allowClear
-                onClear={() => commit('')}
-                prefix={<Search size={16} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
-                placeholder={t('输入专科专业或首字母，如：护理、jsj、xxaq', 'Enter associate major or pinyin, e.g., 护理, jsj')}
-              />
-            </AutoComplete>
+            <div className="flex items-center gap-2">
+              <AutoComplete
+                value={input}
+                options={autoOptions}
+                onChange={(v) => setInput(v)}
+                onSelect={(v) => commit(String(v))}
+                className="min-w-0 flex-1"
+              >
+                <Input
+                  id="zsb-major-q"
+                  size="large"
+                  allowClear
+                  onClear={() => commit('')}
+                  prefix={<Search size={16} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
+                  placeholder={t('输入专科专业或首字母，如：护理、jsj', 'Enter associate major or pinyin, e.g., 护理, jsj')}
+                />
+              </AutoComplete>
+              <Button type="primary" size="large" htmlType="submit" className="min-h-[42px] shrink-0 px-4 font-semibold lg:hidden">
+                {resolvedSubmitLabel}
+              </Button>
+            </div>
           </div>
 
           {extraControls}
 
-          <Button type="primary" size="large" htmlType="submit" className="min-h-[42px] w-full shrink-0 lg:w-auto">
+          <Button type="primary" size="large" htmlType="submit" className="hidden min-h-[42px] shrink-0 px-5 font-semibold lg:inline-flex">
             {resolvedSubmitLabel}
           </Button>
         </form>
 
-        <div className="flex flex-col gap-3 border-t border-[var(--c-border)] pt-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex flex-col gap-2.5 border-t border-[var(--c-border)] pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:pt-3.5">
+          <div className="scroll-x-thin -mx-1 flex flex-nowrap items-center gap-1.5 px-1 text-sm sm:mx-0 sm:flex-wrap sm:gap-2 sm:px-0">
             <span className="shrink-0 text-xs font-medium text-[var(--c-muted-fg)]">{t('常用：', 'Popular:')}</span>
             {hotMajors.map((name) => (
               <Tag.CheckableTag
                 key={name}
                 checked={value === name}
                 onChange={() => commit(value === name ? '' : name)}
-                className="shrink-0"
+                className="shrink-0 whitespace-nowrap"
               >
                 {trJuniorMajor(name)}
               </Tag.CheckableTag>
             ))}
             {value && (
-              <Button type="link" size="small" onClick={() => commit('')} className="shrink-0 px-1 text-sm">
+              <Button type="link" size="small" onClick={() => commit('')} className="shrink-0 px-1 text-xs sm:text-sm">
                 {t('清空', 'Clear')}
               </Button>
             )}
@@ -279,18 +284,18 @@ export function JuniorMajorPicker({
                 />
               </div>
 
-              {/* 移动端底部抽屉触发条（44px 触控） */}
+              {/* 移动端底部抽屉触发条（紧凑 40px 触控） */}
               <button
                 type="button"
                 onClick={openMobileDrawer}
-                className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-md border border-[var(--c-border-strong)] bg-[var(--c-card)] px-3 py-2 text-left text-sm transition-colors active:bg-[var(--c-bg)] sm:hidden"
+                className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-md border border-[var(--c-border-strong)] bg-[var(--c-bg)] px-3 py-1.5 text-left text-xs transition-colors active:bg-[var(--c-surface)] sm:hidden"
               >
                 <span className="inline-flex min-w-0 items-center gap-2">
-                  <Layers size={15} strokeWidth={1.85} className="shrink-0 text-[var(--c-muted-fg)]" aria-hidden />
+                  <Layers size={14} strokeWidth={1.85} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
                   <span
                     className={cn(
                       'truncate',
-                      resolved?.isStandard ? 'font-medium text-[var(--c-fg)]' : 'text-[var(--c-muted-fg)]',
+                      resolved?.isStandard ? 'font-medium text-[var(--c-fg)]' : 'text-[var(--c-fg-sub)]',
                     )}
                   >
                     {resolved?.isStandard
@@ -298,26 +303,23 @@ export function JuniorMajorPicker({
                       : placeholderText}
                   </span>
                 </span>
-                <ChevronRight size={15} className="shrink-0 text-[var(--c-muted-fg)]" aria-hidden />
+                <ChevronRight size={14} className="shrink-0 text-[var(--c-muted-fg)]" aria-hidden />
               </button>
             </>
           )}
         </div>
 
         {resolved?.isStandard && (
-          <Alert
-            type="success"
-            showIcon
-            title={
-              <span className="text-sm">
-                {t('标准目录：', 'MOE Catalog: ')}
-                <strong>{resolved.code} {trJuniorMajor(resolved.name)}</strong> / {resolved.classCode} {trJuniorMajor(resolved.majorClass)} / {resolved.categoryCode} {trVocCategory(resolved.category)}
-                {resolved.aliases.length > 0
-                  ? t(`（含旧称：${resolved.aliases.join('、')}）`, ` (Aliases: ${resolved.aliases.map((a) => trJuniorMajor(a)).join(', ')})`)
-                  : ''}
-              </span>
-            }
-          />
+          <div className="tnum flex items-start gap-2 rounded-sm border border-[var(--c-emerald)]/35 bg-[var(--c-bg)] px-3 py-2 text-xs leading-relaxed text-[var(--c-fg-sub)] sm:text-sm">
+            <Check size={14} strokeWidth={2.2} className="mt-0.5 shrink-0 text-[var(--c-emerald)]" aria-hidden />
+            <span className="min-w-0">
+              {t('标准目录：', 'MOE Catalog: ')}
+              <strong className="font-semibold text-[var(--c-fg)]">{resolved.code} {trJuniorMajor(resolved.name)}</strong> / {resolved.classCode} {trJuniorMajor(resolved.majorClass)} / {resolved.categoryCode} {trVocCategory(resolved.category)}
+              {resolved.aliases.length > 0
+                ? t(`（含旧称：${resolved.aliases.join('、')}）`, ` (Aliases: ${resolved.aliases.map((a) => trJuniorMajor(a)).join(', ')})`)
+                : ''}
+            </span>
+          </div>
         )}
         {value.trim().length >= 2 && vocIndex && resolved && !resolved.isStandard && (
           <Alert

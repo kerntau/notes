@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { Button, Drawer, Segmented, Tooltip } from 'antd';
-import { BookOpen, Menu as MenuIcon, Monitor, Moon, Sun } from 'lucide-react';
+import { Drawer, Segmented, Tooltip } from 'antd';
+import { BookOpen, ChevronRight, Menu as MenuIcon, Monitor, Moon, Sun } from 'lucide-react';
 import { cn } from '@/components/ui/cn';
 import { useI18n } from '@/lib/i18n';
 import { useUiSettings, type ThemeMode } from '@/lib/ui-settings';
 import { withBase } from '@/lib/zsb/base-path';
+import { PromoDrawerCard, PromoHeaderTrigger } from './promo-modal';
 import { SponsorTrigger } from './sponsor-modal';
 
 const NAV = [
@@ -37,27 +38,27 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--c-border)] bg-[var(--c-card)]">
-      <div className="w-wide flex h-[var(--header-h)] items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="w-wide flex h-[var(--header-h)] items-center justify-between gap-2 px-3.5 sm:gap-3 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-4 lg:gap-7">
-          <Link href="/" className="flex min-w-0 items-center gap-2.5">
+          <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <img
               src={withBase('/logo.svg?v=5')}
               alt=""
               width={26}
               height={26}
-              className="h-[26px] w-[26px] shrink-0"
+              className="h-6 w-6 shrink-0 sm:h-[26px] sm:w-[26px]"
             />
             <span className="flex min-w-0 items-baseline gap-1.5">
-              <span className="truncate text-base font-semibold text-[var(--c-fg)] min-[400px]:text-md">
+              <span className="truncate text-base font-semibold text-[var(--c-fg)] md:text-sm lg:text-md">
                 {t('湖北专升本招考实录', 'Hubei ZSB')}
               </span>
-              <span className="tnum hidden shrink-0 text-xs font-medium text-[var(--c-accent)] min-[420px]:inline">
+              <span className="tnum hidden shrink-0 text-xs font-medium text-[var(--c-accent)] min-[440px]:inline md:hidden lg:inline">
                 2027
               </span>
             </span>
           </Link>
 
-          <nav className="hidden h-[var(--header-h)] items-center gap-1 md:flex" aria-label={t('主导航', 'Primary navigation')}>
+          <nav className="hidden h-[var(--header-h)] items-center gap-0.5 md:flex lg:gap-1" aria-label={t('主导航', 'Primary navigation')}>
             {NAV.map((link) => {
               const active = isActive(pathname, link.href);
               return (
@@ -66,9 +67,9 @@ export function SiteHeader() {
                   href={link.href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'relative flex h-full items-center whitespace-nowrap px-2.5 text-sm font-medium transition-colors duration-150 lg:px-3.5',
+                    'relative flex h-full items-center whitespace-nowrap px-2 text-xs font-medium transition-colors duration-150 lg:px-3.5 lg:text-sm',
                     active
-                      ? 'font-semibold text-[var(--c-fg)] after:absolute after:right-2.5 after:bottom-0 after:left-2.5 after:h-[2px] after:bg-[var(--c-accent)] lg:after:right-3.5 lg:after:left-3.5'
+                      ? 'font-semibold text-[var(--c-fg)] after:absolute after:right-2 after:bottom-0 after:left-2 after:h-[2px] after:bg-[var(--c-accent)] lg:after:right-3.5 lg:after:left-3.5'
                       : 'text-[var(--c-fg-sub)] hover:text-[var(--c-fg)]',
                   )}
                 >
@@ -79,7 +80,7 @@ export function SiteHeader() {
           </nav>
         </div>
 
-        {/* 桌面端工具区：32px 高、4px 圆角、无缩放动画 */}
+        {/* 桌面端工具区：统一 32px 高度齐平 */}
         <div className="hidden shrink-0 items-center gap-2 md:flex">
           <div className="inline-flex h-8 items-center rounded-md border border-[var(--c-border-strong)] bg-[var(--c-bg)] p-0.5">
             <Tooltip title={isEn ? '切换至简体中文' : 'Switch to English'}>
@@ -114,19 +115,46 @@ export function SiteHeader() {
           </div>
 
           <span className="hidden lg:inline-flex">
+            <PromoHeaderTrigger />
+          </span>
+
+          <span className="hidden xl:inline-flex">
             <SponsorTrigger label={t('赞赏支持', 'Support')} variant="header" />
           </span>
         </div>
 
-        {/* 移动端工具区：语言与主题切换收入抽屉，确保 320–375px 品牌区零重叠且按钮满足 44px 触控 */}
-        <div className="flex shrink-0 items-center md:hidden">
-          <Button
-            type="text"
+        {/* 移动端工具区：支持一键切语言与暗色，并保留 40px+ 触控友好的更多菜单入口 */}
+        <div className="flex shrink-0 items-center gap-1 md:hidden">
+          <button
+            type="button"
+            onClick={toggleLocale}
+            aria-label={isEn ? '切换至简体中文' : 'Switch to English'}
+            className="inline-flex h-10 cursor-pointer items-center justify-center rounded-sm px-2 text-xs font-semibold text-[var(--c-fg-sub)] transition-colors active:bg-[var(--c-surface)]"
+          >
+            {isEn ? '中' : 'EN'}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleThemeToggle}
+            aria-label={isDark ? t('切换浅色模式', 'Switch to light mode') : t('切换暗色模式', 'Switch to dark mode')}
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-sm text-[var(--c-fg-sub)] transition-colors active:bg-[var(--c-surface)]"
+          >
+            {isDark ? (
+              <Sun size={18} strokeWidth={2} className="text-[var(--c-amber)]" aria-hidden />
+            ) : (
+              <Moon size={18} strokeWidth={1.85} aria-hidden />
+            )}
+          </button>
+
+          <button
+            type="button"
             aria-label={t('打开更多菜单与偏好设置', 'Open menu and preferences')}
-            icon={<MenuIcon size={20} strokeWidth={1.85} aria-hidden />}
             onClick={() => setOpen(true)}
-            className="flex h-11 w-11 items-center justify-center"
-          />
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-sm text-[var(--c-fg)] transition-colors active:bg-[var(--c-surface)]"
+          >
+            <MenuIcon size={20} strokeWidth={1.85} aria-hidden />
+          </button>
         </div>
       </div>
 
@@ -134,17 +162,17 @@ export function SiteHeader() {
         title={
           <span className="flex items-center gap-2">
             <img src={withBase('/logo.svg?v=5')} alt="" width={22} height={22} className="h-[22px] w-[22px] shrink-0" />
-            <span className="text-base font-semibold text-[var(--c-fg)]">{t('更多与偏好设置', 'More & Preferences')}</span>
+            <span className="text-base font-semibold text-[var(--c-fg)]">{t('导航与偏好设置', 'Navigation & Preferences')}</span>
           </span>
         }
         placement="right"
-        size={288}
-        styles={{ wrapper: { maxWidth: '86vw' } }}
+        size={300}
+        styles={{ wrapper: { maxWidth: '88vw' } }}
         open={open}
         onClose={() => setOpen(false)}
       >
-        <div className="flex h-full flex-col justify-between gap-6 pb-[env(safe-area-inset-bottom)]">
-          <div className="space-y-6">
+        <div className="flex h-full flex-col justify-between gap-5 pb-[env(safe-area-inset-bottom)]">
+          <div className="space-y-5">
             <div className="space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">
                 {t('更多目录', 'Additional Catalog')}
@@ -155,22 +183,30 @@ export function SiteHeader() {
                 className={cn(
                   'flex min-h-[44px] items-center gap-2.5 rounded-sm border px-3.5 text-sm font-medium transition-colors',
                   isActive(pathname, '/majors')
-                    ? 'border-[var(--c-accent)] text-[var(--c-accent)]'
+                    ? 'border-[var(--c-accent)] bg-[var(--c-accent-soft)] text-[var(--c-accent)]'
                     : 'border-[var(--c-border)] bg-[var(--c-bg)] text-[var(--c-fg)] hover:border-[var(--c-border-strong)]',
                 )}
               >
                 <BookOpen size={16} strokeWidth={1.85} className="shrink-0" aria-hidden />
-                <span className="flex-1">{t('本科专业库', 'Bachelor Majors Catalog')}</span>
+                <span className="flex-1">{t('本科招生专业库（203 个）', 'Bachelor Majors Catalog (203)')}</span>
+                <ChevronRight size={15} strokeWidth={1.85} className="shrink-0 opacity-60" aria-hidden />
               </Link>
             </div>
 
-            <div className="space-y-4 border-t border-[var(--c-border)] pt-5">
+            <div className="space-y-2 border-t border-[var(--c-border)] pt-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">
+                {t('自编备考资料', 'Curated Study Pack')}
+              </p>
+              <PromoDrawerCard onOpen={() => setOpen(false)} />
+            </div>
+
+            <div className="space-y-3.5 border-t border-[var(--c-border)] pt-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-[var(--c-muted-fg)]">
                 {t('外观与语言', 'Display & Language')}
               </p>
 
-              <div className="space-y-2">
-                <span className="block text-sm text-[var(--c-fg-sub)]">{t('色彩主题', 'Theme')}</span>
+              <div className="space-y-1.5">
+                <span className="block text-xs font-medium text-[var(--c-fg-sub)]">{t('色彩主题', 'Theme')}</span>
                 <Segmented<ThemeMode>
                   block
                   value={themeMode}
@@ -183,8 +219,8 @@ export function SiteHeader() {
                 />
               </div>
 
-              <div className="space-y-2">
-                <span className="block text-sm text-[var(--c-fg-sub)]">{t('界面语言', 'Language')}</span>
+              <div className="space-y-1.5">
+                <span className="block text-xs font-medium text-[var(--c-fg-sub)]">{t('界面语言', 'Language')}</span>
                 <Segmented<'zh' | 'en'>
                   block
                   value={locale}

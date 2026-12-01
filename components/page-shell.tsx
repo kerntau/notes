@@ -24,7 +24,7 @@ export function PageShell({
   children: React.ReactNode;
 }) {
   return (
-    <Shell width={fluid ? 'wide' : 'content'} className="space-y-8 sm:space-y-10">
+    <Shell width={fluid ? 'wide' : 'content'} className="space-y-5 sm:space-y-8">
       <PageHeader
         title={title}
         titleEn={titleEn}

@@ -9,7 +9,7 @@ import {
   buildMajorJsonLd,
   buildPageMetadata,
 } from '@/lib/seo';
-import { findMajor, readMajorPlansByYears, readMajors } from '@/lib/zsb/server';
+import { findMajor, readDataMeta, readMajorPlansByYears, readMajors } from '@/lib/zsb/server';
 
 export const dynamicParams = false;
 
@@ -26,7 +26,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const description = buildMajorDescription(entity);
   return buildPageMetadata({
     path: `/majors/${entity.id}/`,
-    title: `${entity.name}专升本（${latestYear} 招生院校、计划人数与考试科目）`,
+    title: entity.name,
+    ogTitle: `${entity.name}专升本（${latestYear} 招生院校、计划人数与考试科目）`,
     description,
     keywords: [
       entity.name,
@@ -46,6 +47,28 @@ export default async function MajorDetailPage({ params }: { params: Promise<{ id
   if (!entity) notFound();
   const latestYear = entity.lastYear ?? 2026;
   const plansByYear = readMajorPlansByYears(entity.id, entity.years);
+  const dataMeta = readDataMeta();
+  const latestPlans = plansByYear[latestYear] ?? [];
+
+  // 精选同门类 2026 在招热门本科专业构建专业间内链网
+  const relatedMajors = readMajors()
+    .filter((m) => m.id !== entity.id && m.isActive2026)
+    .sort((a, b) => {
+      const aSame = a.majorCategory && a.majorCategory === entity.majorCategory ? 1 : 0;
+      const bSame = b.majorCategory && b.majorCategory === entity.majorCategory ? 1 : 0;
+      if (bSame !== aSame) return bSame - aSame;
+      return (b.latestPlan ?? 0) - (a.latestPlan ?? 0);
+    })
+    .slice(0, 8)
+    .map((m) => ({
+      id: m.id,
+      name: m.name,
+      majorCategory: m.majorCategory,
+      latestSchoolCount: m.latestSchoolCount,
+      latestPublicSchools: m.latestPublicSchools,
+      latestPlan: m.latestPlan,
+      latestPlanRate: m.latestPlanRate,
+    }));
 
   const nameEn = trMajorName(entity.name, 'en');
 
@@ -58,7 +81,7 @@ export default async function MajorDetailPage({ params }: { params: Promise<{ id
             { name: '专业库', path: '/majors/' },
             { name: entity.name, path: `/majors/${entity.id}/` },
           ]),
-          buildMajorJsonLd(entity),
+          buildMajorJsonLd(entity, { latestPlans, dateModified: dataMeta.generatedAt }),
         ]}
       />
       <PageShell
@@ -67,7 +90,12 @@ export default async function MajorDetailPage({ params }: { params: Promise<{ id
         titleEn={nameEn}
         breadcrumb={[{ href: '/majors', label: '专业库', labelEn: 'Majors' }, { label: entity.name, labelEn: nameEn }]}
       >
-        <MajorDetail entity={entity} latestYear={latestYear} plansByYear={plansByYear} />
+        <MajorDetail
+          entity={entity}
+          latestYear={latestYear}
+          plansByYear={plansByYear}
+          relatedMajors={relatedMajors}
+        />
       </PageShell>
     </>
   );

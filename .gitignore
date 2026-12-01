@@ -10,6 +10,7 @@ next-env.d.ts
 # Generated BI publish layer and worker
 /public/data/
 /public/workers/
+/public/llms.txt
 
 # Fumadocs generated content
 .source

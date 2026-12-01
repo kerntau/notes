@@ -46,6 +46,7 @@ import { RateLegend } from '@/components/ui/rate-legend';
 import { cn } from '@/components/ui/cn';
 import { JuniorMajorPicker } from '@/components/zsb/junior-major-picker';
 import { MATCH_META, SchoolTypeTag } from '@/components/zsb/plan-badges';
+import { PromoContextBanner, isCLanguageCourse } from '@/components/promo-modal';
 import { VirtualPlanList, type PlanGroupBucket } from './virtual-plan-list';
 
 type GroupMode = 'major' | 'schoolType' | 'course' | 'flat';
@@ -297,6 +298,15 @@ export function EligibleExplorer() {
     (juniorMajor && filters.matchLevels.length < 3 ? 1 : 0);
 
   const diag = result.diagnostics;
+  const cLangSchoolCount = useMemo(() => {
+    const ids = new Set<string>();
+    for (const item of sorted) {
+      if (item.courses.some((c) => isCLanguageCourse(c))) {
+        ids.add(item.row.schoolId);
+      }
+    }
+    return ids.size;
+  }, [sorted]);
   const analysisHref = useMemo(() => {
     const sp = new URLSearchParams();
     if (juniorMajor) sp.set('major', juniorMajor);
@@ -520,23 +530,24 @@ export function EligibleExplorer() {
         extraDict={juniorDict}
         submitLabel={t('查询', 'Search')}
         extraControls={
-          <>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-end sm:gap-3 lg:contents">
             <div className="min-w-0">
               <p className="mb-1.5 text-xs font-semibold text-[var(--c-fg-sub)]">{t('考生类别', 'Candidate Track')}</p>
-              <div className="scroll-x-thin max-w-full">
+              <div className="w-full sm:w-auto">
                 <Segmented<Track>
                   size="large"
                   value={track}
                   onChange={applyTrack}
+                  className="zsb-seg-mobile-block"
                   options={TRACKS.map((tr) => ({ value: tr.value, label: isEn ? trTrack(tr.value) : tr.short }))}
                 />
               </div>
             </div>
-            <div className="w-full shrink-0 sm:w-[122px]">
-              <p className="mb-1.5 text-xs font-semibold text-[var(--c-fg-sub)]">{t('参考年份', 'Year')}</p>
-              <Select size="large" value={String(year)} options={yearOptions} onChange={applyYear} className="w-full" />
+            <div className="flex items-center gap-2.5 sm:block sm:w-[122px] sm:shrink-0">
+              <p className="shrink-0 text-xs font-semibold text-[var(--c-fg-sub)] sm:mb-1.5">{t('参考年份', 'Year')}</p>
+              <Select size="large" value={String(year)} options={yearOptions} onChange={applyYear} className="min-w-0 flex-1 sm:w-full" />
             </div>
-          </>
+          </div>
         }
       />
 
@@ -707,6 +718,15 @@ export function EligibleExplorer() {
 
             <RateLegend className="border-t border-[var(--c-border)] pt-2.5" />
           </div>
+
+          {!loading && cLangSchoolCount > 0 && (juniorMajor.length >= 2 || isCLanguageCourse(filters.courseQuery)) && (
+            <PromoContextBanner
+              matchHint={t(
+                `当前 ${cLangSchoolCount} 校考 C 语言`,
+                `${cLangSchoolCount} matched schools test C`,
+              )}
+            />
+          )}
 
           {loading || (computing && sorted.length === 0) ? (
             <div className="border border-[var(--c-border)] bg-[var(--c-card)] p-5">

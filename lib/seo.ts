@@ -1,9 +1,18 @@
 import type { Metadata } from 'next';
 import type { MajorEntity, SchoolEntity } from '@/lib/zsb/data';
+import type { PlanRow } from '@/lib/zsb/query';
 import { withBase } from '@/lib/zsb/base-path';
 
+export type FaqEntry = {
+  question: string;
+  answer: string;
+  questionEn?: string;
+  answerEn?: string;
+};
+
 export const SITE_NAME = '2027 湖北专升本招考实录';
-export const SITE_DEFAULT_TITLE = '2027 湖北专升本招考实录 · 院校专业查可报、历年分数线与报录比';
+export const SITE_SHORT_NAME = '2027 湖北专升本';
+export const SITE_DEFAULT_TITLE = '2027 湖北专升本招考实录';
 export const SITE_DESCRIPTION =
   '2027 湖北专升本招考实录：湖北省普通专升本一站式公益查询平台，按教育部高职目录查可报本科专业，收录 53 所院校（2026 在招 48 所）历年招生计划、网报人数、计划报名比、最低录取分数线、考试科目教材与政策趋势。';
 
@@ -121,16 +130,43 @@ export function serializeJsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }
 
+export function buildOrganizationJsonLd() {
+  const homeUrl = absoluteUrl('/');
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    '@id': `${homeUrl}#organization`,
+    name: SITE_NAME,
+    alternateName: ['2027 湖北专升本', '湖北专升本招考实录', 'cot.wiki'],
+    url: homeUrl,
+    description: SITE_DESCRIPTION,
+    logo: {
+      '@type': 'ImageObject',
+      url: absoluteUrl('/favicon-192x192.png'),
+      width: 192,
+      height: 192,
+    },
+    areaServed: {
+      '@type': 'AdministrativeArea',
+      name: '中国湖北省',
+    },
+  };
+}
+
 export function buildWebSiteJsonLd() {
   const homeUrl = absoluteUrl('/');
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': `${homeUrl}#website`,
     name: SITE_NAME,
     alternateName: ['2027 湖北专升本', '湖北专升本招考实录', 'cot.wiki', '2027 Hubei ZSB'],
     url: homeUrl,
     inLanguage: 'zh-Hans',
     description: SITE_DESCRIPTION,
+    publisher: {
+      '@id': `${homeUrl}#organization`,
+    },
     potentialAction: {
       '@type': 'SearchAction',
       target: {
@@ -142,18 +178,32 @@ export function buildWebSiteJsonLd() {
   };
 }
 
-export function buildDatasetJsonLd() {
+export function buildDatasetJsonLd(options?: { dateModified?: string; version?: string }) {
+  const homeUrl = absoluteUrl('/');
   return {
     '@context': 'https://schema.org',
     '@type': 'Dataset',
+    '@id': `${homeUrl}#dataset`,
     name: '湖北省普通专升本 2016—2026 公开招考数据集',
     description:
       '整理自湖北省教育厅及各招生高校公开简章，涵盖 53 所历年高校（2026 在招 48 所）、203 个本科专业、811 个高职专科目录及 2016—2026 历年招生计划、网报人数、计划报名比、考试科目与最低录取分数线。',
-    url: absoluteUrl('/'),
+    url: homeUrl,
     license: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
     isAccessibleForFree: true,
     inLanguage: 'zh-Hans',
     temporalCoverage: '2016/2026',
+    ...(options?.dateModified ? { dateModified: options.dateModified } : {}),
+    ...(options?.version ? { version: options.version } : {}),
+    measurementTechnique: '整理自湖北省教育厅年度普通专升本通知、各招生高校简章及公开拟录取公示',
+    variableMeasured: [
+      '年度招生计划人数',
+      '普通考生网报人数',
+      '计划报名比',
+      '单科最低控制线',
+      '分专业最低录取分数线',
+      '专业课考试科目与参考教材',
+      '高职专科报考对应条件',
+    ],
     spatialCoverage: {
       '@type': 'Place',
       name: '中国湖北省',
@@ -161,9 +211,17 @@ export function buildDatasetJsonLd() {
     keywords: SITE_KEYWORDS,
     creator: {
       '@type': 'Organization',
+      '@id': `${homeUrl}#organization`,
       name: SITE_NAME,
-      url: absoluteUrl('/'),
+      url: homeUrl,
     },
+    distribution: [
+      {
+        '@type': 'DataDownload',
+        encodingFormat: 'text/plain',
+        contentUrl: absoluteUrl('/llms.txt'),
+      },
+    ],
   };
 }
 
@@ -180,7 +238,7 @@ export function buildBreadcrumbJsonLd(items: Array<{ name: string; path: string 
   };
 }
 
-export function buildFaqJsonLd(faqs: Array<{ question: string; answer: string }>) {
+export function buildFaqJsonLd(faqs: FaqEntry[]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -220,11 +278,19 @@ export function buildSchoolDescription(entity: SchoolEntity): string {
   return parts.join('');
 }
 
-export function buildSchoolJsonLd(entity: SchoolEntity) {
+export function buildSchoolJsonLd(
+  entity: SchoolEntity,
+  options?: { latestPlans?: PlanRow[]; dateModified?: string },
+) {
   const url = absoluteUrl(`/schools/${entity.id}/`);
+  const topMajors = Array.from(
+    new Set((options?.latestPlans ?? []).map((p) => p.major).filter(Boolean)),
+  ).slice(0, 16);
+
   return {
     '@context': 'https://schema.org',
     '@type': 'CollegeOrUniversity',
+    '@id': `${url}#school`,
     name: entity.name,
     ...(entity.aliases.length ? { alternateName: entity.aliases } : {}),
     url,
@@ -237,6 +303,18 @@ export function buildSchoolJsonLd(entity: SchoolEntity) {
             addressRegion: '湖北省',
             addressLocality: entity.location,
             addressCountry: 'CN',
+          },
+        }
+      : {}),
+    ...(topMajors.length ? { knowsAbout: topMajors } : {}),
+    ...(options?.dateModified
+      ? {
+          subjectOf: {
+            '@type': 'WebPage',
+            url,
+            name: `${entity.name}专升本招考档案`,
+            inLanguage: 'zh-Hans',
+            dateModified: options.dateModified,
           },
         }
       : {}),
@@ -262,19 +340,63 @@ export function buildMajorDescription(entity: MajorEntity): string {
   return parts.join('');
 }
 
-export function buildMajorJsonLd(entity: MajorEntity) {
+export function buildMajorJsonLd(
+  entity: MajorEntity,
+  options?: { latestPlans?: PlanRow[]; dateModified?: string },
+) {
+  const url = absoluteUrl(`/majors/${entity.id}/`);
+  const plans = options?.latestPlans ?? [];
+  const tuitions = plans
+    .map((p) => p.tuitionNum)
+    .filter((v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0);
+  const providers = plans.slice(0, 15).map((p) => ({
+    '@type': 'CollegeOrUniversity',
+    name: p.school,
+    url: absoluteUrl(`/schools/${p.schoolId}/`),
+  }));
+
   return {
     '@context': 'https://schema.org',
     '@type': 'EducationalOccupationalProgram',
+    '@id': `${url}#program`,
     name: `湖北专升本 · ${entity.name}`,
-    url: absoluteUrl(`/majors/${entity.id}/`),
+    url,
     description: buildMajorDescription(entity),
+    inLanguage: 'zh-Hans',
     educationalProgramMode: 'full-time',
     timeToComplete: 'P2Y',
+    educationalCredentialAwarded: '普通高等教育本科毕业证书（专科起点）',
+    programPrerequisites: '湖北省普通高职高专应届毕业生及符合条件的退役大学生士兵等',
+    ...(entity.code ? { identifier: entity.code } : {}),
     ...(entity.majorCategory ? { occupationalCategory: entity.majorCategory } : {}),
-    provider: {
-      '@type': 'Organization',
-      name: '湖北省普通专升本招生高校',
-    },
+    ...(entity.topCourses.length ? { teaches: entity.topCourses.slice(0, 6) } : {}),
+    ...(tuitions.length
+      ? {
+          offers: {
+            '@type': 'AggregateOffer',
+            priceCurrency: 'CNY',
+            lowPrice: Math.min(...tuitions),
+            highPrice: Math.max(...tuitions),
+            offerCount: plans.length,
+          },
+        }
+      : {}),
+    provider: providers.length
+      ? providers
+      : {
+          '@type': 'Organization',
+          name: '湖北省普通专升本招生高校',
+        },
+    ...(options?.dateModified
+      ? {
+          subjectOf: {
+            '@type': 'WebPage',
+            url,
+            name: `湖北专升本 · ${entity.name}`,
+            inLanguage: 'zh-Hans',
+            dateModified: options.dateModified,
+          },
+        }
+      : {}),
   };
 }

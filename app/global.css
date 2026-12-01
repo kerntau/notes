@@ -100,10 +100,16 @@
 @layer base {
   html {
     color-scheme: light;
-    scrollbar-gutter: stable;
     scroll-padding-top: calc(var(--header-h) + 20px);
     background: var(--c-bg);
     overflow-x: clip;
+  }
+
+  /* 仅在桌面宽屏保留滚动条占位槽，避免移动端 375px 视口右侧出现空白留边 */
+  @media (min-width: 768px) {
+    html {
+      scrollbar-gutter: stable;
+    }
   }
 
   html[data-theme='dark'] {
@@ -431,20 +437,6 @@
       min-width: 55%;
     }
 
-    .ant-tabs-nav-wrap {
-      overflow-x: auto !important;
-      overflow-y: hidden !important;
-      overscroll-behavior-x: contain;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-    }
-    .ant-tabs-nav-wrap::-webkit-scrollbar {
-      display: none;
-    }
-    .ant-tabs-nav-list {
-      transform: none !important;
-    }
-
     /* iOS Safari 聚焦小于 16px 的输入框会自动放大页面 */
     .ant-input,
     .ant-select-input,
@@ -482,6 +474,14 @@
     .ant-modal {
       max-width: calc(100vw - 24px) !important;
       margin-inline: auto;
+    }
+    .ant-modal .ant-modal-content {
+      padding: 16px;
+    }
+    .ant-modal .ant-modal-body {
+      max-height: calc(100dvh - 112px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
     .ant-pagination {
       display: flex;

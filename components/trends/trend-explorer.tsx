@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Alert, Button, Collapse, Input, Segmented, Skeleton, Tabs } from 'antd';
+import { Alert, Button, Collapse, Input, Segmented, Skeleton } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { Search } from 'lucide-react';
 import { ActionLink, ExternalActionLink } from '@/components/ui/action-link';
 import { DataTable } from '@/components/ui/data-table';
+import { EditorialTabs } from '@/components/ui/editorial-tabs';
 import { StatTile } from '@/components/ui/stat-tile';
 import { SchoolTypeTag } from '@/components/zsb/plan-badges';
 import {
@@ -73,19 +74,6 @@ export function TrendExplorer({
       setSectionTab(tParam);
     }
   }, []);
-
-  useEffect(() => {
-    const wrap = document.querySelector<HTMLElement>('.nav-tabs-card .ant-tabs-nav-wrap');
-    const tab = wrap?.querySelector<HTMLElement>('.ant-tabs-tab-active');
-    if (!wrap || !tab) return;
-    const wrapRect = wrap.getBoundingClientRect();
-    const tabRect = tab.getBoundingClientRect();
-    if (tabRect.right > wrapRect.right - 12) {
-      wrap.scrollBy({ left: tabRect.right - wrapRect.right + 24 });
-    } else if (tabRect.left < wrapRect.left + 12) {
-      wrap.scrollBy({ left: tabRect.left - wrapRect.left - 24 });
-    }
-  }, [sectionTab]);
 
   const juniorMajor = prefs.juniorMajor.trim();
 
@@ -290,35 +278,35 @@ export function TrendExplorer({
   const myLatestPoint = myTrackSeries[myTrackSeries.length - 1];
 
   return (
-    <div className="space-y-8">
-      {/* 顶栏页签：去卡化，使用通栏底线 */}
-      <div className="nav-tabs-card border-b border-[var(--c-border)]">
-        <Tabs
-          activeKey={sectionTab}
-          onChange={setSectionTab}
-          tabBarExtraContent={
-            <span className="tnum hidden text-xs text-[var(--c-muted-fg)] sm:inline">
-              {t('2016—2026（更新至 2026-11）', '2016–2026 (Updated 2026-11)')}
-            </span>
-          }
-          items={[
-            { key: 'charts', label: t('招生与竞争走势', 'Quota & Competition') },
-            { key: 'scores2026', label: t('2026分数线与控线', '2026 Cutoffs & Floors') },
-            { key: 'policy2026', label: t('2026细则与2027研判', '2026 Rules & 2027 Outlook') },
-            { key: 'transitions', label: t(`院校变迁 (${transitions.length})`, `Transitions (${transitions.length})`) },
-            { key: 'archive', label: t('历年省厅文件 (11年)', '11-Yr Official Archive') },
-          ]}
-        />
-      </div>
+    <div className="space-y-5 sm:space-y-8">
+      {/* 顶栏页签：原生水平滚动细线栏，移动端全项可点不回弹 */}
+      <EditorialTabs
+        activeKey={sectionTab}
+        onChange={setSectionTab}
+        ariaLabel={t('政策与趋势板块切换', 'Trends & Policy Sections')}
+        extra={
+          <span className="tnum hidden text-xs text-[var(--c-muted-fg)] sm:inline">
+            {t('2016—2026（更新至 2026-11）', '2016–2026 (Updated 2026-11)')}
+          </span>
+        }
+        items={[
+          { key: 'charts', label: t('招生与竞争走势', 'Quota & Competition') },
+          { key: 'scores2026', label: t('2026分数线与控线', '2026 Cutoffs & Floors') },
+          { key: 'policy2026', label: t('2026细则与2027研判', '2026 Rules & 2027 Outlook') },
+          { key: 'transitions', label: t(`院校变迁 (${transitions.length})`, `Transitions (${transitions.length})`) },
+          { key: 'archive', label: t('历年省厅文件 (11年)', '11-Yr Official Archive') },
+        ]}
+      />
 
-      <div key={sectionTab} className="soft-fade">
+      <div>
         {sectionTab === 'charts' && (
-          <div className="space-y-12">
+          <div className="soft-fade space-y-9 sm:space-y-12">
             {/* 1. 核心走势图 */}
-            <section aria-labelledby="trend-main-chart-title" className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--c-fg)] pb-3">
-                <h2 id="trend-main-chart-title" className="text-lg font-semibold text-[var(--c-fg)]">
-                  {t('湖北省普通专升本历年核心走势（2016—2026）', 'Hubei Transfer Exam Historical Trends (2016–2026)')}
+            <section aria-labelledby="trend-main-chart-title" className="space-y-3.5 sm:space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-b-2 border-[var(--c-fg)] pb-2.5 sm:gap-3 sm:pb-3">
+                <h2 id="trend-main-chart-title" className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold text-[var(--c-fg)]">
+                  <span>{t('湖北省普通专升本历年核心走势', 'Hubei Transfer Exam Historical Trends')}</span>
+                  <span className="tnum text-sm font-medium text-[var(--c-muted-fg)]">2016—2026</span>
                 </h2>
                 {/* 移动端 2×2 模式切换，四项完整展示不截断 */}
                 <div className="grid w-full grid-cols-2 gap-1.5 sm:hidden" role="tablist" aria-label={t('图表视图切换', 'Chart mode')}>
@@ -363,7 +351,7 @@ export function TrendExplorer({
                 </div>
               </div>
 
-              <p className="max-w-[72ch] text-base leading-relaxed text-[var(--c-fg-sub)]">
+              <p className="max-w-[72ch] text-sm leading-relaxed text-[var(--c-fg-sub)] sm:text-base">
                 {chartTab === 'scale' && t(
                   '计划总量由 2016 年 6,790 人增至 2026 年 52,043 人；网报人数在 2023 年见顶 9.82 万后连续三年回落至 7.50 万。',
                   'Total quota grew from 6,790 (2016) to 52,043 (2026); applicants peaked at 98.2k in 2023 and eased for three consecutive years to 75.0k.',
@@ -576,8 +564,8 @@ export function TrendExplorer({
           </div>
         )}
 
-        {sectionTab === 'scores2026' && (
-          <div className="space-y-10">
+        {/* 其余 4 个纯文本/表格标签保持挂载并通过 CSS 显隐，确保静态 HTML 完整输出分数线、政策细则与院校变迁供检索收录 */}
+        <div className={sectionTab === 'scores2026' ? 'soft-fade space-y-10' : 'hidden'}>
             <Alert
               type="warning"
               showIcon
@@ -672,16 +660,19 @@ export function TrendExplorer({
 
               <div className="border-b border-[var(--c-border)] bg-[var(--c-card)]">
                 <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-3">
-                  <Segmented
-                    size="small"
-                    value={lineTypeFilter}
-                    onChange={(v) => setLineTypeFilter(String(v))}
-                    options={[
-                      { value: 'all', label: t(`全部 (${schoolLines.length})`, `All (${schoolLines.length})`) },
-                      { value: '公办', label: t(`公办 (${schoolLines.filter((s) => s.type === '公办').length})`, `Public (${schoolLines.filter((s) => s.type === '公办').length})`) },
-                      { value: '民办', label: t(`民办 (${schoolLines.filter((s) => s.type !== '公办').length})`, `Private (${schoolLines.filter((s) => s.type !== '公办').length})`) },
-                    ]}
-                  />
+                  <div className="w-full sm:w-auto">
+                    <Segmented
+                      size="small"
+                      value={lineTypeFilter}
+                      onChange={(v) => setLineTypeFilter(String(v))}
+                      className="zsb-seg-mobile-block"
+                      options={[
+                        { value: 'all', label: t(`全部 (${schoolLines.length})`, `All (${schoolLines.length})`) },
+                        { value: '公办', label: t(`公办 (${schoolLines.filter((s) => s.type === '公办').length})`, `Public (${schoolLines.filter((s) => s.type === '公办').length})`) },
+                        { value: '民办', label: t(`民办 (${schoolLines.filter((s) => s.type !== '公办').length})`, `Private (${schoolLines.filter((s) => s.type !== '公办').length})`) },
+                      ]}
+                    />
+                  </div>
                   <Input
                     size="small"
                     allowClear
@@ -730,11 +721,9 @@ export function TrendExplorer({
                 </ul>
               </div>
             </section>
-          </div>
-        )}
+        </div>
 
-        {sectionTab === 'policy2026' && (
-          <div className="space-y-12">
+        <div className={sectionTab === 'policy2026' ? 'soft-fade space-y-12' : 'hidden'}>
             {/* 1. 2027 核心研判：细线网格 */}
             <section aria-labelledby="policy-guidance-title" className="space-y-4">
               <div className="border-b-2 border-[var(--c-fg)] pb-2.5">
@@ -747,15 +736,15 @@ export function TrendExplorer({
                   const metric = guidanceMetrics[g.tag];
                   const localized = trGuidanceItem(g);
                   return (
-                    <article key={g.title} className="border-r border-b border-[var(--c-border)] p-5">
-                      <div className="flex items-baseline justify-between gap-3 border-b border-[var(--c-border)] pb-3">
+                    <article key={g.title} className="border-r border-b border-[var(--c-border)] p-4 sm:p-5">
+                      <div className="flex items-baseline justify-between gap-3 border-b border-[var(--c-border)] pb-2.5 sm:pb-3">
                         <span className="tnum text-xl font-bold text-[var(--c-accent)]">{metric?.value ?? g.tag}</span>
                         <span className="tnum text-xs text-[var(--c-muted-fg)]">
                           {String(idx + 1).padStart(2, '0')} / {metric?.unit ?? g.tag}
                         </span>
                       </div>
-                      <h3 className="mt-3.5 text-base font-semibold text-[var(--c-fg)]">{localized.title}</h3>
-                      <p className="mt-2 text-pretty text-base leading-relaxed text-[var(--c-fg-sub)]">{localized.body}</p>
+                      <h3 className="mt-3 text-base font-semibold text-[var(--c-fg)] sm:mt-3.5">{localized.title}</h3>
+                      <p className="mt-1.5 text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)] sm:mt-2 sm:text-base">{localized.body}</p>
                     </article>
                   );
                 })}
@@ -799,6 +788,7 @@ export function TrendExplorer({
                     { title: t('学制、毕业证、报名费与学费', 'Duration, Diploma, Fees & Tuition'), summary: t('全日制本科 2 年，标注专科起点', '2-year full-time bachelor'), text: isEn ? POLICY_2026_EN.feesAndStudy : `${latest.policy.durationYears ?? ''}\n${latest.policy.fee ?? ''}\n${latest.policy.tuitionAid ?? ''}` },
                   ].filter((item) => item.text && item.text.trim()).map((item, idx) => ({
                     key: String(idx),
+                    forceRender: true,
                     label: (
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-base font-semibold text-[var(--c-fg)]">{item.title}</span>
@@ -806,7 +796,7 @@ export function TrendExplorer({
                       </div>
                     ),
                     children: (
-                      <p className="max-w-[72ch] whitespace-pre-line text-pretty text-base leading-relaxed text-[var(--c-fg-sub)]">
+                      <p className="max-w-[72ch] whitespace-pre-line text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)] sm:text-base">
                         {item.text?.trim()}
                       </p>
                     ),
@@ -849,11 +839,12 @@ export function TrendExplorer({
                 })}
               </ol>
             </section>
-          </div>
-        )}
+        </div>
 
-        {sectionTab === 'transitions' && (
-          <section aria-labelledby="trend-transitions-title" className="space-y-4">
+        <section
+          aria-labelledby="trend-transitions-title"
+          className={sectionTab === 'transitions' ? 'soft-fade space-y-4' : 'hidden'}
+        >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--c-fg)] pb-3">
               <h2 id="trend-transitions-title" className="text-lg font-semibold text-[var(--c-fg)]">
                 {t('2016—2026 湖北专升本院校变迁记录', '2016–2026 University Transition Log')}
@@ -902,22 +893,23 @@ export function TrendExplorer({
                     <div className="min-w-0 flex-1">
                       <h3 className="text-base font-semibold text-[var(--c-fg)]">
                         {tr.schoolId ? (
-                          <Link href={`/schools/${tr.schoolId}`} className="transition-colors hover:text-[var(--c-accent)]">
+                          <Link href={`/schools/${tr.schoolId}`} className="text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)]">
                             {trRawSchool(tr.rawSchool)}
                           </Link>
                         ) : trRawSchool(tr.rawSchool)}
                       </h3>
-                      <p className="mt-1.5 max-w-[70ch] text-pretty text-base leading-relaxed text-[var(--c-fg-sub)]">{tr.detail}</p>
+                      <p className="mt-1.5 max-w-[70ch] text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)] sm:text-base">{tr.detail}</p>
                     </div>
                   </div>
                 </li>
               ))}
             </ul>
-          </section>
-        )}
+        </section>
 
-        {sectionTab === 'archive' && (
-          <section aria-labelledby="trend-archive-title" className="space-y-4">
+        <section
+          aria-labelledby="trend-archive-title"
+          className={sectionTab === 'archive' ? 'soft-fade space-y-4' : 'hidden'}
+        >
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-[var(--c-fg)] pb-2.5">
               <h2 id="trend-archive-title" className="text-lg font-semibold text-[var(--c-fg)]">
                 {t('湖北省教育厅 2016—2026 年度通知与招考要点', 'Hubei Dept. of Education Annual Notices (2016–2026)')}
@@ -990,8 +982,7 @@ export function TrendExplorer({
                 </li>
               ))}
             </ul>
-          </section>
-        )}
+        </section>
       </div>
     </div>
   );

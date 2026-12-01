@@ -6,7 +6,8 @@ import { readMajors } from '@/lib/zsb/server';
 
 export const metadata = buildPageMetadata({
   path: '/majors/',
-  title: '湖北专升本本科招生专业库（203 个专业与考试科目）',
+  title: '专业库',
+  ogTitle: '湖北专升本本科招生专业库（203 个专业与考试科目）',
   description:
     '湖北省普通专升本 203 个本科招生专业按 14 学科门类完整收录，含 2026 计划规模、公办与民办招生校数对比、历年招生人数走势及高频专业课考试科目。',
   keywords: ['湖北专升本专业库', '湖北专升本本科专业', '湖北专升本考试科目', '湖北专升本招生专业目录'],

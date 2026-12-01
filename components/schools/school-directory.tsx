@@ -93,10 +93,10 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
   }, [filtered, params.type, params.status, t]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 sm:space-y-8">
       {/* 扁平细线筛选带：取消套卡外壳 */}
-      <div className="space-y-3 border-b border-[var(--c-border)] pb-5">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="space-y-2.5 border-b border-[var(--c-border)] pb-4 sm:space-y-3 sm:pb-5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           <Input
             allowClear
             prefix={<Search size={15} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
@@ -106,10 +106,11 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
             className="w-full sm:min-w-[240px] sm:flex-1"
           />
 
-          <div className="scroll-x-thin max-w-full">
+          <div className="w-full sm:w-auto">
             <Segmented
               value={params.status}
               onChange={(val) => update({ status: String(val) })}
+              className="zsb-seg-mobile-block"
               options={[
                 { value: 'active', label: rows.length ? t(`2026在招 (${activeCount})`, `2026 Active (${activeCount})`) : t('2026在招', '2026 Active') },
                 { value: 'all', label: rows.length ? t(`全部 (${rows.length})`, `All (${rows.length})`) : t('全部', 'All') },
@@ -118,10 +119,11 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
             />
           </div>
 
-          <div className="scroll-x-thin max-w-full">
+          <div className="w-full sm:w-auto">
             <Segmented
               value={params.type}
               onChange={(val) => update({ type: String(val) })}
+              className="zsb-seg-mobile-block"
               options={[
                 { value: 'all', label: t('全部', 'All') },
                 { value: '公办', label: t('公办', 'Public') },
