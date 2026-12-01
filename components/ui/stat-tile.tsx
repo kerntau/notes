@@ -1,4 +1,4 @@
-// 全站统一关键指标原语：Semi 现代柔和圆角卡片与柔灰填充块。
+// 全站统一关键指标原语：无多余彩色装饰条，清晰数据层级与留白。
 
 import { cn } from './cn';
 
@@ -24,8 +24,8 @@ export function StatTile({
       className={cn(
         '@container tnum rounded-lg px-4 py-3.5 transition-colors',
         variant === 'surface' && 'bg-[var(--c-surface)]/85',
-        variant === 'bordered' && 'semi-card',
-        variant === 'plain' && 'rounded-none border-l-2 border-[var(--c-accent)]/50 bg-transparent pl-3.5 pr-2 py-1',
+        variant === 'bordered' && 'civic-card',
+        variant === 'plain' && 'rounded-none bg-transparent px-4 py-3.5 sm:px-5 sm:py-4',
         className,
       )}
     >

@@ -25,9 +25,9 @@ export function HomeTrends({ rows }: { rows: HomeTrendPoint[] }) {
   const diff = last?.planTotal != null && prev?.planTotal != null ? last.planTotal - prev.planTotal : null;
 
   return (
-    <section aria-labelledby="home-trends-title" className="semi-card space-y-4 p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--c-border)] pb-3.5">
-        <h2 id="home-trends-title" className="text-lg font-semibold text-[var(--c-fg)]">
+    <section aria-labelledby="home-trends-title" className="civic-card overflow-hidden">
+      <div className="civic-panel-head">
+        <h2 id="home-trends-title" className="text-base font-bold text-[var(--c-fg)]">
           {t('十年招生与公办结构演变', '10-Year Quota & Public-Share Trend')}
         </h2>
         <Segmented<'scale' | 'split'>
@@ -41,7 +41,7 @@ export function HomeTrends({ rows }: { rows: HomeTrendPoint[] }) {
         />
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-3 p-4 sm:p-5">
         {last && (
           <p className="tnum text-sm leading-relaxed text-[var(--c-fg-sub)]">
             {tab === 'scale' ? (

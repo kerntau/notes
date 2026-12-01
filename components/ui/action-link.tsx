@@ -49,7 +49,7 @@ export function ExternalActionLink({
       target="_blank"
       rel="noreferrer"
       className={cn(
-        'inline-flex min-h-[36px] shrink-0 items-center gap-1 py-1 text-sm font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]',
+        'inline-flex min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap py-1 text-sm font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]',
         className,
       )}
     >

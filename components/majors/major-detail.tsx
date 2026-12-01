@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Checkbox, Collapse, Select } from '@douyinfe/semi-ui';
 import { ActionLink } from '@/components/ui/action-link';
+import { Checkbox } from '@/components/ui/checkbox';
+import { CollapsibleItem } from '@/components/ui/collapsible';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Segmented } from '@/components/ui/segmented';
+import { Select } from '@/components/ui/select';
 import { StatTile } from '@/components/ui/stat-tile';
 import { useI18n } from '@/lib/i18n';
 import { loadVocationalIndex, type MajorEntity } from '@/lib/zsb/data';
@@ -21,7 +23,6 @@ import { SimpleChart } from '@/components/ui/simple-chart';
 import { cn } from '@/components/ui/cn';
 import { SchoolTypeTag, buildRateScopeNote } from '@/components/zsb/plan-badges';
 import { CourseSchoolCard, PlanRowItem } from '@/components/zsb/plan-item';
-import { PromoContextBanner, isCLanguageCourse } from '@/components/promo-modal';
 
 type MatrixMetric = 'plan' | 'applicants' | 'rate';
 
@@ -122,10 +123,6 @@ export function MajorDetail({
     () => annotated.filter((i) => i.level === 'yes' || i.level === 'category' || i.level === 'unrestricted').length,
     [annotated],
   );
-  const cLangSchoolCount = useMemo(
-    () => annotated.filter((i) => i.courses.some((c) => isCLanguageCourse(c))).length,
-    [annotated],
-  );
 
   const visible = useMemo(
     () => annotated.filter(({ row, level }) => {
@@ -213,10 +210,10 @@ export function MajorDetail({
         fixed: 'left',
         width: 168,
         render: (_: unknown, row: MajorMatrixRow) => (
-          <Link href={`/schools/${row.schoolId}`} className="inline-flex max-w-[152px] items-center gap-2 font-medium text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] sm:max-w-none">
+          <Link href={`/schools/${row.schoolId}`} className="inline-flex max-w-[152px] items-center gap-2 font-medium text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] lg:max-w-[210px]">
             <SchoolEmblem schoolId={row.schoolId} badge={row.badge} name={row.school} type={row.type} size="xs" />
             <span className="truncate">{trSchool(row.school)}</span>
-            <SchoolTypeTag type={row.type} className="hidden sm:inline-flex" />
+            <SchoolTypeTag type={row.type} className="hidden shrink-0 sm:inline-flex" />
           </Link>
         ),
       },
@@ -281,7 +278,7 @@ export function MajorDetail({
   const hasDemandData = yearEntries.some((e) => e.applicants != null && e.applicants > 0);
 
   return (
-    <div className="space-y-7 sm:space-y-10">
+    <div className="space-y-6 sm:space-y-8">
       {/* 1. 专业基本档案与梯度摘要（扁平通栏，零卡片套娃） */}
       <section aria-labelledby="major-profile-heading" className="space-y-5 sm:space-y-6">
         <h2 id="major-profile-heading" className="sr-only">
@@ -324,7 +321,7 @@ export function MajorDetail({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 border-y border-[var(--c-border)] bg-[var(--c-card)] px-4 py-4 sm:grid-cols-4 sm:px-5">
+        <div className="civic-card grid grid-cols-2 divide-x divide-y divide-[var(--c-border)] overflow-hidden sm:grid-cols-4 sm:divide-y-0">
           <StatTile variant="plain" label={t(`${latestYear} 总计划`, `${latestYear} Total Quota`)} value={t(`${fmt(entity.latestPlan)} 人`, fmt(entity.latestPlan))} />
           <StatTile
             variant="plain"
@@ -352,7 +349,7 @@ export function MajorDetail({
 
         {/* 竞争 × 学费梯度摘要条 */}
         {asQueryItems.length > 0 && (
-          <div className="tnum grid divide-y divide-[var(--c-border)] border border-[var(--c-border)] bg-[var(--c-card)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="civic-card tnum grid divide-y divide-[var(--c-border)] overflow-hidden sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             {tuitionTiers.map((tier) => (
               <div key={tier.key} className="px-4 py-3 text-sm">
                 <div className="flex items-center justify-between gap-2">
@@ -374,7 +371,7 @@ export function MajorDetail({
       {/* 2. 历年走势图 */}
       {yearEntries.length > 1 && (
         <section aria-labelledby="major-trend-heading" className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--c-fg)] pb-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--c-border)] pb-2.5">
             <h2 id="major-trend-heading" className="text-lg font-semibold text-[var(--c-fg)]">
               {chartTab === 'split'
                 ? t('历年招生计划构成（公办 vs 民办）', 'Quota Structure Over Time (Public vs Private)')
@@ -393,28 +390,30 @@ export function MajorDetail({
             )}
           </div>
 
-          <SimpleChart
-            height={250}
-            markLines={getPolicyMarkLines(locale)}
-            xData={yearEntries.map((e) => e.year)}
-            series={
-              chartTab === 'split'
-                ? [
-                    { name: t('公办计划', 'Public Quota'), data: yearEntries.map((e) => e.pub), type: 'bar', stack: 'maj', color: '#2b4eff' },
-                    { name: t('民办计划', 'Private Quota'), data: yearEntries.map((e) => e.pri), type: 'bar', stack: 'maj', color: '#9fb3d1' },
-                  ]
-                : [
-                    { name: t('总招生计划', 'Total Quota'), data: yearEntries.map((e) => e.plan), type: 'bar', color: '#2b4eff' },
-                    { name: t('全省报名人数', 'Total Applicants'), data: yearEntries.map((e) => e.applicants), type: 'line', color: '#0e0f11' },
-                  ]
-            }
-          />
+          <div className="civic-card p-4 sm:p-5">
+            <SimpleChart
+              height={250}
+              markLines={getPolicyMarkLines(locale)}
+              xData={yearEntries.map((e) => e.year)}
+              series={
+                chartTab === 'split'
+                  ? [
+                      { name: t('公办计划', 'Public Quota'), data: yearEntries.map((e) => e.pub), type: 'bar', stack: 'maj', color: '#2b4eff' },
+                      { name: t('民办计划', 'Private Quota'), data: yearEntries.map((e) => e.pri), type: 'bar', stack: 'maj', color: '#9fb3d1' },
+                    ]
+                  : [
+                      { name: t('总招生计划', 'Total Quota'), data: yearEntries.map((e) => e.plan), type: 'bar', color: '#2b4eff' },
+                      { name: t('全省报名人数', 'Total Applicants'), data: yearEntries.map((e) => e.applicants), type: 'line', color: '#0e0f11' },
+                    ]
+              }
+            />
+          </div>
         </section>
       )}
 
       {/* 3. 招生院校列表 / 按专业课聚类 / 历年总表 */}
       <section aria-labelledby="major-schools-heading" className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-[var(--c-fg)] pb-3">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--c-border)] pb-3">
           <div>
             <h2 id="major-schools-heading" className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold text-[var(--c-fg)]">
               {viewMode === 'matrix' ? (
@@ -466,7 +465,7 @@ export function MajorDetail({
           </div>
         </div>
 
-        <div className="semi-card overflow-hidden">
+        <div className="civic-card overflow-hidden">
           <div className="space-y-2.5 border-b border-[var(--c-border)] bg-[var(--c-surface)]/55 px-4 py-3 sm:px-5">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
@@ -498,10 +497,10 @@ export function MajorDetail({
 
                 {viewMode !== 'matrix' && juniorTerm.length >= 2 && (
                   <>
-                    <span className="inline-flex h-[30px] items-center rounded-sm bg-[var(--c-accent-soft)] px-2.5 text-xs font-medium text-[var(--c-accent)]">
+                    <span className="inline-flex min-h-[30px] max-w-full items-center truncate rounded-sm bg-[var(--c-accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--c-accent)]">
                       {t(`「${juniorTerm}」可报 ${eligibleCount} 所`, `${eligibleCount} eligible for ${trJuniorMajor(juniorTerm)}`)}
                     </span>
-                    <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(Boolean(e.target.checked))}>
+                    <Checkbox checked={onlyEligible} onChange={(checked) => setOnlyEligible(checked)}>
                       <span className="text-sm">{t('仅看可报', 'Eligible Only')}</span>
                     </Checkbox>
                   </>
@@ -525,17 +524,6 @@ export function MajorDetail({
 
             <RateLegend />
           </div>
-
-          {cLangSchoolCount > 0 && (
-            <div className="border-b border-[var(--c-border)] bg-[var(--c-bg)] px-3.5 py-3 sm:px-5">
-              <PromoContextBanner
-                matchHint={t(
-                  `该专业 ${cLangSchoolCount} 校考 C 语言`,
-                  `${cLangSchoolCount} schools test C`,
-                )}
-              />
-            </div>
-          )}
 
           <div key={viewMode} className="soft-fade">
             {viewMode === 'matrix' ? (
@@ -678,38 +666,36 @@ export function MajorDetail({
       </section>
 
       {discontinuedSchools.length > 0 && (
-        <div className="semi-card overflow-hidden">
-          <Collapse keepDOM={false}>
-            <Collapse.Panel
-              itemKey="disc"
-              header={
-                <span className="text-sm font-semibold text-[var(--c-amber)]">
-                  {t(
-                    `避坑提醒：近年曾招该专业、${latestYear} 年未招生的院校（${discontinuedSchools.length} 所）`,
-                    `Heads-up: Schools that offered this major previously but not in ${latestYear} (${discontinuedSchools.length})`,
-                  )}
-                </span>
-              }
-            >
-              <div className="flex flex-wrap gap-2">
-                {discontinuedSchools.map((s) => (
-                  <Link
-                    key={s.schoolId}
-                    href={`/schools/${s.schoolId}`}
-                    className="tnum inline-flex items-center gap-1.5 rounded-full bg-[var(--c-surface)] px-3 py-1 text-sm text-[var(--c-fg-sub)] transition-colors hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]"
-                  >
-                    <strong className="font-medium text-[var(--c-fg)]">{trSchool(s.school)}</strong>
-                    <span>{t(`（最近 ${s.lastYear} 年招 ${fmt(s.byYear[s.lastYear]?.plan)} 人）`, `(Last ${s.lastYear}: ${fmt(s.byYear[s.lastYear]?.plan)})`)}</span>
-                  </Link>
-                ))}
-              </div>
-            </Collapse.Panel>
-          </Collapse>
+        <div className="civic-card overflow-hidden">
+          <CollapsibleItem
+            variant="card"
+            header={
+              <span className="text-sm font-semibold text-[var(--c-amber)]">
+                {t(
+                  `避坑提醒：近年曾招该专业、${latestYear} 年未招生的院校（${discontinuedSchools.length} 所）`,
+                  `Heads-up: Schools that offered this major previously but not in ${latestYear} (${discontinuedSchools.length})`,
+                )}
+              </span>
+            }
+          >
+            <div className="flex flex-wrap gap-2">
+              {discontinuedSchools.map((s) => (
+                <Link
+                  key={s.schoolId}
+                  href={`/schools/${s.schoolId}`}
+                  className="tnum inline-flex items-center gap-1.5 rounded-sm border border-[var(--c-border)] bg-[var(--c-card)] px-3 py-1 text-sm text-[var(--c-fg-sub)] transition-colors hover:border-[var(--c-accent)] hover:text-[var(--c-accent)]"
+                >
+                  <strong className="font-medium text-[var(--c-fg)]">{trSchool(s.school)}</strong>
+                  <span>{t(`（最近 ${s.lastYear} 年招 ${fmt(s.byYear[s.lastYear]?.plan)} 人）`, `(Last ${s.lastYear}: ${fmt(s.byYear[s.lastYear]?.plan)})`)}</span>
+                </Link>
+              ))}
+            </div>
+          </CollapsibleItem>
         </div>
       )}
       {relatedMajors.length > 0 && (
         <section aria-labelledby="major-related-heading" className="space-y-4 border-t border-[var(--c-border)] pt-7 sm:pt-9">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-[var(--c-fg)] pb-2.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--c-border)] pb-2.5">
             <h2 id="major-related-heading" className="text-lg font-semibold text-[var(--c-fg)]">
               {t(
                 entity.majorCategory ? `同门类热门本科专业（${entity.majorCategory}）` : '其他热门在招本科专业',
@@ -719,12 +705,12 @@ export function MajorDetail({
             <ActionLink href="/majors">{t('全部本科专业', 'All Majors')}</ActionLink>
           </div>
 
-          <div className="grid border-t border-l border-[var(--c-border)] bg-[var(--c-card)] sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             {relatedMajors.map((m) => (
               <Link
                 key={m.id}
                 href={`/majors/${m.id}`}
-                className="group flex min-w-0 flex-col justify-between gap-2.5 border-r border-b border-[var(--c-border)] p-4 text-[var(--c-fg)] transition-colors hover:bg-[var(--c-surface)]/60"
+                className="civic-card civic-card-hover group flex min-w-0 flex-col justify-between gap-2.5 p-4 text-[var(--c-fg)]"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <MajorCategoryBadge name={m.name} category={m.majorCategory} size="sm" />

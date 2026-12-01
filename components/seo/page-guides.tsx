@@ -65,10 +65,10 @@ export function EligibleGuide({
   const { t, fmt, trMajor, trJuniorMajor } = useI18n();
 
   return (
-    <div className="space-y-8 border-t border-[var(--c-border)] pt-7 sm:space-y-10 sm:pt-10">
+    <div className="space-y-6 border-t border-[var(--c-border)] pt-6 sm:space-y-8 sm:pt-8">
       {/* 1. 三类报考口径与 2026 基准说明 */}
       <section aria-labelledby="eligible-rules-title" className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-[var(--c-fg)] pb-2.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--c-border)] pb-2.5">
           <h2 id="eligible-rules-title" className="text-lg font-semibold text-[var(--c-fg)]">
             {t('湖北专升本专科对照与匹配口径说明', 'How Associate-to-Bachelor Matching Works')}
           </h2>
@@ -80,8 +80,8 @@ export function EligibleGuide({
           </span>
         </div>
 
-        <div className="grid border-t border-l border-[var(--c-border)] bg-[var(--c-card)] md:grid-cols-3">
-          <article className="space-y-1.5 border-r border-b border-[var(--c-border)] p-4 sm:p-5">
+        <div className="grid gap-3.5 md:grid-cols-3">
+          <article className="civic-card space-y-1.5 p-4 sm:p-5">
             <p className="text-xs font-semibold text-[var(--c-emerald)]">01 / {t('专业明确可报', 'Direct Match')}</p>
             <h3 className="text-base font-semibold text-[var(--c-fg)]">{t('高校简章直接点名对应专科', 'Explicitly Listed in Admissions Guide')}</h3>
             <p className="text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)]">
@@ -92,7 +92,7 @@ export function EligibleGuide({
             </p>
           </article>
 
-          <article className="space-y-1.5 border-r border-b border-[var(--c-border)] p-4 sm:p-5">
+          <article className="civic-card space-y-1.5 p-4 sm:p-5">
             <p className="text-xs font-semibold text-[var(--c-accent)]">02 / {t('所属大类覆盖', 'Category Coverage')}</p>
             <h3 className="text-base font-semibold text-[var(--c-fg)]">{t('按教育部高职专业大类或专业类覆盖', 'Covered by MOE Vocational Class')}</h3>
             <p className="text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)]">
@@ -103,7 +103,7 @@ export function EligibleGuide({
             </p>
           </article>
 
-          <article className="space-y-1.5 border-r border-b border-[var(--c-border)] p-4 sm:p-5">
+          <article className="civic-card space-y-1.5 p-4 sm:p-5">
             <p className="text-xs font-semibold text-[var(--c-amber)]">03 / {t('不限专业计划', 'Open to All Majors')}</p>
             <h3 className="text-base font-semibold text-[var(--c-fg)]">{t('跨专业备选与民办兜底通道', 'Cross-Major & Backup Channels')}</h3>
             <p className="text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)]">
@@ -125,11 +125,11 @@ export function EligibleGuide({
           <ActionLink href="/analysis">{t('去择校分析对比梯度', 'Compare in Strategy Analysis')}</ActionLink>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-3.5 md:grid-cols-2">
           {POPULAR_JUNIOR_GROUPS.map((grp) => (
             <div
               key={grp.group}
-              className="space-y-2.5 border border-[var(--c-border)] bg-[var(--c-card)] p-4"
+              className="civic-card space-y-2.5 p-4"
             >
               <h3 className="text-sm font-semibold text-[var(--c-fg)]">{t(grp.group, grp.groupEn)}</h3>
               <div className="flex flex-wrap gap-2">
@@ -137,7 +137,7 @@ export function EligibleGuide({
                   <a
                     key={name}
                     href={withBase(`/eligible/?major=${encodeURIComponent(name)}`)}
-                    className="inline-flex min-h-[34px] items-center rounded-sm border border-[var(--c-border-strong)] px-2.5 py-1 text-xs font-medium text-[var(--c-fg-sub)] transition-colors hover:border-[var(--c-accent)] hover:text-[var(--c-accent)]"
+                    className="inline-flex min-h-[34px] items-center rounded-sm border border-[var(--c-border)] bg-[var(--c-bg)] px-3 py-1 text-xs font-medium text-[var(--c-fg-sub)] transition-colors hover:border-[var(--c-accent)] hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]"
                   >
                     {trJuniorMajor(name)}
                   </a>
@@ -158,12 +158,12 @@ export function EligibleGuide({
             <ActionLink href="/majors">{t(`全部 ${stats.majorsCount} 个本科专业`, `All ${stats.majorsCount} Majors`)}</ActionLink>
           </div>
 
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             {topMajors.map((m) => (
               <Link
                 key={m.id}
                 href={`/majors/${m.id}`}
-                className="group flex items-center justify-between gap-2 border border-[var(--c-border)] bg-[var(--c-card)] px-3.5 py-2.5 text-sm transition-colors hover:border-[var(--c-accent)]"
+                className="civic-card civic-card-hover group flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm"
               >
                 <span className="truncate font-medium text-[var(--c-fg)] group-hover:text-[var(--c-accent)]">
                   {trMajor(m.name)}
@@ -212,10 +212,10 @@ export function AnalysisGuide({
   const { t, fmt, trJuniorMajor } = useI18n();
 
   return (
-    <div className="space-y-8 border-t border-[var(--c-border)] pt-7 sm:space-y-10 sm:pt-10">
+    <div className="space-y-6 border-t border-[var(--c-border)] pt-6 sm:space-y-8 sm:pt-8">
       {/* 1. 全省基准与四维诊断框架 */}
       <section aria-labelledby="analysis-framework-title" className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-[var(--c-fg)] pb-2.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--c-border)] pb-2.5">
           <h2 id="analysis-framework-title" className="text-lg font-semibold text-[var(--c-fg)]">
             {t(
               `${latest?.year ?? 2026} 湖北专升本全省基准与择校诊断维度`,
@@ -225,8 +225,8 @@ export function AnalysisGuide({
           <ActionLink href="/trends">{t('查看 11 年完整趋势', '11-Yr Trends')}</ActionLink>
         </div>
 
-        <div className="grid border-t border-l border-[var(--c-border)] bg-[var(--c-card)] md:grid-cols-2 lg:grid-cols-4">
-          <article className="space-y-1.5 border-r border-b border-[var(--c-border)] p-4 sm:p-5">
+        <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-4">
+          <article className="civic-card space-y-1.5 p-4 sm:p-5">
             <p className="tnum text-xs font-semibold text-[var(--c-accent)]">
               {t(`公办占比 ${latest?.publicSharePct ?? '—'}%`, `Public Share ${latest?.publicSharePct ?? '—'}%`)}
             </p>
@@ -239,7 +239,7 @@ export function AnalysisGuide({
             </p>
           </article>
 
-          <article className="space-y-1.5 border-r border-b border-[var(--c-border)] p-4 sm:p-5">
+          <article className="civic-card space-y-1.5 p-4 sm:p-5">
             <p className="text-xs font-semibold text-[var(--c-emerald)]">{t('1 校 1 专业应对', 'Single-Choice Strategy')}</p>
             <h3 className="text-base font-semibold text-[var(--c-fg)]">{t('同考专业课最大公约数', 'Shared-Exam Backup Clusters')}</h3>
             <p className="text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)]">
@@ -250,7 +250,7 @@ export function AnalysisGuide({
             </p>
           </article>
 
-          <article className="space-y-1.5 border-r border-b border-[var(--c-border)] p-4 sm:p-5">
+          <article className="civic-card space-y-1.5 p-4 sm:p-5">
             <p className="text-xs font-semibold text-[var(--c-amber)]">{t('总分结构杠杆', 'Score Weighting')}</p>
             <h3 className="text-base font-semibold text-[var(--c-fg)]">{t('英语权重与高数门槛', 'English Weight & Math Filter')}</h3>
             <p className="text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)]">
@@ -263,7 +263,7 @@ export function AnalysisGuide({
             </p>
           </article>
 
-          <article className="space-y-1.5 border-r border-b border-[var(--c-border)] p-4 sm:p-5">
+          <article className="civic-card space-y-1.5 p-4 sm:p-5">
             <p className="text-xs font-semibold text-[var(--c-danger)]">{t('风险预警扫描', 'Volatility Radar')}</p>
             <h3 className="text-base font-semibold text-[var(--c-fg)]">{t('缩招、停招与改纲识别', 'Quota Cut & Syllabus Alerts')}</h3>
             <p className="text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)]">
@@ -290,7 +290,7 @@ export function AnalysisGuide({
             <a
               key={name}
               href={withBase(`/analysis/?major=${encodeURIComponent(name)}`)}
-              className="inline-flex min-h-[36px] items-center rounded-sm border border-[var(--c-border-strong)] bg-[var(--c-card)] px-3 py-1.5 text-sm text-[var(--c-fg-sub)] transition-colors hover:border-[var(--c-accent)] hover:text-[var(--c-accent)]"
+              className="inline-flex min-h-[34px] items-center rounded-sm border border-[var(--c-border)] bg-[var(--c-card)] px-3.5 py-1 text-sm text-[var(--c-fg-sub)] transition-colors hover:border-[var(--c-accent)] hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]"
             >
               {trJuniorMajor(name)}
             </a>

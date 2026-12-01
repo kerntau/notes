@@ -6,36 +6,40 @@ import { useEffect, useRef, useState } from 'react';
 import type { ECharts } from 'echarts/core';
 import { useUiSettings } from '@/lib/ui-settings';
 
-// Semi 现代高对比双色体系：品牌蓝 / 青绿 / 深墨与柔和辅色
-const LIGHT_PALETTE = ['#0064fa', '#00897b', 'rgba(28, 31, 35, 0.28)', '#d97706', '#e53935'];
-const DARK_PALETTE = ['#4493ff', '#2dd4bf', 'rgba(244, 245, 247, 0.30)', '#ffb02e', '#ff6b57'];
+// 现代湖北教育政务风高对比配色体系：藏青/亮蓝、青绿、浅蓝灰与暖金琥珀
+const LIGHT_PALETTE = ['#1b457d', '#0f766e', 'rgba(20, 38, 72, 0.24)', '#e59a24', '#b93829'];
+const DARK_PALETTE = ['#5b97ff', '#2dd4bf', 'rgba(238, 242, 248, 0.28)', '#eba738', '#f06a5a'];
 
 const LIGHT_COLOR_MAP: Record<string, string> = {
-  '#1c5bd6': '#0064fa',
-  '#2b4eff': '#0064fa',
-  '#0f8564': '#00897b',
-  '#0f7a5a': '#00897b',
-  '#d46b17': '#1c1f23',
-  '#b45309': '#d97706',
-  '#9fb3d1': 'rgba(28, 31, 35, 0.26)',
-  '#cbd5e1': 'rgba(28, 31, 35, 0.26)',
-  '#94a3b8': '#6b7280',
-  '#cf342b': '#e53935',
-  '#0e0f11': '#1c1f23',
+  '#0064fa': '#1b457d',
+  '#1c5bd6': '#1b457d',
+  '#2b4eff': '#1a56b8',
+  '#00897b': '#0f766e',
+  '#0f8564': '#0f766e',
+  '#0f7a5a': '#0f766e',
+  '#d46b17': '#141c2b',
+  '#b45309': '#b45309',
+  '#9fb3d1': 'rgba(27, 69, 125, 0.24)',
+  '#cbd5e1': 'rgba(27, 69, 125, 0.24)',
+  '#94a3b8': '#64748b',
+  '#cf342b': '#b93829',
+  '#0e0f11': '#141c2b',
 };
 
 const DARK_COLOR_MAP: Record<string, string> = {
-  '#1c5bd6': '#4493ff',
-  '#2b4eff': '#4493ff',
+  '#0064fa': '#5b97ff',
+  '#1c5bd6': '#5b97ff',
+  '#2b4eff': '#5b97ff',
+  '#00897b': '#2dd4bf',
   '#0f8564': '#2dd4bf',
   '#0f7a5a': '#2dd4bf',
-  '#d46b17': '#f4f5f7',
-  '#b45309': '#ffb02e',
-  '#9fb3d1': 'rgba(244, 245, 247, 0.28)',
-  '#cbd5e1': 'rgba(244, 245, 247, 0.28)',
-  '#94a3b8': '#aeb4be',
-  '#cf342b': '#ff6b57',
-  '#0e0f11': '#f4f5f7',
+  '#d46b17': '#eef2f8',
+  '#b45309': '#fbbf24',
+  '#9fb3d1': 'rgba(154, 167, 188, 0.30)',
+  '#cbd5e1': 'rgba(154, 167, 188, 0.30)',
+  '#94a3b8': '#9aa7bc',
+  '#cf342b': '#f06a5a',
+  '#0e0f11': '#eef2f8',
 };
 
 export type SeriesInput = {
@@ -92,7 +96,8 @@ export function SimpleChart({
   markLines?: ChartMarkLine[];
   showYoY?: boolean;
 }) {
-  const { isDark, isEn } = useUiSettings();
+  const { isDark, isEn, elderMode } = useUiSettings();
+  const chartFontSize = elderMode ? 14 : 12;
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ECharts | null>(null);
@@ -159,41 +164,41 @@ export function SimpleChart({
 
     const colors = isDark
       ? {
-          fg: '#f4f4f2',
-          fgSub: '#a3a6ad',
-          muted: '#a3a6ad',
-          axisLine: '#3a3d42',
-          splitLine: '#24262b',
-          markLine: '#5a5f66',
-          markBg: '#1b1c20',
-          markBorder: '#3a3d42',
-          tooltipBg: '#1b1c20',
-          tooltipBorder: '#3a3d42',
-          tooltipShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
-          divider: '#2a2c30',
-          pointerShadow: 'rgba(124, 147, 255, 0.08)',
-          pointerLine: 'rgba(124, 147, 255, 0.45)',
-          pointBorder: '#1b1c20',
-          up: '#4ade9e',
-          down: '#f0b429',
+          fg: '#eef2f8',
+          fgSub: '#9aa7bc',
+          muted: '#9aa7bc',
+          axisLine: '#2c3749',
+          splitLine: '#1f2836',
+          markLine: '#4a5a75',
+          markBg: '#161c26',
+          markBorder: '#2c3749',
+          tooltipBg: '#161c26',
+          tooltipBorder: '#2c3749',
+          tooltipShadow: '0 10px 28px rgba(0, 0, 0, 0.5)',
+          divider: '#253042',
+          pointerShadow: 'rgba(91, 151, 255, 0.09)',
+          pointerLine: 'rgba(91, 151, 255, 0.45)',
+          pointBorder: '#161c26',
+          up: '#2dd4bf',
+          down: '#fbbf24',
         }
       : {
-          fg: '#0e0f11',
-          fgSub: '#5a5f66',
-          muted: '#5a5f66',
-          axisLine: '#d9dad7',
-          splitLine: '#ecece9',
-          markLine: '#8a8f98',
+          fg: '#141c2b',
+          fgSub: '#475569',
+          muted: '#64748b',
+          axisLine: '#d6deea',
+          splitLine: '#edf1f7',
+          markLine: '#7c8ca3',
           markBg: '#ffffff',
-          markBorder: '#d9dad7',
+          markBorder: '#d6deea',
           tooltipBg: '#ffffff',
-          tooltipBorder: '#c9cbc7',
-          tooltipShadow: '0 8px 24px rgba(14, 15, 17, 0.1)',
-          divider: '#e3e4e2',
-          pointerShadow: 'rgba(43, 78, 255, 0.05)',
-          pointerLine: 'rgba(43, 78, 255, 0.35)',
+          tooltipBorder: '#cbd5e1',
+          tooltipShadow: '0 8px 24px rgba(15, 29, 56, 0.12)',
+          divider: '#e2e8f0',
+          pointerShadow: 'rgba(27, 69, 125, 0.06)',
+          pointerLine: 'rgba(27, 69, 125, 0.35)',
           pointBorder: '#ffffff',
-          up: '#0f7a5a',
+          up: '#0f766e',
           down: '#b45309',
         };
 
@@ -254,12 +259,12 @@ export function SimpleChart({
               position: 'end' as const,
               rotate: 0,
               distance: 6,
-              fontSize: 12,
+              fontSize: chartFontSize,
               color: colors.fgSub,
               backgroundColor: colors.markBg,
               borderColor: colors.markBorder,
               borderWidth: 1,
-              borderRadius: 2,
+              borderRadius: 4,
               padding: [3, 6],
             },
             data: markMeta.map(({ m, xIdx, tier }) => {
@@ -318,8 +323,8 @@ export function SimpleChart({
           borderColor: colors.tooltipBorder,
           borderWidth: 1,
           padding: [10, 12],
-          extraCssText: `border-radius: 10px; box-shadow: ${colors.tooltipShadow};`,
-          textStyle: { color: colors.fg, fontSize: 12 },
+          extraCssText: `border-radius: 8px; box-shadow: ${colors.tooltipShadow};`,
+          textStyle: { color: colors.fg, fontSize: chartFontSize },
           axisPointer: {
             type: series.some((s) => s.type === 'bar') ? 'shadow' : 'line',
             shadowStyle: { color: colors.pointerShadow },
@@ -387,7 +392,7 @@ export function SimpleChart({
           axisLine: { lineStyle: { color: colors.axisLine, width: 1 } },
           axisLabel: {
             color: colors.muted,
-            fontSize: 12,
+            fontSize: chartFontSize,
             interval: isNarrow && xStrings.length > 6 ? 1 : 'auto',
           },
         },
@@ -395,19 +400,19 @@ export function SimpleChart({
           ? [
               {
                 type: 'value',
-                axisLabel: { color: colors.muted, fontSize: 12, formatter: (v: number) => formatY(v, unit) },
+                axisLabel: { color: colors.muted, fontSize: chartFontSize, formatter: (v: number) => formatY(v, unit) },
                 splitLine: { lineStyle: { color: colors.splitLine, type: 'dashed' } },
               },
               {
                 type: 'value',
                 max: (rightUnit ?? '%') === '%' ? 100 : undefined,
-                axisLabel: { color: colors.muted, fontSize: 12, formatter: (v: number) => formatY(v, rightUnit ?? '%') },
+                axisLabel: { color: colors.muted, fontSize: chartFontSize, formatter: (v: number) => formatY(v, rightUnit ?? '%') },
                 splitLine: { show: false },
               },
             ]
           : {
               type: 'value',
-              axisLabel: { color: colors.muted, fontSize: 12, formatter: (v: number) => formatY(v, unit) },
+              axisLabel: { color: colors.muted, fontSize: chartFontSize, formatter: (v: number) => formatY(v, unit) },
               splitLine: { lineStyle: { color: colors.splitLine, type: 'dashed' } },
             },
         series: series.map((s, idx) => {
@@ -468,7 +473,7 @@ export function SimpleChart({
       },
       true,
     );
-  }, [ready, xData, series, unit, rightUnit, markLines, showYoY, isDark, isEn]);
+  }, [ready, xData, series, unit, rightUnit, markLines, showYoY, isDark, isEn, chartFontSize]);
 
   return (
     <div ref={containerRef} className="w-full space-y-2">

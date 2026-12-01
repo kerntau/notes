@@ -2,8 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Button, Checkbox, Input, Progress, Select, Skeleton } from '@douyinfe/semi-ui';
 import { ChevronRight, RotateCcw, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useI18n } from '@/lib/i18n';
 import { loadMajors, type MajorEntity } from '@/lib/zsb/data';
 import { matchesFuzzy } from '@/lib/zsb/fuzzy-match';
@@ -90,8 +94,8 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
 
   return (
     <div className="space-y-6">
-      {/* Semi 筛选工具卡片 */}
-      <div className="semi-card space-y-3.5 p-4 sm:p-5">
+      {/* 政务筛选工具卡片 */}
+      <div className="civic-card space-y-3.5 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2.5">
           <Input
             showClear
@@ -131,8 +135,7 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
 
           {dirty && (
             <Button
-              theme="borderless"
-              type="primary"
+              variant="ghost"
               icon={<RotateCcw size={14} strokeWidth={1.85} aria-hidden />}
               onClick={() => {
                 setOnlyEligible(false);
@@ -151,10 +154,10 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
               aria-pressed={params.category === ''}
               onClick={() => update({ category: '' })}
               className={cn(
-                'tnum inline-flex min-h-[32px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-colors',
+                'tnum inline-flex min-h-[30px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-sm border px-2.5 py-0.5 text-xs font-medium transition-colors',
                 params.category === ''
-                  ? 'bg-[var(--c-accent)] text-white'
-                  : 'bg-[var(--c-surface)] text-[var(--c-fg-sub)] hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]',
+                  ? 'border-[var(--c-navy)] bg-[var(--c-navy)] text-white dark:border-[var(--c-accent)] dark:bg-[var(--c-accent)]'
+                  : 'border-[var(--c-border)] bg-[var(--c-bg)] text-[var(--c-fg-sub)] hover:border-[var(--c-navy)] hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-navy)] dark:hover:border-[var(--c-accent)] dark:hover:text-[var(--c-accent)]',
               )}
             >
               {t(`全部门类 (${poolByStatus.length})`, `All Disciplines (${poolByStatus.length})`)}
@@ -168,10 +171,10 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
                   aria-pressed={active}
                   onClick={() => update({ category: active ? '' : c.name })}
                   className={cn(
-                    'tnum inline-flex min-h-[32px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-colors',
+                    'tnum inline-flex min-h-[30px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm border px-2.5 py-0.5 text-xs font-medium transition-colors',
                     active
-                      ? 'bg-[var(--c-accent)] text-white'
-                      : 'bg-[var(--c-surface)] text-[var(--c-fg-sub)] hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]',
+                      ? 'border-[var(--c-navy)] bg-[var(--c-navy)] text-white dark:border-[var(--c-accent)] dark:bg-[var(--c-accent)]'
+                      : 'border-[var(--c-border)] bg-[var(--c-bg)] text-[var(--c-fg-sub)] hover:border-[var(--c-navy)] hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-navy)] dark:hover:border-[var(--c-accent)] dark:hover:text-[var(--c-accent)]',
                   )}
                 >
                   <CategoryGlyph category={c.name} size={13} active={active} />
@@ -189,12 +192,12 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
             </span>
             {hasJunior && (
               <>
-                <span className="h-3.5 w-px bg-[var(--c-border-strong)]" aria-hidden />
+                <span className="hidden h-3.5 w-px bg-[var(--c-border-strong)] sm:inline-block" aria-hidden />
                 <span className="inline-flex items-center rounded-sm bg-[var(--c-accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--c-accent)]">
                   {t(`已联动「${juniorMajor}」`, `Linked: ${trJuniorMajor(juniorMajor)}`)}
                   {readySummary ? t(`，可报 ${byMajor.size} 个专业`, `, ${byMajor.size} eligible`) : t('，计算中…', ', calculating…')}
                 </span>
-                <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(Boolean(e.target.checked))}>
+                <Checkbox checked={onlyEligible} onChange={(checked) => setOnlyEligible(checked)}>
                   <span className="text-sm font-medium text-[var(--c-fg)]">{t('仅看我可报', 'Eligible Only')}</span>
                 </Checkbox>
                 <ActionLink href="/eligible">{t('切换', 'Change')}</ActionLink>
@@ -210,8 +213,8 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="semi-card p-5">
-              <Skeleton active loading placeholder={<Skeleton.Paragraph rows={3} />} />
+            <div key={i} className="civic-card p-5">
+              <Skeleton rows={3} />
             </div>
           ))}
         </div>
@@ -227,15 +230,13 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((major) => {
-              const totalLP = Math.max(1, (major.latestPublicPlan ?? 0) + (major.latestPrivatePlan ?? 0));
-              const pubPct = Math.round(((major.latestPublicPlan ?? 0) / totalLP) * 100);
               const eligibleHit = hasJunior && readySummary ? byMajor.get(major.id) : undefined;
 
               return (
                 <Link
                   key={major.id}
                   href={`/majors/${major.id}`}
-                  className="semi-card semi-card-hover group flex h-full min-w-0 flex-col justify-between gap-4 p-4 sm:p-5"
+                  className="civic-card civic-card-hover group flex h-full min-w-0 flex-col justify-between gap-4 p-4 sm:p-5"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <MajorCategoryBadge name={major.name} category={major.majorCategory} size="md" />
@@ -277,14 +278,6 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
                         {isEn ? `${major.lastYear ?? 2026}: ${fmt(major.latestPlan)}` : `${major.lastYear ?? 2026}年 ${fmt(major.latestPlan)} 人`}
                       </span>
                     </div>
-                    <Progress
-                      percent={pubPct}
-                      showInfo={false}
-                      stroke="var(--c-accent)"
-                      orbitStroke="var(--c-card)"
-                      style={{ height: 5 }}
-                      aria-label={t('公办计划占比', 'Public quota share')}
-                    />
                     {major.topCourses.length > 0 && (
                       <p className="truncate text-xs text-[var(--c-muted-fg)]">
                         {t('常见科目：', 'Common exams: ')}{major.topCourses.map((c) => trCourse(c)).join(isEn ? ', ' : '、')}

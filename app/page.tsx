@@ -68,6 +68,7 @@ export default function HomePage() {
   const vocCount = vocCatalog.count || vocCatalog.items.length;
   const activeSchoolsCount = latest?.schoolsTotal ?? schools.filter((s) => s.isActive2026).length;
   const lineSchoolsCount = insights.scores2026?.schoolLines.length ?? activeSchoolsCount;
+  const publishedMinScoreCount = insights.scores2026?.publishedMinScores.length ?? 15;
 
   const slimSchools = schools.map((s) => ({
     id: s.id,
@@ -110,6 +111,7 @@ export default function HomePage() {
         activeSchoolsCount={activeSchoolsCount}
         totalSchoolsCount={schools.length}
         lineSchoolsCount={lineSchoolsCount}
+        publishedMinScoreCount={publishedMinScoreCount}
         latest={
           latest
             ? {
@@ -117,11 +119,15 @@ export default function HomePage() {
                 publicSchools: latest.publicSchools,
                 privateSchools: latest.privateSchools,
                 planTotal: latest.planTotal,
+                planRegularPublic: latest.planRegularPublic,
                 applicantsTotal: latest.applicantsTotal,
                 admitRatePublic: latest.admitRatePublic,
                 admitRatePrivate: latest.admitRatePrivate,
                 publicSharePct: latest.publicSharePct,
                 suppPlan: latest.suppPlan,
+                docNumber: latest.docNumber,
+                docTitle: latest.docTitle,
+                docDate: latest.docDate,
               }
             : null
         }

@@ -27,8 +27,8 @@ export function EditorialFaq({
 
   return (
     <section aria-labelledby={id} className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-[var(--c-fg)] pb-2.5">
-        <h2 id={id} className="text-lg font-semibold text-[var(--c-fg)]">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--c-border)] pb-2.5">
+        <h2 id={id} className="text-lg font-bold text-[var(--c-fg)]">
           {t(title, titleEn)}
         </h2>
         {actionHref && actionLabel && (
@@ -36,14 +36,14 @@ export function EditorialFaq({
         )}
       </div>
 
-      <dl className="grid border-t border-l border-[var(--c-border)] bg-[var(--c-card)] md:grid-cols-2">
+      <dl className="grid gap-3.5 md:grid-cols-2">
         {items.map((item, idx) => {
           const q = isEn && item.questionEn ? item.questionEn : item.question;
           const a = isEn && item.answerEn ? item.answerEn : item.answer;
           return (
             <div
               key={item.question}
-              className="space-y-2 border-r border-b border-[var(--c-border)] p-4 sm:p-5"
+              className="civic-card space-y-2 p-4 sm:p-5"
             >
               <dt className="flex items-start gap-2 text-base font-semibold leading-snug text-[var(--c-fg)]">
                 <span className="tnum mt-0.5 shrink-0 text-xs font-semibold text-[var(--c-accent)]">

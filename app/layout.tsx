@@ -9,6 +9,7 @@ import { MobileTabBar } from '@/components/mobile-tab-bar';
 import { PwaManager } from '@/components/pwa-manager';
 import { ChunkRecovery } from '@/components/chunk-recovery';
 import { PromoModalHost } from '@/components/promo-modal';
+import { CommandPaletteHost } from '@/components/ui/command-palette';
 import { SkipLink } from '@/components/ui/skip-link';
 import { JsonLd } from '@/components/seo/json-ld';
 import { withBase } from '@/lib/zsb/base-path';
@@ -96,14 +97,14 @@ export const metadata: Metadata = {
   manifest: withBase('/site.webmanifest'),
   icons: {
     icon: [
-      { url: withBase('/logo.svg?v=5'), type: 'image/svg+xml' },
-      { url: withBase('/favicon-48x48.png?v=5'), sizes: '48x48', type: 'image/png' },
-      { url: withBase('/favicon-32x32.png?v=5'), sizes: '32x32', type: 'image/png' },
-      { url: withBase('/favicon-192x192.png?v=5'), sizes: '192x192', type: 'image/png' },
-      { url: withBase('/favicon.ico?v=5') },
+      { url: withBase('/logo.svg?v=6'), type: 'image/svg+xml' },
+      { url: withBase('/favicon-48x48.png?v=6'), sizes: '48x48', type: 'image/png' },
+      { url: withBase('/favicon-32x32.png?v=6'), sizes: '32x32', type: 'image/png' },
+      { url: withBase('/favicon-192x192.png?v=6'), sizes: '192x192', type: 'image/png' },
+      { url: withBase('/favicon.ico?v=6') },
     ],
-    shortcut: withBase('/favicon.ico?v=5'),
-    apple: withBase('/apple-touch-icon.png?v=5'),
+    shortcut: withBase('/favicon.ico?v=6'),
+    apple: withBase('/apple-touch-icon.png?v=6'),
   },
   openGraph: {
     type: 'website',
@@ -123,7 +124,7 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-Hans" data-theme="light" translate="no" className={`notranslate ${geist.variable} ${notoSansSC.variable}`} suppressHydrationWarning>
+    <html lang="zh-Hans" data-theme="light" data-elder="false" translate="no" className={`notranslate ${geist.variable} ${notoSansSC.variable}`} suppressHydrationWarning>
       <head>
         <meta name="google" content="notranslate" />
         <script dangerouslySetInnerHTML={{ __html: UI_INIT_SCRIPT }} />
@@ -139,6 +140,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <MobileTabBar />
             <PwaManager />
             <ChunkRecovery />
+            <CommandPaletteHost />
             <PromoModalHost />
           </div>
         </Providers>

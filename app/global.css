@@ -1,17 +1,18 @@
-@layer theme, base, semi, components, utilities;
 @import 'tailwindcss';
-@import '@douyinfe/semi-ui/dist/css/semi.min.css' layer(semi);
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
 
 /*
- * 全站设计令牌：Semi Design 企业级现代清爽工具风。
- * 字体：Geist（拉丁/数字）+ Noto Sans SC（中文）。
- * 表面：清爽冷灰画布 + 纯白浮层卡片 + 柔和圆角与轻阴影 + 低饱和软底语义徽章。
+ * 全站设计令牌：现代湖北教育政务风 × Base UI / shadcn/ui。
+ * 视觉基因：浅灰政务实用信息条 + 淡雅荆楚烟岚山峦通栏报头 + 暖金检索键 + 深藏青吸顶主导航 + 极净现代数据卡片。
+ * 字体：Geist（拉丁/等宽数字）+ Noto Sans SC（中文）。
  */
 @theme {
   --font-sans: var(--font-latin), 'PingFang SC', 'Hiragino Sans GB', var(--font-noto-sc), 'Microsoft YaHei', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Songti SC', 'Noto Serif SC', 'STSong', Georgia, serif;
   --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  /* 现代信息密度字号阶梯（12 / 14 / 15 / 17 / 20 / 28 / 36 / 42） */
+  /* 现代信息密度字号阶梯（12 / 14 / 15 / 17 / 20 / 26 / 32 / 38），长辈大字模式通过 CSS 变量无闪烁放大 */
   --text-xs: 12px;
   --text-xs--line-height: 1.5;
   --text-sm: 14px;
@@ -19,133 +20,129 @@
   --text-base: 15px;
   --text-base--line-height: 1.65;
   --text-md: 17px;
-  --text-md--line-height: 1.55;
+  --text-md--line-height: 1.5;
   --text-lg: 20px;
   --text-lg--line-height: 1.35;
-  --text-xl: 28px;
-  --text-xl--line-height: 1.2;
-  --text-2xl: 36px;
+  --text-xl: 26px;
+  --text-xl--line-height: 1.25;
+  --text-2xl: 32px;
   --text-2xl--line-height: 1.2;
-  --text-3xl: 42px;
-  --text-3xl--line-height: 1.1;
+  --text-3xl: 38px;
+  --text-3xl--line-height: 1.15;
 
-  /* Semi 现代圆角阶梯：标签/徽章 6px，控件 8px，卡片 12px，弹窗/浮层 16px */
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  /* 精密克制政务圆角阶梯：标签/微标 4px，按钮/输入 6px，卡片 8px，弹窗/浮层 12px */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
 }
 
 :root {
-  --c-bg: #f4f5f7;
+  --c-bg: #f5f7fa;
   --c-card: #ffffff;
-  --c-card-glass: rgba(255, 255, 255, 0.86);
-  --c-surface: #eef0f4;
-  --c-fg: #1c1f23;
-  --c-fg-sub: #4b525c;
-  --c-muted: rgba(46, 50, 56, 0.05);
-  --c-border: rgba(28, 31, 35, 0.09);
-  --c-border-strong: rgba(28, 31, 35, 0.16);
-  --c-muted-fg: #6b7280;
+  --c-card-glass: rgba(255, 255, 255, 0.96);
+  --c-surface: #edf1f7;
+  --c-fg: #141c2b;
+  --c-fg-sub: #475569;
+  --c-muted: rgba(20, 38, 72, 0.045);
+  --c-muted-fg: #64748b;
+  --c-border: rgba(20, 38, 72, 0.1);
+  --c-border-strong: rgba(20, 38, 72, 0.18);
 
-  --c-accent: #0064fa;
-  --c-accent-hover: #0055d4;
-  --c-accent-soft: rgba(0, 100, 250, 0.1);
+  /* 湖北教育政务经典深藏青 + 品牌亮蓝 + 暖金点缀（检索提交键 / 激活底条 / 重点角标） */
+  --c-navy: #1b457d;
+  --c-navy-deep: #133461;
+  --c-navy-hover: #225394;
 
-  --c-emerald: #00897b;
-  --c-emerald-soft: rgba(0, 168, 150, 0.12);
-  --c-amber: #d97706;
-  --c-amber-soft: rgba(252, 136, 0, 0.12);
-  --c-danger: #e53935;
-  --c-danger-soft: rgba(249, 57, 32, 0.11);
+  --c-accent: #1a56b8;
+  --c-accent-hover: #14469a;
+  --c-accent-soft: rgba(26, 86, 184, 0.09);
+  --c-map-base: #1b457d;
+
+  --c-gold: #cc7e0d;
+  --c-gold-hover: #b46d08;
+  --c-gold-soft: rgba(204, 126, 13, 0.13);
+
+  --c-emerald: #0f766e;
+  --c-emerald-soft: rgba(15, 118, 110, 0.1);
+  --c-amber: #b45309;
+  --c-amber-soft: rgba(180, 83, 9, 0.11);
+  --c-seal: #b93829;
+  --c-danger: #b93829;
+  --c-danger-soft: rgba(185, 56, 41, 0.1);
   --c-warn-bg: #fff8eb;
-  --c-warn-fg: #c26a00;
+  --c-warn-fg: #9a4708;
 
-  --c-banner-bg: #1c1f23;
-  --c-banner-gold: #fc8800;
+  --c-banner-bg: #133461;
+  --c-banner-gold: #e59a24;
 
-  --shadow-card: 0 1px 2px rgba(28, 31, 35, 0.04), 0 2px 8px rgba(28, 31, 35, 0.04);
-  --shadow-card-hover: 0 4px 14px rgba(28, 31, 35, 0.08), 0 1px 3px rgba(28, 31, 35, 0.04);
-  --shadow-popover: 0 8px 24px rgba(28, 31, 35, 0.12), 0 0 1px rgba(28, 31, 35, 0.14);
+  --shadow-xs: 0 1px 2px rgba(15, 29, 56, 0.05);
+  --shadow-card: 0 1px 2px rgba(15, 29, 56, 0.04), 0 4px 12px rgba(15, 29, 56, 0.03);
+  --shadow-card-hover: 0 4px 14px rgba(15, 29, 56, 0.08), 0 1px 3px rgba(15, 29, 56, 0.04);
+  --shadow-popover: 0 14px 36px rgba(15, 29, 56, 0.16), 0 0 0 1px rgba(15, 29, 56, 0.08);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   --w-prose: 760px;
-  --w-content: 1140px;
-  --w-wide: 1240px;
-  --header-h: 60px;
-
-  /* 统一同步 Semi Design 核心设计变量 */
-  --semi-font-family-regular: var(--font-sans);
-  --semi-color-primary: #0064fa;
-  --semi-color-primary-hover: #0055d4;
-  --semi-color-primary-active: #0046b0;
-  --semi-color-primary-light-default: rgba(0, 100, 250, 0.1);
-  --semi-color-primary-light-hover: rgba(0, 100, 250, 0.16);
-  --semi-color-primary-light-active: rgba(0, 100, 250, 0.22);
-  --semi-color-bg-0: #ffffff;
-  --semi-color-bg-1: #ffffff;
-  --semi-color-bg-2: #ffffff;
-  --semi-color-bg-3: #ffffff;
-  --semi-color-text-0: #1c1f23;
-  --semi-color-text-1: rgba(28, 31, 35, 0.82);
-  --semi-color-text-2: rgba(28, 31, 35, 0.62);
-  --semi-color-text-3: rgba(28, 31, 35, 0.42);
-  --semi-color-border: rgba(28, 31, 35, 0.09);
-  --semi-border-radius-extra-small: 4px;
-  --semi-border-radius-small: 6px;
-  --semi-border-radius-medium: 8px;
-  --semi-border-radius-large: 12px;
+  --w-content: 1180px;
+  --w-wide: 1300px;
+  --header-h: 50px;
 }
 
-:root[data-theme='dark'],
-body[theme-mode='dark'] {
-  --c-bg: #141519;
-  --c-card: #1f2026;
-  --c-card-glass: rgba(31, 32, 38, 0.86);
-  --c-surface: #282a32;
-  --c-fg: #f4f5f7;
-  --c-fg-sub: #aeb4be;
-  --c-muted: rgba(255, 255, 255, 0.06);
-  --c-border: rgba(255, 255, 255, 0.09);
-  --c-border-strong: rgba(255, 255, 255, 0.16);
-  --c-muted-fg: #8c939e;
+/* 长辈大字关怀模式：无刷新、零闪烁全局字号阶梯平滑放大 */
+html[data-elder='true'] {
+  --text-xs: 14px;
+  --text-sm: 16px;
+  --text-base: 17.5px;
+  --text-md: 19.5px;
+  --text-lg: 22px;
+  --text-xl: 29px;
+  --text-2xl: 35px;
+  --text-3xl: 42px;
+}
 
-  --c-accent: #4493ff;
-  --c-accent-hover: #6aa9ff;
-  --c-accent-soft: rgba(68, 147, 255, 0.18);
+:root[data-theme='dark'] {
+  --c-bg: #0f131a;
+  --c-card: #161c26;
+  --c-card-glass: rgba(15, 19, 26, 0.96);
+  --c-surface: #1e2634;
+  --c-fg: #eef2f8;
+  --c-fg-sub: #9aa7bc;
+  --c-muted: rgba(255, 255, 255, 0.06);
+  --c-muted-fg: #909fb8;
+  --c-border: rgba(255, 255, 255, 0.09);
+  --c-border-strong: rgba(255, 255, 255, 0.17);
+
+  --c-navy: #17345c;
+  --c-navy-deep: #0f2544;
+  --c-navy-hover: #1f4375;
+
+  --c-accent: #5b97ff;
+  --c-accent-hover: #7eb0ff;
+  --c-accent-soft: rgba(91, 151, 255, 0.15);
+  --c-map-base: #5b97ff;
+
+  --c-gold: #eba738;
+  --c-gold-hover: #f2b755;
+  --c-gold-soft: rgba(235, 167, 56, 0.16);
 
   --c-emerald: #2dd4bf;
-  --c-emerald-soft: rgba(45, 212, 191, 0.16);
-  --c-amber: #ffb02e;
-  --c-amber-soft: rgba(255, 176, 46, 0.16);
-  --c-danger: #ff6b57;
-  --c-danger-soft: rgba(255, 107, 87, 0.16);
-  --c-warn-bg: rgba(255, 176, 46, 0.12);
-  --c-warn-fg: #ffb02e;
+  --c-emerald-soft: rgba(45, 212, 191, 0.14);
+  --c-amber: #fbbf24;
+  --c-amber-soft: rgba(251, 191, 36, 0.15);
+  --c-seal: #f06a5a;
+  --c-danger: #f06a5a;
+  --c-danger-soft: rgba(240, 106, 90, 0.15);
+  --c-warn-bg: rgba(251, 191, 36, 0.1);
+  --c-warn-fg: #fbbf24;
 
-  --c-banner-bg: #141519;
-  --c-banner-gold: #ffb02e;
+  --c-banner-bg: #0f2544;
+  --c-banner-gold: #eba738;
 
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 2px 10px rgba(0, 0, 0, 0.24);
-  --shadow-card-hover: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 6px 18px rgba(0, 0, 0, 0.36);
-  --shadow-popover: 0 10px 30px rgba(0, 0, 0, 0.48), 0 0 1px rgba(255, 255, 255, 0.15);
-
-  --semi-color-primary: #4493ff;
-  --semi-color-primary-hover: #6aa9ff;
-  --semi-color-primary-active: #2e7ef2;
-  --semi-color-primary-light-default: rgba(68, 147, 255, 0.18);
-  --semi-color-primary-light-hover: rgba(68, 147, 255, 0.25);
-  --semi-color-primary-light-active: rgba(68, 147, 255, 0.32);
-  --semi-color-bg-0: #141519;
-  --semi-color-bg-1: #1f2026;
-  --semi-color-bg-2: #25272f;
-  --semi-color-bg-3: #2c2f38;
-  --semi-color-text-0: #f4f5f7;
-  --semi-color-text-1: rgba(244, 245, 247, 0.84);
-  --semi-color-text-2: rgba(244, 245, 247, 0.62);
-  --semi-color-text-3: rgba(244, 245, 247, 0.42);
-  --semi-color-border: rgba(255, 255, 255, 0.09);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.28);
+  --shadow-card-hover: 0 6px 18px rgba(0, 0, 0, 0.38);
+  --shadow-popover: 0 16px 42px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
 @layer base {
@@ -193,8 +190,8 @@ body[theme-mode='dark'] {
     outline-offset: 2px;
   }
 
-  .semi-input:focus-visible,
-  .semi-select-selection input:focus-visible {
+  input:focus-visible,
+  textarea:focus-visible {
     outline: none;
   }
 
@@ -232,6 +229,44 @@ body[theme-mode='dark'] {
   }
 }
 
+@keyframes mapArcPulse {
+  0% {
+    stroke-dashoffset: 240;
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  82% {
+    opacity: 0.9;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes mapBeaconBreath {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.25);
+    opacity: 0;
+  }
+}
+
+.map-arc-pulse {
+  animation: mapArcPulse 2.4s var(--ease-out) infinite;
+}
+
+.map-beacon-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mapBeaconBreath 2.6s var(--ease-out) infinite;
+}
+
 @layer components {
   .soft-reveal {
     animation: softReveal 220ms var(--ease-out) both;
@@ -241,144 +276,67 @@ body[theme-mode='dark'] {
     animation: softFade 160ms var(--ease-out) both;
   }
 
-  /* Semi 现代圆角浮层卡片原语 */
-  .semi-card {
+  /* 现代湖北政务浮层卡片原语：8px 精密克制圆角 + 1px 秩序细框 */
+  .civic-card {
     background: var(--c-card);
     border: 1px solid var(--c-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-card);
-    transition: border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out), transform 180ms var(--ease-out);
+    transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out), transform 160ms var(--ease-out);
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .semi-card-hover:hover {
+    .civic-card-hover:hover {
       border-color: var(--c-border-strong);
       box-shadow: var(--shadow-card-hover);
       transform: translateY(-1px);
     }
   }
 
-  /* Semi Filled 控件在站内的精致对齐与焦点态 */
-  .semi-input-wrapper,
-  .semi-select,
-  .semi-cascader {
-    border-radius: var(--radius-md);
-  }
-
-  .semi-button {
-    border-radius: var(--radius-md);
-    font-weight: 500;
-  }
-
-  .semi-modal-content {
-    border-radius: var(--radius-xl);
-    border: 1px solid var(--c-border);
-    box-shadow: var(--shadow-popover);
-  }
-
-  .semi-sidesheet-inner {
-    background: var(--c-card);
-    border-left: 1px solid var(--c-border);
-  }
-
-  .semi-banner {
-    border-radius: var(--radius-lg);
-  }
-
-  /* 分段切换控件（基于 Semi RadioGroup type="button"）：柔灰圆角轨道 + 白色浮起选中项 */
-  .zsb-segmented.semi-radioGroup-buttonRadio {
-    display: inline-flex;
-    align-items: center;
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius-md);
-    padding: 3px;
-    max-width: 100%;
-  }
-  .zsb-segmented.semi-radioGroup-buttonRadio .semi-radio-buttonRadioGroup {
-    border-radius: calc(var(--radius-md) - 2px);
-    color: var(--c-fg-sub);
-    font-weight: 500;
-    transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
-  }
-  .zsb-segmented.semi-radioGroup-buttonRadio .semi-radio-buttonRadioGroup-checked {
-    background: var(--c-card);
-    color: var(--c-fg);
-    font-weight: 600;
-    box-shadow: 0 1px 3px rgba(28, 31, 35, 0.08);
-  }
-  .zsb-segmented-block.semi-radioGroup-buttonRadio {
+  /* 政务面板顶眉（统一紧凑高度与对齐） */
+  .civic-panel-head {
     display: flex;
-    width: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--c-border);
   }
-  .zsb-segmented-block.semi-radioGroup-buttonRadio .semi-radio-buttonRadioGroup {
-    flex: 1 1 0%;
-    min-width: 0;
-    justify-content: center;
+  .civic-panel-head a {
+    min-height: 28px;
+    padding-top: 0;
+    padding-bottom: 0;
   }
-  @media (max-width: 639px) {
-    .zsb-segmented-mobile-block.semi-radioGroup-buttonRadio {
-      display: flex;
-      width: 100%;
-    }
-    .zsb-segmented-mobile-block.semi-radioGroup-buttonRadio .semi-radio-buttonRadioGroup {
-      flex: 1 1 0%;
-      min-width: 0;
-      justify-content: center;
-      padding-inline: 6px;
+  @media (min-width: 640px) {
+    .civic-panel-head {
+      padding: 13px 20px;
     }
   }
 
-  /* 轻折叠面板（PlanHistoryStrip / PlanRowItem 复用） */
-  .inline-collapse .semi-collapse-item {
-    border-bottom: 0;
+  /* 荆楚烟岚山峦水墨通栏报头背景（亮/暗双模式自适应） */
+  .civic-masthead {
+    position: relative;
+    z-index: 45;
+    background: linear-gradient(180deg, #eef4fc 0%, #f7fafe 62%, #ffffff 100%);
   }
-  .inline-collapse .semi-collapse-header {
-    padding: 4px 0;
-    margin: 0;
-    border-radius: var(--radius-sm);
-    font-size: var(--text-sm);
-    background: transparent;
-  }
-  .inline-collapse .semi-collapse-header:hover {
-    background: transparent;
-  }
-  .inline-collapse .semi-collapse-content-wrapper {
-    padding: 0;
-  }
-  .inline-collapse .semi-collapse-content {
-    padding: 8px 0 0;
+  html[data-theme='dark'] .civic-masthead {
+    background: linear-gradient(180deg, #111927 0%, #151e2d 65%, #161c26 100%);
   }
 
-  /* 全站表格统一精修：无竖线清爽企业级高密度 Semi Table */
-  .zsb-table .semi-table-wrapper {
-    width: 100%;
+  /* 政务报头深藏青主标题（暗色切为亮墨白） */
+  .civic-brand-title {
+    color: var(--c-navy-deep);
   }
-  .zsb-table .semi-table-thead > .semi-table-row > .semi-table-row-head {
-    white-space: nowrap;
-    font-size: var(--text-xs);
+  html[data-theme='dark'] .civic-brand-title {
+    color: #eef3fb;
+  }
+
+  /* 政务主导航激活态（深藏青实底 + 纯白字，无多余底边彩条） */
+  .civic-nav-active {
+    background: var(--c-navy-deep);
+    color: #ffffff;
     font-weight: 600;
-    color: var(--c-fg-sub);
-    background: var(--c-surface);
-    border-bottom: 1px solid var(--c-border);
-    padding: 10px 12px;
-  }
-  .zsb-table .semi-table-tbody > .semi-table-row > .semi-table-row-cell {
-    font-size: var(--text-sm);
-    color: var(--c-fg);
-    border-bottom: 1px solid var(--c-border);
-    padding: 10px 12px;
-    transition: background-color 140ms var(--ease-out);
-  }
-  .zsb-table .semi-table-tbody > .semi-table-row:hover > .semi-table-row-cell {
-    background: var(--c-muted);
-  }
-  .zsb-table .semi-table-tbody > .semi-table-row-expand > .semi-table-row-cell {
-    background: var(--c-bg);
-    padding: 12px;
-  }
-  .zsb-table-flush .semi-table-tbody > .semi-table-row:last-child > .semi-table-row-cell {
-    border-bottom: 0;
   }
 
   /* 移动端横向轻滑条 */
@@ -389,36 +347,6 @@ body[theme-mode='dark'] {
   }
   .scroll-x-thin::-webkit-scrollbar {
     display: none;
-  }
-
-  @media (max-width: 639px) {
-    /* iOS Safari 聚焦小于 16px 的输入框会自动放大页面 */
-    .semi-input,
-    .semi-select-input {
-      font-size: 16px;
-    }
-
-    .zsb-table .semi-table-thead > .semi-table-row > .semi-table-row-head,
-    .zsb-table .semi-table-tbody > .semi-table-row > .semi-table-row-cell {
-      padding: 8px 10px;
-    }
-
-    .semi-cascader-option-lists {
-      max-width: calc(100vw - 24px);
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    .semi-modal {
-      max-width: calc(100vw - 24px);
-      margin-inline: auto;
-    }
-
-    .semi-modal-body {
-      max-height: calc(100dvh - 132px);
-      overflow-y: auto;
-      overscroll-behavior: contain;
-    }
   }
 
   /* 等宽数字对齐 */
@@ -432,9 +360,21 @@ body[theme-mode='dark'] {
     font-variant-numeric: tabular-nums lining-nums;
   }
 
-  .w-prose { width: 100%; max-width: var(--w-prose); margin-inline: auto; }
-  .w-content { width: 100%; max-width: var(--w-content); margin-inline: auto; }
-  .w-wide { width: 100%; max-width: var(--w-wide); margin-inline: auto; }
+  .w-prose {
+    width: 100%;
+    max-width: var(--w-prose);
+    margin-inline: auto;
+  }
+  .w-content {
+    width: 100%;
+    max-width: var(--w-content);
+    margin-inline: auto;
+  }
+  .w-wide {
+    width: 100%;
+    max-width: var(--w-wide);
+    margin-inline: auto;
+  }
 
   /* 数据表格横向可滚边缘渐隐提示 */
   .zsb-table-shell {
@@ -448,7 +388,7 @@ body[theme-mode='dark'] {
     bottom: 0;
     width: 24px;
     pointer-events: none;
-    z-index: 4;
+    z-index: 6;
     opacity: 0;
     transition: opacity 160ms var(--ease-out);
   }
@@ -474,15 +414,22 @@ body[theme-mode='dark'] {
     z-index: 1000;
     transform: translateY(-160%);
     border-radius: var(--radius-md);
-    background: var(--c-fg);
+    background: var(--c-navy-deep);
     padding: 8px 14px;
-    font-size: 13px;
+    font-size: var(--text-sm);
     font-weight: 600;
-    color: var(--c-card);
+    color: #ffffff;
     transition: transform 150ms var(--ease-out);
   }
   .skip-link:focus {
     transform: translateY(0);
+  }
+}
+
+/* 移动端防 iOS Safari 自动放大输入 */
+@media (max-width: 639px) {
+  .civic-input-field {
+    font-size: 16px;
   }
 }
 

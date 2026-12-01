@@ -1,6 +1,6 @@
 'use client';
 
-// 全局外观与语言偏好：统一管理暗色模式（支持 View Transitions 圆形揭幕）与中英双语状态。
+// 全局外观与语言偏好：统一管理暗色模式（支持 View Transitions 圆形揭幕）、长辈大字模式与中英双语状态。
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -14,6 +14,7 @@ export type TransitionOrigin = { x: number; y: number };
 export type UiSettings = {
   themeMode: ThemeMode;
   locale: Locale;
+  elderMode: boolean;
 };
 
 export { UI_STORAGE_KEY };
@@ -21,6 +22,7 @@ export { UI_STORAGE_KEY };
 export const DEFAULT_UI_SETTINGS: UiSettings = {
   themeMode: 'light',
   locale: 'zh',
+  elderMode: false,
 };
 
 type UiSettingsCtx = {
@@ -30,10 +32,13 @@ type UiSettingsCtx = {
   isDark: boolean;
   locale: Locale;
   isEn: boolean;
+  elderMode: boolean;
   setThemeMode: (mode: ThemeMode) => void;
   toggleTheme: (origin?: TransitionOrigin) => void;
   setLocale: (locale: Locale) => void;
   toggleLocale: () => void;
+  setElderMode: (elderMode: boolean) => void;
+  toggleElderMode: () => void;
 };
 
 const Ctx = createContext<UiSettingsCtx | null>(null);
@@ -51,21 +56,15 @@ function isValidLocale(v: unknown): v is Locale {
   return v === 'zh' || v === 'en';
 }
 
-function applyDomSettings(resolvedTheme: ResolvedTheme, locale: Locale) {
+function applyDomSettings(resolvedTheme: ResolvedTheme, locale: Locale, elderMode: boolean) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.dataset.theme = resolvedTheme;
   root.dataset.locale = locale;
+  root.dataset.elder = elderMode ? 'true' : 'false';
   root.classList.toggle('dark', resolvedTheme === 'dark');
   root.style.colorScheme = resolvedTheme;
   root.lang = locale === 'en' ? 'en' : 'zh-Hans';
-  if (document.body) {
-    if (resolvedTheme === 'dark') {
-      document.body.setAttribute('theme-mode', 'dark');
-    } else {
-      document.body.removeAttribute('theme-mode');
-    }
-  }
   if (document.title) {
     if (locale === 'en' && document.title.includes('2027 湖北专升本招考实录')) {
       document.title = document.title.replace('2027 湖北专升本招考实录', '2027 Hubei ZSB');
@@ -98,6 +97,7 @@ export function UiSettingsProvider({ children }: { children: React.ReactNode }) 
         setSettings({
           themeMode: isValidThemeMode(parsed.themeMode) ? parsed.themeMode : DEFAULT_UI_SETTINGS.themeMode,
           locale: isValidLocale(parsed.locale) ? parsed.locale : DEFAULT_UI_SETTINGS.locale,
+          elderMode: parsed.elderMode === true,
         });
       }
     } catch {}
@@ -127,7 +127,7 @@ export function UiSettingsProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     if (!ready) return;
-    applyDomSettings(resolvedTheme, settings.locale);
+    applyDomSettings(resolvedTheme, settings.locale, settings.elderMode);
     try {
       window.localStorage.setItem(UI_STORAGE_KEY, JSON.stringify(settings));
     } catch {}
@@ -150,7 +150,7 @@ export function UiSettingsProvider({ children }: { children: React.ReactNode }) 
       setSettings((prev) => {
         const cur = prev.themeMode === 'system' ? getSystemTheme() : prev.themeMode;
         const next: ResolvedTheme = cur === 'dark' ? 'light' : 'dark';
-        applyDomSettings(next, prev.locale);
+        applyDomSettings(next, prev.locale, prev.elderMode);
         return { ...prev, themeMode: next };
       });
     };
@@ -213,6 +213,16 @@ export function UiSettingsProvider({ children }: { children: React.ReactNode }) 
     setSettings((prev) => ({ ...prev, locale: prev.locale === 'zh' ? 'en' : 'zh' }));
   }, []);
 
+  const setElderMode = useCallback((elderMode: boolean) => {
+    userTouchedRef.current = true;
+    setSettings((prev) => ({ ...prev, elderMode }));
+  }, []);
+
+  const toggleElderMode = useCallback(() => {
+    userTouchedRef.current = true;
+    setSettings((prev) => ({ ...prev, elderMode: !prev.elderMode }));
+  }, []);
+
   const value = useMemo<UiSettingsCtx>(
     () => ({
       ready,
@@ -221,12 +231,25 @@ export function UiSettingsProvider({ children }: { children: React.ReactNode }) 
       isDark: resolvedTheme === 'dark',
       locale: settings.locale,
       isEn: settings.locale === 'en',
+      elderMode: settings.elderMode,
       setThemeMode,
       toggleTheme,
       setLocale,
       toggleLocale,
+      setElderMode,
+      toggleElderMode,
     }),
-    [ready, settings, resolvedTheme, setThemeMode, toggleTheme, setLocale, toggleLocale],
+    [
+      ready,
+      settings,
+      resolvedTheme,
+      setThemeMode,
+      toggleTheme,
+      setLocale,
+      toggleLocale,
+      setElderMode,
+      toggleElderMode,
+    ],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

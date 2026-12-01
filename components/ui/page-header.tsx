@@ -1,7 +1,9 @@
 'use client';
 
+// 政务页头与语义化面包屑导航（零第三方依赖）。
+
 import Link from 'next/link';
-import { Breadcrumb } from '@douyinfe/semi-ui';
+import { ChevronRight } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { cn } from './cn';
 
@@ -27,36 +29,41 @@ export function PageHeader({
   const displayDesc = isEn && descriptionEn ? descriptionEn : description;
 
   return (
-    <header className={cn('border-b border-[var(--c-border)] pb-4 sm:pb-6', className)}>
+    <header className={cn('border-b border-[var(--c-border)] pb-4 sm:pb-5', className)}>
       {breadcrumb?.length ? (
-        <Breadcrumb className="mb-2 sm:mb-3" compact={false}>
-          <Breadcrumb.Item>
-            <Link href="/" className="text-[var(--c-muted-fg)] transition-colors hover:text-[var(--c-accent)]">
-              {t('首页', 'Home')}
-            </Link>
-          </Breadcrumb.Item>
-          {breadcrumb.map((item, idx) => {
-            const lbl = isEn && item.labelEn ? item.labelEn : item.label;
-            return (
-              <Breadcrumb.Item key={`${lbl}-${idx}`}>
-                {item.href ? (
-                  <Link href={item.href} className="text-[var(--c-muted-fg)] transition-colors hover:text-[var(--c-accent)]">
-                    {lbl}
-                  </Link>
-                ) : (
-                  <span className="font-medium text-[var(--c-fg)]">{lbl}</span>
-                )}
-              </Breadcrumb.Item>
-            );
-          })}
-        </Breadcrumb>
+        <nav aria-label={t('当前位置', 'Breadcrumb')} className="mb-2 sm:mb-2.5">
+          <ol className="flex flex-wrap items-center gap-1 text-xs text-[var(--c-muted-fg)]">
+            <li>
+              <Link href="/" className="transition-colors hover:text-[var(--c-accent)]">
+                {t('首页', 'Home')}
+              </Link>
+            </li>
+            {breadcrumb.map((item, idx) => {
+              const lbl = isEn && item.labelEn ? item.labelEn : item.label;
+              return (
+                <li key={`${lbl}-${idx}`} className="inline-flex items-center gap-1">
+                  <ChevronRight size={12} strokeWidth={2} className="opacity-55" aria-hidden />
+                  {item.href ? (
+                    <Link href={item.href} className="transition-colors hover:text-[var(--c-accent)]">
+                      {lbl}
+                    </Link>
+                  ) : (
+                    <span className="font-medium text-[var(--c-fg)]" aria-current="page">
+                      {lbl}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
       ) : null}
 
       <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
           <h1 className="text-xl font-bold leading-tight text-[var(--c-fg)] sm:text-2xl">{displayTitle}</h1>
           {displayDesc && (
-            <p className="mt-1.5 max-w-[72ch] text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)] sm:mt-2 sm:text-base">
+            <p className="mt-1.5 text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)] sm:mt-2 sm:text-base">
               {displayDesc}
             </p>
           )}

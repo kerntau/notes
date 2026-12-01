@@ -133,10 +133,10 @@ export function HomeSchoolBoard({
   ];
 
   return (
-    <section aria-labelledby="home-school-board-title" className="semi-card overflow-hidden">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--c-border)] px-4 py-3.5 sm:px-5">
-        <h2 id="home-school-board-title" className="text-lg font-semibold text-[var(--c-fg)]">
-          {t('在招高校速览', 'Active Universities Overview')}
+    <section aria-labelledby="home-school-board-title" className="civic-card overflow-hidden">
+      <div className="civic-panel-head">
+        <h2 id="home-school-board-title" className="text-base font-bold text-[var(--c-fg)]">
+          {t('在招高校实录速览', 'Active Universities Overview')}
         </h2>
         <ActionLink href="/schools" className="hidden sm:inline-flex">
           {t(`全部 ${totalLabelCount} 所院校`, `All ${totalLabelCount} Schools`)}
@@ -205,7 +205,7 @@ export function HomeSchoolBoard({
           </div>
         </div>
 
-        <div className="border-t border-[var(--c-border)] bg-[var(--c-bg)] px-3 py-2.5">
+        <div className="border-t border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-2.5 sm:px-5">
           <RateLegend />
         </div>
 

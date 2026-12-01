@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { Button } from '@douyinfe/semi-ui';
 import { BarChart3, BookOpen, Building2, Home, SearchCheck } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 
 const DESTINATIONS = [
@@ -44,7 +44,7 @@ export default function NotFound() {
   const { t, isEn } = useI18n();
 
   return (
-    <div className="w-content mx-auto px-4 py-10 sm:px-6 sm:py-16">
+    <div className="w-content mx-auto px-4 py-10 sm:px-7 sm:py-16 lg:px-10 xl:px-12">
       {/* 严格居中的现代数据编辑主轴：无渐变光晕、无阴影上浮 */}
       <div className="mx-auto flex max-w-[540px] flex-col items-center text-center">
         <div className="mb-4 select-none" aria-hidden>
@@ -84,8 +84,7 @@ export default function NotFound() {
         <div className="mt-6 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
           <Link href="/" className="w-full sm:w-auto">
             <Button
-              theme="solid"
-              type="primary"
+              variant="navy"
               size="large"
               icon={<Home size={15} strokeWidth={2} aria-hidden />}
               className="w-full px-6 font-semibold sm:w-auto"
@@ -95,8 +94,7 @@ export default function NotFound() {
           </Link>
           <Link href="/eligible" className="w-full sm:w-auto">
             <Button
-              theme="light"
-              type="tertiary"
+              variant="secondary"
               size="large"
               icon={<SearchCheck size={15} strokeWidth={1.9} aria-hidden />}
               className="w-full px-5 sm:w-auto"
@@ -122,7 +120,7 @@ export default function NotFound() {
             <Link
               key={href}
               href={href}
-              className="semi-card semi-card-hover group flex flex-col items-center px-3.5 py-4 text-center text-[var(--c-fg)]"
+              className="civic-card civic-card-hover group flex flex-col items-center px-3.5 py-4 text-center text-[var(--c-fg)]"
             >
               <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[var(--c-accent-soft)] text-[var(--c-accent)]">
                 <Icon size={18} strokeWidth={1.9} aria-hidden />

@@ -2,8 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Button, Checkbox, Input, Select, Skeleton } from '@douyinfe/semi-ui';
 import { ChevronRight, RotateCcw, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useI18n } from '@/lib/i18n';
 import { loadSchools, type SchoolEntity } from '@/lib/zsb/data';
 import { matchesFuzzy } from '@/lib/zsb/fuzzy-match';
@@ -95,8 +99,8 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
 
   return (
     <div className="space-y-6">
-      {/* Semi 筛选工具卡片 */}
-      <div className="semi-card space-y-3 p-4 sm:p-5">
+      {/* 政务筛选工具卡片 */}
+      <div className="civic-card space-y-3 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2.5">
           <Input
             showClear
@@ -160,8 +164,7 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
 
           {dirty && (
             <Button
-              theme="borderless"
-              type="primary"
+              variant="ghost"
               icon={<RotateCcw size={14} strokeWidth={1.85} aria-hidden />}
               onClick={() => {
                 setOnlyEligible(false);
@@ -180,12 +183,12 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
             </span>
             {hasJunior && (
               <>
-                <span className="h-3.5 w-px bg-[var(--c-border-strong)]" aria-hidden />
+                <span className="hidden h-3.5 w-px bg-[var(--c-border-strong)] sm:inline-block" aria-hidden />
                 <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm bg-[var(--c-accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--c-accent)]">
                   {t(`已联动「${juniorMajor}」`, `Linked: ${trJuniorMajor(juniorMajor)}`)}
                   {readySummary ? t(`，可报 ${bySchool.size} 校`, `, ${bySchool.size} eligible`) : t('，计算中…', ', calculating…')}
                 </span>
-                <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(Boolean(e.target.checked))}>
+                <Checkbox checked={onlyEligible} onChange={(checked) => setOnlyEligible(checked)}>
                   <span className="text-sm font-medium text-[var(--c-fg)]">{t('仅看我可报', 'Eligible Only')}</span>
                 </Checkbox>
                 <ActionLink href="/eligible">{t('切换', 'Change')}</ActionLink>
@@ -201,8 +204,8 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="semi-card p-5">
-              <Skeleton active loading placeholder={<Skeleton.Paragraph rows={3} />} />
+            <div key={i} className="civic-card p-5">
+              <Skeleton rows={3} />
             </div>
           ))}
         </div>
@@ -217,14 +220,16 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
             <section key={group.title || 'all'} className="space-y-4">
               {group.title && (
                 <div className="flex items-baseline justify-between border-b border-[var(--c-border)] pb-2.5">
-                  <h2 className="text-lg font-semibold text-[var(--c-fg)]">{group.title}</h2>
-                  <span className="tnum rounded-full bg-[var(--c-surface)] px-2.5 py-0.5 text-xs font-semibold text-[var(--c-fg-sub)]">
+                  <h2 className="text-lg font-bold text-[var(--c-fg)]">
+                    {group.title}
+                  </h2>
+                  <span className="tnum rounded-sm bg-[var(--c-surface)] px-2.5 py-0.5 text-xs font-semibold text-[var(--c-fg-sub)]">
                     {t(`${group.list.length} 所`, `${group.list.length}`)}
                   </span>
                 </div>
               )}
 
-              {/* Semi 现代圆角高校卡片网格 */}
+              {/* 现代政务克制圆角高校卡片网格 */}
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {group.list.map((school) => {
                   const tuitionLabel = school.tuitionRange
@@ -239,7 +244,7 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
                     <Link
                       key={school.id}
                       href={`/schools/${school.id}`}
-                      className="semi-card semi-card-hover group flex h-full min-w-0 flex-col justify-between gap-4 p-4 sm:p-5"
+                      className="civic-card civic-card-hover group flex h-full min-w-0 flex-col justify-between gap-4 p-4 sm:p-5"
                     >
                       <div className="flex items-start gap-3">
                         <SchoolEmblem

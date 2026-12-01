@@ -1,10 +1,11 @@
 'use client';
 
-// 开源免费声明与作者赞赏弹窗：Semi 现代清爽排版。
+// 开源免费声明与作者赞赏弹窗：基于 Base UI Dialog 的现代政务清爽排版。
 
 import { useState } from 'react';
-import { Button, Modal } from '@douyinfe/semi-ui';
 import { Coffee } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/ui/dialog';
 import { Segmented } from '@/components/ui/segmented';
 import { useI18n } from '@/lib/i18n';
 import { withBase } from '@/lib/zsb/base-path';
@@ -21,56 +22,60 @@ export function SponsorTrigger({
   label?: string;
   size?: 'small' | 'middle' | 'large';
   block?: boolean;
-  variant?: 'default' | 'header';
+  variant?: 'default' | 'header' | 'utility';
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [channel, setChannel] = useState<PayChannel>('wechat');
   const displayLabel = label ?? t('请作者喝杯咖啡', 'Buy the author a coffee');
-  const semiSize = size === 'middle' ? 'default' : size;
 
   return (
     <>
-      {variant === 'header' ? (
+      {variant === 'utility' ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-[var(--c-surface)] px-2.5 text-xs font-medium text-[var(--c-fg-sub)] transition-colors hover:bg-[var(--c-muted)] hover:text-[var(--c-fg)]"
+          className="inline-flex cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs text-[var(--c-fg-sub)] transition-colors hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]"
+        >
+          <Coffee size={12} strokeWidth={1.9} className="shrink-0" aria-hidden />
+          <span>{displayLabel}</span>
+        </button>
+      ) : variant === 'header' ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-md border border-[var(--c-border)] bg-[var(--c-surface)] px-2.5 py-1 text-xs font-medium text-[var(--c-fg-sub)] transition-colors hover:border-[var(--c-border-strong)] hover:text-[var(--c-fg)]"
         >
           <Coffee size={13} strokeWidth={1.85} className="shrink-0 text-[var(--c-muted-fg)]" aria-hidden />
           <span>{displayLabel}</span>
         </button>
       ) : (
         <Button
-          theme="light"
-          type="tertiary"
-          size={semiSize}
+          variant="secondary"
+          size={size}
           block={block}
           icon={<Coffee size={14} strokeWidth={1.85} aria-hidden />}
           onClick={() => setOpen(true)}
-          className="inline-flex min-h-[40px] items-center justify-center"
+          className="min-h-[38px]"
         >
           {displayLabel}
         </Button>
       )}
 
       <Modal
-        visible={open}
-        onCancel={() => setOpen(false)}
-        footer={null}
+        open={open}
+        onOpenChange={setOpen}
         width={420}
-        centered
-        keepDOM={false}
         title={
           <div className="flex items-center gap-2">
-            <Coffee size={16} strokeWidth={1.85} className="text-[var(--c-accent)]" aria-hidden />
+            <Coffee size={16} strokeWidth={1.85} className="text-[var(--c-navy)] dark:text-[var(--c-accent)]" aria-hidden />
             <span className="text-base font-semibold text-[var(--c-fg)]">
               {t('支持项目持续维护', 'Support Ongoing Maintenance')}
             </span>
           </div>
         }
       >
-        <div className="space-y-4 pt-2 pb-2">
+        <div className="space-y-4">
           <p className="text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)]">
             {t(
               '面向 2027 届湖北专升本考生公益开源、免费使用。若这份招考数据整理帮到了你，欢迎随心赞赏支持后续简章校对与维护。',

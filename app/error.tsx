@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Button } from '@douyinfe/semi-ui';
+import { Button } from '@/components/ui/button';
 import {
   AlertTriangle,
   Check,
@@ -62,7 +62,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   };
 
   return (
-    <div data-error-boundary="true" className="w-content mx-auto px-4 py-10 sm:px-6 sm:py-16">
+    <div data-error-boundary="true" className="w-content mx-auto px-4 py-10 sm:px-7 sm:py-16 lg:px-10 xl:px-12">
       {/* 严格居中的现代数据编辑主轴：无渐变光晕、方角细框 */}
       <div className="mx-auto flex max-w-[540px] flex-col items-center text-center">
         <div
@@ -115,8 +115,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         {/* 居中主操作栏 */}
         <div className="mt-6 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
           <Button
-            theme="solid"
-            type="primary"
+            variant="navy"
             size="large"
             loading={reloading}
             icon={<RefreshCw size={15} strokeWidth={2} aria-hidden />}
@@ -131,8 +130,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
 
           <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:gap-3">
             <Button
-              theme="light"
-              type="tertiary"
+              variant="secondary"
               size="large"
               loading={reloading}
               icon={<RotateCcw size={15} strokeWidth={1.9} aria-hidden />}
@@ -143,8 +141,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
             </Button>
             <Link href="/" className="w-full sm:w-auto">
               <Button
-                theme="light"
-                type="tertiary"
+                variant="secondary"
                 size="large"
                 icon={<Home size={15} strokeWidth={1.9} aria-hidden />}
                 className="w-full sm:w-auto"

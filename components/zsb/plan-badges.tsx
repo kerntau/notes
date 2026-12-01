@@ -1,9 +1,9 @@
 'use client';
 
 // 计划条目共用的办学性质微标、匹配度状态标、科目元信息与网报口径说明。
-// Semi 现代清爽风格：柔和圆角 6px + 低饱和软底色块 + 状态圆点，清晰直观、扫读效率高。
+// 现代政务风格：精密 4px 圆角 + 低饱和软底色块 + 状态圆点，清晰直观、扫读效率高。
 
-import { Tooltip } from '@douyinfe/semi-ui';
+import { Tooltip } from '@/components/ui/tooltip';
 import { useI18n } from '@/lib/i18n';
 import type { Locale } from '@/lib/ui-settings';
 import { describeEnglishWeight, getStabilityMeta } from '@/lib/zsb/metrics';

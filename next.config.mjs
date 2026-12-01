@@ -8,10 +8,9 @@ const config = {
   trailingSlash: true,
   basePath: basePath || undefined,
   env: { NEXT_PUBLIC_BASE_PATH: basePath },
-  transpilePackages: ['@douyinfe/semi-ui', '@douyinfe/semi-icons', '@douyinfe/semi-illustrations'],
   experimental: {
     agentUpgrade: 'security',
-    optimizePackageImports: ['@douyinfe/semi-ui', 'lucide-react'],
+    optimizePackageImports: ['@base-ui/react', 'lucide-react'],
   },
 };
 

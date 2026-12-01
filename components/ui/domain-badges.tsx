@@ -4,12 +4,14 @@
 // 脱离 Lucide 单线框 + 淡彩方框的模板感，采用国内一线工具站常见的双色实面几何叠层风格。
 
 import { useState } from 'react';
+import { useI18n } from '@/lib/i18n';
+import { useUiSettings } from '@/lib/ui-settings';
 import { withBase } from '@/lib/zsb/base-path';
 import { cn } from './cn';
 
-function fallbackAbbr(name: string): string {
+function fallbackAbbr(name: string, maxChars = 2): string {
   const clean = name.trim().replace(/^(湖北|武汉)/, '');
-  return (clean.length >= 2 ? clean : name.trim()).slice(0, 2);
+  return (clean.length >= maxChars ? clean : name.trim()).slice(0, maxChars);
 }
 
 function toWebpSrc(src: string | null): string | null {
@@ -36,6 +38,7 @@ export function SchoolEmblem({
   /** View Transitions API 共享元素标识（仅在同页唯一的院校卡片/详情头图传入）。 */
   transitionName?: string;
 }) {
+  const { t, trSchool } = useI18n();
   const [failed, setFailed] = useState(false);
   const src = badge
     ? withBase(badge)
@@ -72,7 +75,7 @@ export function SchoolEmblem({
           {webpSrc && <source srcSet={webpSrc} type="image/webp" />}
           <img
             src={src}
-            alt={`${name}校徽`}
+            alt={t(`${name}校徽`, `${trSchool(name)} emblem`)}
             loading="lazy"
             decoding="async"
             onError={() => setFailed(true)}
@@ -97,7 +100,7 @@ export function SchoolEmblem({
         className,
       )}
     >
-      {fallbackAbbr(name)}
+      {fallbackAbbr(name, size === 'xs' ? 1 : 2)}
     </span>
   );
 }
@@ -337,6 +340,16 @@ function DuotoneGlyph({
   );
 }
 
+const P_DARK: Record<string, { primary: string; secondary: string }> = {
+  '#1c5bd6': { primary: '#7eb0ff', secondary: '#243a63' },
+  '#0e7490': { primary: '#38bdf8', secondary: '#1c3b4c' },
+  '#0f8564': { primary: '#34d399', secondary: '#1a3d35' },
+  '#d13b5c': { primary: '#fb7185', secondary: '#4a2330' },
+  '#d46b17': { primary: '#fbbf24', secondary: '#45341c' },
+  '#4e54c8': { primary: '#a5b4fc', secondary: '#292e57' },
+  '#3b4a63': { primary: '#94a3b8', secondary: '#283244' },
+};
+
 /** 门类小图标（用于学科筛选标签，无外框）。 */
 export function CategoryGlyph({
   category,
@@ -347,12 +360,14 @@ export function CategoryGlyph({
   size?: number;
   active?: boolean;
 }) {
+  const { isDark } = useUiSettings();
   const spec = CATEGORY_SPEC[category] ?? DEFAULT_SPEC;
+  const darkPair = isDark ? P_DARK[spec.primary] : undefined;
   return (
     <DuotoneGlyph
       glyph={spec.glyph}
-      primary={active ? '#ffffff' : spec.primary}
-      secondary={active ? 'rgba(255,255,255,0.45)' : spec.secondary}
+      primary={active ? '#ffffff' : (darkPair?.primary ?? spec.primary)}
+      secondary={active ? 'rgba(255,255,255,0.45)' : (darkPair?.secondary ?? spec.secondary)}
       size={size}
     />
   );
@@ -370,13 +385,15 @@ export function MajorCategoryBadge({
   size?: 'xs' | 'sm' | 'md' | 'lg';
   className?: string;
 }) {
+  const { isDark } = useUiSettings();
   const spec = resolveSpec(name, category);
+  const darkPair = isDark ? P_DARK[spec.primary] : undefined;
   const px = size === 'xs' ? 18 : size === 'sm' ? 22 : size === 'lg' ? 36 : 32;
   return (
     <DuotoneGlyph
       glyph={spec.glyph}
-      primary={spec.primary}
-      secondary={spec.secondary}
+      primary={darkPair?.primary ?? spec.primary}
+      secondary={darkPair?.secondary ?? spec.secondary}
       size={px}
       className={className}
     />

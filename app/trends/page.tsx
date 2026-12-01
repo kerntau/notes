@@ -77,7 +77,7 @@ export default function TrendsPage() {
         descriptionEn="2016–2026 admissions trajectories, 2026 cutoffs and single-subject floors, university transitions, and 2027 preparation takeaways."
       >
         <TrendExplorer rows={annual} transitions={transitions} insights={insights} />
-        <div className="border-t border-[var(--c-border)] pt-7 sm:pt-10">
+        <div className="border-t border-[var(--c-border)] pt-6 sm:pt-8">
           <EditorialFaq
             id="trends-faq-title"
             title="湖北专升本政策与分数线常见问题"

@@ -2,20 +2,17 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-  Badge,
-  Button,
-  Checkbox,
-  Collapse,
-  Divider,
-  Input,
-  Select,
-  SideSheet,
-  Skeleton,
-} from '@douyinfe/semi-ui';
 import { RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { ActionLink } from '@/components/ui/action-link';
+import { CountBadge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { CollapsibleItem } from '@/components/ui/collapsible';
+import { Drawer } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
+import { Select } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useI18n } from '@/lib/i18n';
 import { loadPlans, loadVocationalCatalog, loadVocationalIndex } from '@/lib/zsb/data';
 import {
@@ -45,7 +42,6 @@ import { RateLegend } from '@/components/ui/rate-legend';
 import { cn } from '@/components/ui/cn';
 import { JuniorMajorPicker } from '@/components/zsb/junior-major-picker';
 import { MATCH_META, SchoolTypeTag } from '@/components/zsb/plan-badges';
-import { PromoContextBanner, isCLanguageCourse } from '@/components/promo-modal';
 import { VirtualPlanList, type PlanGroupBucket } from './virtual-plan-list';
 
 type GroupMode = 'major' | 'schoolType' | 'course' | 'flat';
@@ -297,15 +293,6 @@ export function EligibleExplorer() {
     (juniorMajor && filters.matchLevels.length < 3 ? 1 : 0);
 
   const diag = result.diagnostics;
-  const cLangSchoolCount = useMemo(() => {
-    const ids = new Set<string>();
-    for (const item of sorted) {
-      if (item.courses.some((c) => isCLanguageCourse(c))) {
-        ids.add(item.row.schoolId);
-      }
-    }
-    return ids.size;
-  }, [sorted]);
   const analysisHref = useMemo(() => {
     const sp = new URLSearchParams();
     if (juniorMajor) sp.set('major', juniorMajor);
@@ -370,10 +357,10 @@ export function EligibleExplorer() {
               onClick={() => { setFilters((p) => ({ ...p, schoolType: k })); update({ type: k === 'all' ? '' : k }); }}
               aria-pressed={active}
               className={cn(
-                'flex min-h-[34px] w-full cursor-pointer items-center justify-between rounded-sm border-l-2 px-2.5 py-1.5 text-sm transition-colors',
+                'flex min-h-[36px] w-full cursor-pointer items-center justify-between rounded-sm px-2.5 py-1.5 text-sm transition-colors',
                 active
-                  ? 'border-[var(--c-accent)] bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]'
-                  : 'border-transparent text-[var(--c-fg-sub)] hover:bg-[var(--c-surface)]',
+                  ? 'bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]'
+                  : 'text-[var(--c-fg-sub)] hover:bg-[var(--c-surface)]',
               )}
             >
               <span>{label}</span>
@@ -487,13 +474,12 @@ export function EligibleExplorer() {
         />
       </div>
 
-      <Divider className="my-2" />
+      <hr className="my-2 border-[var(--c-border)]" />
 
       <div className="flex flex-col gap-2.5">
         <Checkbox
           checked={filters.onlyStable}
-          onChange={(e) => {
-            const checked = Boolean(e.target.checked);
+          onChange={(checked) => {
             setFilters((p) => ({ ...p, onlyStable: checked }));
             update({ onlyStable: checked ? '1' : '' });
           }}
@@ -502,8 +488,7 @@ export function EligibleExplorer() {
         </Checkbox>
         <Checkbox
           checked={filters.excludeMath}
-          onChange={(e) => {
-            const checked = Boolean(e.target.checked);
+          onChange={(checked) => {
             setFilters((p) => ({ ...p, excludeMath: checked }));
             update({ excludeMath: checked ? '1' : '' });
           }}
@@ -512,7 +497,7 @@ export function EligibleExplorer() {
         </Checkbox>
         <Checkbox
           checked={filters.onlyPositive}
-          onChange={(e) => setFilters((p) => ({ ...p, onlyPositive: Boolean(e.target.checked) }))}
+          onChange={(checked) => setFilters((p) => ({ ...p, onlyPositive: checked }))}
         >
           <span className="text-sm">{t(`仅看${trackShort}有计划`, `Only ${trackShort} with quota > 0`)}</span>
         </Checkbox>
@@ -546,14 +531,14 @@ export function EligibleExplorer() {
                 />
               </div>
             </div>
-            <div className="flex items-center gap-2.5 sm:block sm:w-[122px] sm:shrink-0">
-              <p className="shrink-0 text-xs font-semibold text-[var(--c-fg-sub)] sm:mb-1.5">{t('参考年份', 'Year')}</p>
+            <div className="min-w-0 sm:w-[122px] sm:shrink-0">
+              <p className="mb-1.5 text-xs font-semibold text-[var(--c-fg-sub)]">{t('参考年份', 'Year')}</p>
               <Select
                 size="large"
                 value={String(year)}
                 optionList={yearOptions}
                 onChange={(val) => applyYear(val ? String(val) : '2026')}
-                className="min-w-0 flex-1 sm:w-full"
+                className="w-full"
                 style={{ width: '100%' }}
               />
             </div>
@@ -563,43 +548,43 @@ export function EligibleExplorer() {
 
       {error && <ErrorState message={error} />}
 
-      {/* 移动端筛选 SideSheet 触发条 */}
+      {/* 移动端筛选 Drawer 触发条 */}
       <div className="flex items-center justify-between gap-2 lg:hidden">
-        <Badge count={activeFilterCount > 0 ? activeFilterCount : undefined} type="primary">
-          <Button theme="light" type="tertiary" icon={<SlidersHorizontal size={14} strokeWidth={1.85} aria-hidden />} onClick={() => setDrawerOpen(true)}>
+        <CountBadge count={activeFilterCount > 0 ? activeFilterCount : undefined}>
+          <Button variant="secondary" icon={<SlidersHorizontal size={14} strokeWidth={1.85} aria-hidden />} onClick={() => setDrawerOpen(true)}>
             {t('条件筛选', 'Filters')}
           </Button>
-        </Badge>
+        </CountBadge>
         {activeFilterCount > 0 && (
-          <Button theme="borderless" type="primary" size="small" icon={<RotateCcw size={13} strokeWidth={1.85} aria-hidden />} onClick={reset}>
+          <Button variant="ghost" size="small" icon={<RotateCcw size={13} strokeWidth={1.85} aria-hidden />} onClick={reset}>
             {t('重置筛选', 'Reset Filters')}
           </Button>
         )}
       </div>
 
-      <SideSheet
+      <Drawer
         title={t('条件筛选', 'Filters')}
         placement="left"
         width="min(310px, 86vw)"
-        visible={drawerOpen}
-        onCancel={() => setDrawerOpen(false)}
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
         footer={
           <div className="flex items-center gap-2 pb-[env(safe-area-inset-bottom)]">
-            <Button theme="light" type="tertiary" block onClick={reset}>{t('重置', 'Reset')}</Button>
-            <Button theme="solid" type="primary" block onClick={() => setDrawerOpen(false)}>
+            <Button variant="secondary" block onClick={reset}>{t('重置', 'Reset')}</Button>
+            <Button variant="navy" block onClick={() => setDrawerOpen(false)}>
               {t(`查看 ${sorted.length} 条`, `View ${sorted.length} plans`)}
             </Button>
           </div>
         }
       >
         {filterPanel}
-      </SideSheet>
+      </Drawer>
 
       <div className="grid items-start gap-6 lg:grid-cols-[264px_minmax(0,1fr)]">
-        <aside className="semi-card hidden p-4 lg:sticky lg:top-[76px] lg:block">
+        <aside className="civic-card hidden p-4 lg:sticky lg:top-[68px] lg:block">
           <div className="mb-3 flex items-center justify-between border-b border-[var(--c-border)] pb-2.5">
             <h2 className="text-base font-semibold text-[var(--c-fg)]">{t('条件筛选', 'Filters')}</h2>
-            <Button theme="borderless" type="primary" size="small" onClick={reset} className="px-1 text-sm">
+            <Button variant="ghost" size="small" onClick={reset} className="px-1 text-sm">
               {t('重置', 'Reset')}
             </Button>
           </div>
@@ -608,7 +593,7 @@ export function EligibleExplorer() {
 
         <div className="min-w-0 space-y-5">
           {/* 诊断摘要与结果工具栏卡片 */}
-          <div className="semi-card space-y-3.5 px-4 py-4 sm:px-5">
+          <div className="civic-card space-y-3.5 px-4 py-4 sm:px-5">
             {!loading && sorted.length > 0 && (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -665,10 +650,10 @@ export function EligibleExplorer() {
                             update({ course: next });
                           }}
                           className={cn(
-                            'tnum inline-flex min-h-[30px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-3 py-0.5 text-xs font-medium transition-colors',
+                            'tnum inline-flex min-h-[32px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-sm border px-2.5 py-0.5 text-xs font-medium transition-colors',
                             active
-                              ? 'bg-[var(--c-accent)] text-white'
-                              : 'bg-[var(--c-surface)] text-[var(--c-fg-sub)] hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]',
+                              ? 'border-[var(--c-navy)] bg-[var(--c-navy)] text-white dark:border-[var(--c-accent)] dark:bg-[var(--c-accent)]'
+                              : 'border-[var(--c-border)] bg-[var(--c-bg)] text-[var(--c-fg-sub)] hover:border-[var(--c-accent)] hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]',
                           )}
                         >
                           {trCourse(c.course)} ({isEn ? `${c.schools}` : `${c.schools}校`})
@@ -729,18 +714,9 @@ export function EligibleExplorer() {
             <RateLegend className="border-t border-[var(--c-border)] pt-2.5" />
           </div>
 
-          {!loading && cLangSchoolCount > 0 && (juniorMajor.length >= 2 || isCLanguageCourse(filters.courseQuery)) && (
-            <PromoContextBanner
-              matchHint={t(
-                `当前 ${cLangSchoolCount} 校考 C 语言`,
-                `${cLangSchoolCount} matched schools test C`,
-              )}
-            />
-          )}
-
           {loading || (computing && sorted.length === 0) ? (
-            <div className="semi-card p-5">
-              <Skeleton active loading placeholder={<Skeleton.Paragraph rows={6} />} />
+            <div className="civic-card p-5">
+              <Skeleton rows={6} />
             </div>
           ) : sorted.length === 0 ? (
             <EmptyState
@@ -749,7 +725,7 @@ export function EligibleExplorer() {
                 '仅展示简章明确覆盖（含大类与不限专业）的计划。可放宽筛选条件，或按 19 大类级联选择标准名称。',
                 'Only showing explicitly eligible plans (direct, category, and open-major). Try loosening filters or picking a standard MOE major.',
               )}
-              action={<Button theme="light" type="tertiary" onClick={reset}>{t('重置筛选', 'Reset Filters')}</Button>}
+              action={<Button variant="secondary" onClick={reset}>{t('重置筛选', 'Reset Filters')}</Button>}
             />
           ) : (
             <VirtualPlanList
@@ -763,66 +739,64 @@ export function EligibleExplorer() {
 
           {/* 页底折叠展示「模糊/未公布口径待核实清单」 */}
           {!loading && hasUnmatchedVerify && (
-            <div className="semi-card overflow-hidden">
-              <Collapse keepDOM={false}>
-                <Collapse.Panel
-                  itemKey="unmatched-verify"
-                  header={
-                    <span className="tnum text-sm font-semibold text-[var(--c-amber)]">
-                      {t(
-                        `待致电招办核实：模糊口径 (${result.unmatchedVague.length})，范围未公布 (${result.unmatchedUnavailable.length})`,
-                        `Verify with Admissions Office: Ambiguous (${result.unmatchedVague.length}), Unspecified (${result.unmatchedUnavailable.length})`,
-                      )}
-                    </span>
-                  }
-                >
-                  <div className="space-y-3 text-sm">
-                    <p className="text-[var(--c-fg-sub)]">
-                      {t(
-                        '以下计划因简章写「相同或相近专业」、附带前置条件或暂未公布范围，未计入确定可报列表，填报前请致电高校招办确认。',
-                        'These programs use vague wording (e.g., "related majors"), extra prerequisites, or unpublished eligibility and are excluded from confirmed matches—confirm directly with the university.',
-                      )}
-                    </p>
-                    <ul className="divide-y divide-[var(--c-border)] overflow-hidden rounded-md border border-[var(--c-border)] bg-[var(--c-card)]">
-                      {[
-                        ...result.unmatchedVague.map((item) => ({ item, isVague: true })),
-                        ...result.unmatchedUnavailable.map((item) => ({ item, isVague: false })),
-                      ].map(({ item, isVague }) => (
-                        <li key={`${isVague ? 'v' : 'u'}-${item.id}`} className="space-y-1 px-4 py-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Link href={`/schools/${item.row.schoolId}`} className="font-semibold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
-                                {trSchool(item.row.school)}
-                              </Link>
-                              <span className="text-[var(--c-muted-fg)]">/</span>
-                              <Link href={`/majors/${item.row.majorId}`} className="text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
-                                {trMajor(item.row.major)}
-                              </Link>
-                              <SchoolTypeTag type={item.row.type} />
-                              <span
-                                className={cn(
-                                  'inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-medium leading-4',
-                                  isVague
-                                    ? 'bg-[var(--c-amber-soft)] text-[var(--c-amber)]'
-                                    : 'bg-[var(--c-surface)] text-[var(--c-muted-fg)]',
-                                )}
-                              >
-                                {isVague ? t('模糊/前置条件', 'Ambiguous') : t('范围未公布', 'Unspecified')}
-                              </span>
-                            </div>
-                            <span className="tnum font-semibold text-[var(--c-fg)]">
-                              {t(`${fmt(item.plan)} 人`, fmt(item.plan))}
+            <div className="civic-card overflow-hidden">
+              <CollapsibleItem
+                variant="card"
+                header={
+                  <span className="tnum text-sm font-semibold text-[var(--c-amber)]">
+                    {t(
+                      `待致电招办核实：模糊口径 (${result.unmatchedVague.length})，范围未公布 (${result.unmatchedUnavailable.length})`,
+                      `Verify with Admissions Office: Ambiguous (${result.unmatchedVague.length}), Unspecified (${result.unmatchedUnavailable.length})`,
+                    )}
+                  </span>
+                }
+              >
+                <div className="space-y-3 text-sm">
+                  <p className="text-[var(--c-fg-sub)]">
+                    {t(
+                      '以下计划因简章写「相同或相近专业」、附带前置条件或暂未公布范围，未计入确定可报列表，填报前请致电高校招办确认。',
+                      'These programs use vague wording (e.g., "related majors"), extra prerequisites, or unpublished eligibility and are excluded from confirmed matches—confirm directly with the university.',
+                    )}
+                  </p>
+                  <ul className="divide-y divide-[var(--c-border)] overflow-hidden rounded-md border border-[var(--c-border)] bg-[var(--c-card)]">
+                    {[
+                      ...result.unmatchedVague.map((item) => ({ item, isVague: true })),
+                      ...result.unmatchedUnavailable.map((item) => ({ item, isVague: false })),
+                    ].map(({ item, isVague }) => (
+                      <li key={`${isVague ? 'v' : 'u'}-${item.id}`} className="space-y-1 px-4 py-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link href={`/schools/${item.row.schoolId}`} className="font-semibold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
+                              {trSchool(item.row.school)}
+                            </Link>
+                            <span className="text-[var(--c-muted-fg)]">/</span>
+                            <Link href={`/majors/${item.row.majorId}`} className="text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
+                              {trMajor(item.row.major)}
+                            </Link>
+                            <SchoolTypeTag type={item.row.type} />
+                            <span
+                              className={cn(
+                                'inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-medium leading-4',
+                                isVague
+                                  ? 'bg-[var(--c-amber-soft)] text-[var(--c-amber)]'
+                                  : 'bg-[var(--c-surface)] text-[var(--c-muted-fg)]',
+                              )}
+                            >
+                              {isVague ? t('模糊/前置条件', 'Ambiguous') : t('范围未公布', 'Unspecified')}
                             </span>
                           </div>
-                          {item.row.scope && (
-                            <p className="text-sm text-[var(--c-muted-fg)]">{t('简章原文：', 'Charter text: ')}{item.row.scope}</p>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </Collapse.Panel>
-              </Collapse>
+                          <span className="tnum font-semibold text-[var(--c-fg)]">
+                            {t(`${fmt(item.plan)} 人`, fmt(item.plan))}
+                          </span>
+                        </div>
+                        {item.row.scope && (
+                          <p className="text-sm text-[var(--c-muted-fg)]">{t('简章原文：', 'Charter text: ')}{item.row.scope}</p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </CollapsibleItem>
             </div>
           )}
         </div>

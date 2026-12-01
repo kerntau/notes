@@ -8,7 +8,7 @@ export type EditorialTabItem = {
   label: string;
 };
 
-/** 现代数据编辑横向页签栏：原生水平滚动、无隐藏吞点与焦点回弹问题，适配桌面与移动端触控。 */
+/** 现代政务横向页签栏：原生水平滚动、藏青/亮蓝下划线激活态，适配桌面与移动端触控。 */
 export function EditorialTabs({
   items,
   activeKey,
@@ -62,7 +62,7 @@ export function EditorialTabs({
                 'relative -mb-px inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap border-b-2 font-medium transition-colors',
                 size === 'small' ? 'min-h-[40px] py-2 text-sm' : 'min-h-[44px] py-2.5 text-sm sm:text-base',
                 active
-                  ? 'border-[var(--c-accent)] font-semibold text-[var(--c-accent)]'
+                  ? 'border-[var(--c-navy)] font-semibold text-[var(--c-navy)] dark:border-[var(--c-accent)] dark:text-[var(--c-accent)]'
                   : 'border-transparent text-[var(--c-fg-sub)] hover:text-[var(--c-fg)]',
               )}
             >

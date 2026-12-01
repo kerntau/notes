@@ -2,10 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 
 const ROUTES = ['/', '/eligible/', '/analysis/', '/schools/', '/majors/', '/trends/'];
 
-function attachErrorCollector(page: Page) {
+async function attachErrorCollector(page: Page) {
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   const failedRequests: string[] = [];
+
+  // 屏蔽第三方埋点脚本，避免弱网或受限环境下拖慢 networkidle 导致假超时
+  await page.route(/clarity\.ms/i, (route) => route.fulfill({ status: 204, body: '' }));
 
   page.on('pageerror', (err) => pageErrors.push(String(err)));
   page.on('console', (msg) => {
@@ -33,7 +36,7 @@ async function assertHealthyLayout(page: Page, ctx: string) {
 }
 
 test('全站核心路由直达加载、零报错且无横向溢出', async ({ page }) => {
-  const collector = attachErrorCollector(page);
+  const collector = await attachErrorCollector(page);
 
   for (const route of ROUTES) {
     await page.goto(route, { waitUntil: 'networkidle' });
@@ -44,7 +47,7 @@ test('全站核心路由直达加载、零报错且无横向溢出', async ({ pa
 });
 
 test('核心交互流程：查可报、院校检索跳转、暗色模式与双语切换', async ({ page }) => {
-  const collector = attachErrorCollector(page);
+  const collector = await attachErrorCollector(page);
 
   await page.goto('/', { waitUntil: 'networkidle' });
   // 等待 React 水合完成（倒计时数字就绪）后再交互，避免 WebKit 极速点击早于事件绑定
