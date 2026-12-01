@@ -1,13 +1,22 @@
 'use client';
 
-// 全站统一数据表格原语：表头不折行、等宽数字、卡片无缝贴边，以及横向可滚边缘渐隐与提示。
+// 全站统一数据表格原语（基于 Semi Table）：无竖线清爽高密度表头、等宽数字、无缝贴边，以及横向可滚边缘渐隐与提示。
 
 import { useEffect, useRef, useState } from 'react';
-import { Table, type TableProps } from 'antd';
+import { Table } from '@douyinfe/semi-ui';
+import type { ColumnProps, TableProps } from '@douyinfe/semi-ui/lib/es/table/interface';
 import { useI18n } from '@/lib/i18n';
 import { cn } from './cn';
 
-export function DataTable<T extends object>({
+export type DataTableColumn<T extends Record<string, any> = Record<string, any>> = ColumnProps<T>;
+
+export type DataTableProps<T extends Record<string, any>> = Omit<TableProps<T>, 'size'> & {
+  /** 是否无缝贴合父级卡片容器，自动消除末行底边框。 */
+  flush?: boolean;
+  size?: 'small' | 'middle' | 'default';
+};
+
+export function DataTable<T extends Record<string, any>>({
   flush = false,
   className,
   size = 'small',
@@ -16,10 +25,7 @@ export function DataTable<T extends object>({
   dataSource,
   columns,
   ...rest
-}: TableProps<T> & {
-  /** 是否无缝贴合父级 Card（padding: 0），自动消除顶圆角与末行双边框。 */
-  flush?: boolean;
-}) {
+}: DataTableProps<T>) {
   const { t } = useI18n();
   const hostRef = useRef<HTMLDivElement>(null);
   const [scrollState, setScrollState] = useState({ left: false, right: false, overflow: false });
@@ -29,8 +35,8 @@ export function DataTable<T extends object>({
     if (!host) return;
 
     const getScroller = () =>
-      host.querySelector<HTMLElement>('.ant-table-content') ??
-      host.querySelector<HTMLElement>('.ant-table-body');
+      host.querySelector<HTMLElement>('.semi-table-body') ??
+      host.querySelector<HTMLElement>('.semi-table-container');
 
     const update = () => {
       const scroller = getScroller();
@@ -85,7 +91,7 @@ export function DataTable<T extends object>({
       {scrollState.overflow && (
         <div
           aria-hidden
-          className="flex items-center justify-end gap-1.5 border-t border-[var(--c-border)] bg-[var(--c-bg)]/50 px-3 py-1.5 text-xs text-[var(--c-muted-fg)]"
+          className="flex items-center justify-end gap-1.5 border-t border-[var(--c-border)] bg-[var(--c-surface)]/50 px-3 py-1.5 text-xs text-[var(--c-muted-fg)]"
         >
           <span>
             {scrollState.right

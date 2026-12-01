@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Alert, Breadcrumb, Checkbox, Collapse, Input, Progress, Segmented, Select, Tooltip } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import { Banner, Breadcrumb, Checkbox, Collapse, Input, Progress, Select, Tooltip } from '@douyinfe/semi-ui';
 import { Search } from 'lucide-react';
 import { ActionLink, ExternalActionLink } from '@/components/ui/action-link';
-import { DataTable } from '@/components/ui/data-table';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
+import { Segmented } from '@/components/ui/segmented';
 import { StatTile } from '@/components/ui/stat-tile';
 import { useI18n } from '@/lib/i18n';
 import { loadVocationalIndex, type SchoolEntity } from '@/lib/zsb/data';
@@ -185,7 +185,7 @@ export function SchoolDetail({
       });
   }, [plansByYear, availableYears, latestYear, keyword]);
 
-  const matrixColumns: ColumnsType<SchoolMatrixRow> = useMemo(
+  const matrixColumns: DataTableColumn<SchoolMatrixRow>[] = useMemo(
     () => [
       {
         title: t('本科专业', 'Bachelor Major'),
@@ -193,7 +193,7 @@ export function SchoolDetail({
         key: 'major',
         fixed: 'left',
         width: 152,
-        render: (_, row) => (
+        render: (_: unknown, row: SchoolMatrixRow) => (
           <Link href={`/majors/${row.majorId}`} className="inline-flex max-w-[136px] items-center gap-2 font-medium text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] sm:max-w-none">
             <MajorCategoryBadge name={row.major} category={row.category} size="xs" />
             <span className="truncate">{trMajor(row.major)}</span>
@@ -226,13 +226,13 @@ export function SchoolDetail({
         key: 'status',
         align: 'right',
         width: 100,
-        render: (_, row) =>
+        render: (_: unknown, row: SchoolMatrixRow) =>
           row.activeInLatest ? (
-            <span className="inline-flex items-center gap-1 rounded-sm border border-[var(--c-emerald)]/50 px-1.5 py-0.5 text-xs font-medium text-[var(--c-emerald)]">
+            <span className="inline-flex items-center gap-1 rounded-sm bg-[var(--c-emerald-soft)] px-2 py-0.5 text-xs font-medium text-[var(--c-emerald)]">
               {t(`${latestYear}在招`, `${latestYear} Active`)}
             </span>
           ) : (
-            <span className="inline-flex items-center rounded-sm border border-[var(--c-border-strong)] px-1.5 py-0.5 text-xs text-[var(--c-muted-fg)]">
+            <span className="inline-flex items-center rounded-sm bg-[var(--c-surface)] px-2 py-0.5 text-xs text-[var(--c-muted-fg)]">
               {t(`最近${row.lastYear}年`, `Last ${row.lastYear}`)}
             </span>
           ),
@@ -282,14 +282,21 @@ export function SchoolDetail({
       {/* 现代数据编辑通栏页头 */}
       <section className="border-b border-[var(--c-border)] bg-[var(--c-card)]">
         <div className="w-wide soft-fade px-4 py-4 sm:px-6 sm:py-8">
-          <Breadcrumb
-            className="mb-2.5 sm:mb-3.5"
-            items={[
-              { title: <Link href="/">{t('首页', 'Home')}</Link> },
-              { title: <Link href="/schools">{t('院校库', 'Schools')}</Link> },
-              { title: trSchool(entity.name) },
-            ]}
-          />
+          <Breadcrumb className="mb-2.5 sm:mb-3.5" compact={false}>
+            <Breadcrumb.Item>
+              <Link href="/" className="text-[var(--c-muted-fg)] transition-colors hover:text-[var(--c-accent)]">
+                {t('首页', 'Home')}
+              </Link>
+            </Breadcrumb.Item>
+            <Breadcrumb.Item>
+              <Link href="/schools" className="text-[var(--c-muted-fg)] transition-colors hover:text-[var(--c-accent)]">
+                {t('院校库', 'Schools')}
+              </Link>
+            </Breadcrumb.Item>
+            <Breadcrumb.Item>
+              <span className="font-medium text-[var(--c-fg)]">{trSchool(entity.name)}</span>
+            </Breadcrumb.Item>
+          </Breadcrumb>
 
           <div className="space-y-5 sm:space-y-6">
             <div className="flex items-start gap-3.5 sm:gap-4">
@@ -410,10 +417,10 @@ export function SchoolDetail({
                           <Progress
                             percent={pct}
                             showInfo={false}
-                            size={['100%', 5]}
-                            strokeColor={p.stroke}
-                            railColor="var(--c-surface)"
-                            className="!m-0 !leading-none"
+                            stroke={p.stroke}
+                            orbitStroke="var(--c-surface)"
+                            style={{ height: 6 }}
+                            aria-label={p.label}
                           />
                         </div>
                       );
@@ -460,8 +467,8 @@ export function SchoolDetail({
                     </span>
                   )}
                   {changes.addedMajors.length > 0 && (
-                    <Tooltip title={changes.addedMajors.map((m) => trMajor(m)).join(isEn ? ', ' : '、')}>
-                      <span className="inline-flex cursor-help items-center rounded-sm border border-[var(--c-accent)]/50 px-2 py-0.5 text-xs font-medium text-[var(--c-accent)]">
+                    <Tooltip content={changes.addedMajors.map((m) => trMajor(m)).join(isEn ? ', ' : '、')}>
+                      <span className="inline-flex cursor-help items-center rounded-sm bg-[var(--c-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--c-accent)]">
                         {isEn
                           ? `Added ${changes.addedMajors.length} ${changes.addedMajors.length === 1 ? 'major' : 'majors'} (${changes.addedMajors.slice(0, 2).map((m) => trMajor(m)).join(', ')}${changes.addedMajors.length > 2 ? '…' : ''})`
                           : `新增 ${changes.addedMajors.length} 专业（${changes.addedMajors.slice(0, 2).map((m) => trMajor(m)).join('、')}${changes.addedMajors.length > 2 ? '…' : ''}）`}
@@ -469,8 +476,8 @@ export function SchoolDetail({
                     </Tooltip>
                   )}
                   {changes.removedMajors.length > 0 && (
-                    <Tooltip title={changes.removedMajors.map((m) => trMajor(m)).join(isEn ? ', ' : '、')}>
-                      <span className="inline-flex cursor-help items-center rounded-sm border border-[var(--c-danger)]/50 px-2 py-0.5 text-xs font-medium text-[var(--c-danger)]">
+                    <Tooltip content={changes.removedMajors.map((m) => trMajor(m)).join(isEn ? ', ' : '、')}>
+                      <span className="inline-flex cursor-help items-center rounded-sm bg-[var(--c-danger-soft)] px-2 py-0.5 text-xs font-medium text-[var(--c-danger)]">
                         {isEn
                           ? `Removed ${changes.removedMajors.length} ${changes.removedMajors.length === 1 ? 'major' : 'majors'} (${changes.removedMajors.slice(0, 2).map((m) => trMajor(m)).join(', ')}${changes.removedMajors.length > 2 ? '…' : ''})`
                           : `停招 ${changes.removedMajors.length} 专业（${changes.removedMajors.slice(0, 2).map((m) => trMajor(m)).join('、')}${changes.removedMajors.length > 2 ? '…' : ''}）`}
@@ -478,7 +485,7 @@ export function SchoolDetail({
                     </Tooltip>
                   )}
                   {changes.examChangedMajors > 0 && (
-                    <span className="inline-flex items-center rounded-sm border border-[var(--c-amber)]/50 px-2 py-0.5 text-xs font-medium text-[var(--c-amber)]">
+                    <span className="inline-flex items-center rounded-sm bg-[var(--c-amber-soft)] px-2 py-0.5 text-xs font-medium text-[var(--c-amber)]">
                       {t(`科目/教材调整 ${changes.examChangedMajors} 专业`, `${changes.examChangedMajors} exam/textbook updates`)}
                     </span>
                   )}
@@ -486,16 +493,18 @@ export function SchoolDetail({
               )}
 
               {entity.latestLine && (
-                <Alert
+                <Banner
                   type="warning"
-                  showIcon
-                  title={
+                  fullMode={false}
+                  bordered
+                  closeIcon={null}
+                  description={
                     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                       <span>
                         <strong className="font-semibold">{t(`${latestYear} 单科控线：`, `${latestYear} Subject Cutoff: `)}</strong>
                         {trSingleCourseLine(entity.latestLine)}
                         {entity.scoreMinRange2026 && (
-                          <span className="tnum ml-2 inline-flex items-center rounded-sm border border-[var(--c-emerald)]/50 px-2 py-0.5 text-xs font-semibold text-[var(--c-emerald)]">
+                          <span className="tnum ml-2 inline-flex items-center rounded-sm bg-[var(--c-emerald-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--c-emerald)]">
                             {t(
                               `${latestYear} 最低录取分 ${entity.scoreMinRange2026[0]}—${entity.scoreMinRange2026[1]} 分`,
                               `${latestYear} Min Score ${entity.scoreMinRange2026[0]}–${entity.scoreMinRange2026[1]}`,
@@ -623,7 +632,7 @@ export function SchoolDetail({
                 size="small"
                 value={viewMode}
                 onChange={setViewMode}
-                className="zsb-seg-mobile-block"
+                mobileBlock
                 options={[
                   { value: 'cards', label: t('详细与科目', 'Details & Exams') },
                   { value: 'matrix', label: t('历年总表', 'Yearly Matrix') },
@@ -632,8 +641,8 @@ export function SchoolDetail({
             </div>
           </div>
 
-          <div className="border-b border-[var(--c-border)] bg-[var(--c-card)]">
-            <div className="space-y-2.5 border-b border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-3 sm:px-5">
+          <div className="semi-card overflow-hidden">
+            <div className="space-y-2.5 border-b border-[var(--c-border)] bg-[var(--c-surface)]/55 px-4 py-3 sm:px-5">
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
                   {viewMode === 'matrix' && (
@@ -642,7 +651,7 @@ export function SchoolDetail({
                         size="small"
                         value={matrixMetric}
                         onChange={setMatrixMetric}
-                        className="zsb-seg-mobile-block"
+                        mobileBlock
                         options={[
                           { value: 'plan', label: t('计划', 'Quota') },
                           { value: 'applicants', label: t('报名', 'Apps') },
@@ -656,7 +665,7 @@ export function SchoolDetail({
                     <Select
                       size="small"
                       value={String(selectedYear)}
-                      options={availableYears.map((y) => ({ value: String(y), label: isEn ? String(y) : `${y} 年` }))}
+                      optionList={availableYears.map((y) => ({ value: String(y), label: isEn ? String(y) : `${y} 年` }))}
                       onChange={(v) => setSelectedYear(Number(v) || latestYear)}
                       className="w-[108px]"
                     />
@@ -664,10 +673,10 @@ export function SchoolDetail({
 
                   {viewMode === 'cards' && juniorTerm.length >= 2 && (
                     <>
-                      <span className="inline-flex h-[30px] items-center rounded-sm border border-[var(--c-accent)]/50 px-2 text-xs font-medium text-[var(--c-accent)]">
+                      <span className="inline-flex h-[30px] items-center rounded-sm bg-[var(--c-accent-soft)] px-2.5 text-xs font-medium text-[var(--c-accent)]">
                         {t(`「${juniorTerm}」可报 ${eligibleCount} 个`, `${eligibleCount} eligible for ${trJuniorMajor(juniorTerm)}`)}
                       </span>
-                      <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
+                      <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(Boolean(e.target.checked))}>
                         <span className="text-sm">{t('仅看可报', 'Eligible Only')}</span>
                       </Checkbox>
                     </>
@@ -676,11 +685,11 @@ export function SchoolDetail({
 
                 <Input
                   size="small"
-                  allowClear
+                  showClear
                   prefix={<Search size={14} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
                   placeholder={t('搜专业或科目', 'Filter majors or exams')}
                   value={keyword}
-                  onChange={(e) => setKeyword(e.target.value)}
+                  onChange={(val) => setKeyword(val)}
                   className="w-full sm:w-[200px]"
                 />
               </div>
@@ -795,35 +804,34 @@ export function SchoolDetail({
         </section>
 
         {discontinuedMajors.length > 0 && (
-          <Collapse
-            items={[
-              {
-                key: 'disc',
-                label: (
+          <div className="semi-card overflow-hidden">
+            <Collapse keepDOM={false}>
+              <Collapse.Panel
+                itemKey="disc"
+                header={
                   <span className="text-sm font-semibold text-[var(--c-amber)]">
                     {t(
                       `避坑提醒：该校近年曾招、${latestYear} 年未招生的专业（${discontinuedMajors.length} 个）`,
                       `Heads-up: Recently offered majors paused in ${latestYear} (${discontinuedMajors.length})`,
                     )}
                   </span>
-                ),
-                children: (
-                  <div className="flex flex-wrap gap-2">
-                    {discontinuedMajors.map((m) => (
-                      <Link
-                        key={m.majorId}
-                        href={`/majors/${m.majorId}`}
-                        className="tnum inline-flex items-center gap-1.5 rounded-sm border border-[var(--c-border-strong)] px-2.5 py-1 text-sm text-[var(--c-fg-sub)] transition-colors hover:border-[var(--c-accent)] hover:text-[var(--c-accent)]"
-                      >
-                        <strong className="font-medium text-[var(--c-fg)]">{trMajor(m.major)}</strong>
-                        <span>{t(`（最近 ${m.lastYear} 年招 ${fmt(m.byYear[m.lastYear]?.total)} 人）`, `(Last ${m.lastYear}: ${fmt(m.byYear[m.lastYear]?.total)})`)}</span>
-                      </Link>
-                    ))}
-                  </div>
-                ),
-              },
-            ]}
-          />
+                }
+              >
+                <div className="flex flex-wrap gap-2">
+                  {discontinuedMajors.map((m) => (
+                    <Link
+                      key={m.majorId}
+                      href={`/majors/${m.majorId}`}
+                      className="tnum inline-flex items-center gap-1.5 rounded-full bg-[var(--c-surface)] px-3 py-1 text-sm text-[var(--c-fg-sub)] transition-colors hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]"
+                    >
+                      <strong className="font-medium text-[var(--c-fg)]">{trMajor(m.major)}</strong>
+                      <span>{t(`（最近 ${m.lastYear} 年招 ${fmt(m.byYear[m.lastYear]?.total)} 人）`, `(Last ${m.lastYear}: ${fmt(m.byYear[m.lastYear]?.total)})`)}</span>
+                    </Link>
+                  ))}
+                </div>
+              </Collapse.Panel>
+            </Collapse>
+          </div>
         )}
         {relatedSchools.length > 0 && (
           <section aria-labelledby="school-related-heading" className="space-y-4 border-t border-[var(--c-border)] pt-7 sm:pt-9">

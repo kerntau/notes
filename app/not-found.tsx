@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Button } from 'antd';
+import { Button } from '@douyinfe/semi-ui';
 import { BarChart3, BookOpen, Building2, Home, SearchCheck } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 
@@ -84,6 +84,7 @@ export default function NotFound() {
         <div className="mt-6 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
           <Link href="/" className="w-full sm:w-auto">
             <Button
+              theme="solid"
               type="primary"
               size="large"
               icon={<Home size={15} strokeWidth={2} aria-hidden />}
@@ -94,6 +95,8 @@ export default function NotFound() {
           </Link>
           <Link href="/eligible" className="w-full sm:w-auto">
             <Button
+              theme="light"
+              type="tertiary"
               size="large"
               icon={<SearchCheck size={15} strokeWidth={1.9} aria-hidden />}
               className="w-full px-5 sm:w-auto"
@@ -104,7 +107,7 @@ export default function NotFound() {
         </div>
       </div>
 
-      {/* 底部 1px 细线编辑四格直达入口 */}
+      {/* 底部四格直达卡片 */}
       <div className="w-prose mx-auto mt-10 sm:mt-14">
         <div className="mb-3 flex items-center gap-3">
           <span className="h-px flex-1 bg-[var(--c-border)]" aria-hidden />
@@ -114,15 +117,15 @@ export default function NotFound() {
           <span className="h-px flex-1 bg-[var(--c-border)]" aria-hidden />
         </div>
 
-        <div className="grid grid-cols-2 border-t border-l border-[var(--c-border)] bg-[var(--c-card)] sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {DESTINATIONS.map(({ href, Icon, zhTitle, enTitle, zhDesc, enDesc }) => (
             <Link
               key={href}
               href={href}
-              className="group flex flex-col items-center border-r border-b border-[var(--c-border)] px-3.5 py-4 text-center text-[var(--c-fg)] transition-colors hover:bg-[var(--c-surface)]/60"
+              className="semi-card semi-card-hover group flex flex-col items-center px-3.5 py-4 text-center text-[var(--c-fg)]"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-sm border border-[var(--c-accent)]/35 bg-[var(--c-accent-soft)] text-[var(--c-accent)] transition-colors group-hover:border-[var(--c-accent)]">
-                <Icon size={17} strokeWidth={1.9} aria-hidden />
+              <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[var(--c-accent-soft)] text-[var(--c-accent)]">
+                <Icon size={18} strokeWidth={1.9} aria-hidden />
               </span>
               <p className="mt-2.5 text-sm font-semibold text-[var(--c-fg)] group-hover:text-[var(--c-accent)]">
                 {isEn ? enTitle : zhTitle}

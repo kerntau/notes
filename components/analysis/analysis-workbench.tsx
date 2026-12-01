@@ -5,19 +5,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  Alert,
+  Banner,
   Button,
-  Empty,
   Progress,
-  Segmented,
   Skeleton,
+  TabPane,
   Tabs,
   Tooltip,
-} from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+} from '@douyinfe/semi-ui';
 import { AlertTriangle, ChevronDown, ChevronRight, ChevronUp, Layers, ShieldCheck, TrendingUp } from 'lucide-react';
 import { ActionLink } from '@/components/ui/action-link';
-import { DataTable } from '@/components/ui/data-table';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
+import { EmptyState } from '@/components/ui/feedback';
+import { Segmented } from '@/components/ui/segmented';
 import { StatTile } from '@/components/ui/stat-tile';
 import { useI18n } from '@/lib/i18n';
 import {
@@ -262,12 +262,12 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
     none: 'Apps N/A',
   };
 
-  const courseColumns: ColumnsType<CourseCluster> = [
+  const courseColumns: DataTableColumn<CourseCluster>[] = [
     {
       title: t('专业课科目', 'Major Exam Subject'),
       dataIndex: 'course',
       key: 'course',
-      render: (_, c) => (
+      render: (_: unknown, c: CourseCluster) => (
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -277,7 +277,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
             {trCourse(c.course)}
           </button>
           {c.hasMath && (
-            <span className="inline-flex items-center rounded-sm border border-[var(--c-amber)]/50 px-1.5 py-0.5 text-xs font-medium leading-4 text-[var(--c-amber)]">
+            <span className="inline-flex items-center rounded-sm bg-[var(--c-amber-soft)] px-2 py-0.5 text-xs font-medium leading-4 text-[var(--c-amber)]">
               {t('高数类', 'Math')}
             </span>
           )}
@@ -288,7 +288,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
       title: t('覆盖院校', 'Schools'),
       key: 'schools',
       width: 156,
-      render: (_, c) => (
+      render: (_: unknown, c: CourseCluster) => (
         <span className="tnum text-sm">
           <strong className="font-semibold text-[var(--c-fg)]">{t(`${c.schools} 校`, `${c.schools}`)}</strong>
           <span className="ml-1.5 hidden text-xs text-[var(--c-muted-fg)] sm:inline">
@@ -302,8 +302,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
       key: 'seats',
       align: 'right',
       width: 112,
-      responsive: ['sm'],
-      render: (_, c) => (
+      render: (_: unknown, c: CourseCluster) => (
         <span className="tnum text-sm">
           <strong className="font-semibold text-[var(--c-fg)]">{fmt(c.seats)}</strong>
           {!isEn && <span className="ml-1 text-xs text-[var(--c-muted-fg)]">人</span>}
@@ -315,10 +314,10 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
       key: 'rate',
       align: 'right',
       width: 96,
-      render: (_, c) => {
+      render: (_: unknown, c: CourseCluster) => {
         const rv = getRateVisual(c.weightedRatePct, locale);
         return (
-          <Tooltip title={rv.hint}>
+          <Tooltip content={rv.hint}>
             <span className={cn('tnum cursor-help text-sm font-semibold', rv.textClass)}>
               {c.weightedRatePct != null ? `${c.weightedRatePct}%` : '—'}
             </span>
@@ -331,12 +330,11 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
       key: 'stable',
       align: 'right',
       width: 132,
-      responsive: ['md'],
-      render: (_, c) => (
+      render: (_: unknown, c: CourseCluster) => (
         <span className="tnum text-sm text-[var(--c-fg-sub)]">
           {t(`稳定 ${c.stableCount}/${c.rows}`, `Stable ${c.stableCount}/${c.rows}`)}
           {c.changedCount > 0 && (
-            <span className="ml-1.5 inline-flex items-center rounded-sm border border-[var(--c-amber)]/50 px-1.5 py-0.5 text-xs font-medium leading-4 text-[var(--c-amber)]">
+            <span className="ml-1.5 inline-flex items-center rounded-sm bg-[var(--c-amber-soft)] px-2 py-0.5 text-xs font-medium leading-4 text-[var(--c-amber)]">
               {t(`变 ${c.changedCount}`, `Δ${c.changedCount}`)}
             </span>
           )}
@@ -348,12 +346,13 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
       key: 'act',
       align: 'right',
       width: 168,
-      render: (_, c) => {
+      render: (_: unknown, c: CourseCluster) => {
         const expanded = expandedCourses.includes(c.course);
         return (
           <div className="flex items-center justify-end gap-2.5 whitespace-nowrap">
             <Button
-              type="link"
+              theme="borderless"
+              type="primary"
               size="small"
               onClick={() => toggleCourseExpand(c.course)}
               icon={expanded ? <ChevronUp size={13} strokeWidth={1.85} aria-hidden /> : <ChevronDown size={13} strokeWidth={1.85} aria-hidden />}
@@ -414,7 +413,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                   size="large"
                   value={track}
                   onChange={handleTrackChange}
-                  className="zsb-seg-mobile-block"
+                  mobileBlock
                   options={TRACKS.map((tr) => ({ value: tr.value, label: isEn ? trTrack(tr.value) : tr.short }))}
                 />
               </div>
@@ -426,7 +425,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                   size="large"
                   value={schoolType}
                   onChange={handleSchoolTypeChange}
-                  className="zsb-seg-mobile-block"
+                  mobileBlock
                   options={[
                     { value: 'all', label: t('全部', 'All') },
                     { value: '公办', label: t('公办', 'Public') },
@@ -438,10 +437,12 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
           </div>
         }
         emptyHint={
-          <Alert
+          <Banner
             type="info"
-            showIcon
-            title={
+            fullMode={false}
+            bordered
+            closeIcon={null}
+            description={
               <span className="text-sm">
                 {isEn ? (
                   <>Showing <strong>2026 provincial baseline analysis</strong>. Pick an associate major above for a personalized diagnosis.</>
@@ -458,38 +459,29 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
 
       {loading ? (
         <div className="space-y-6">
-          <div className="border border-[var(--c-border)] bg-[var(--c-card)] p-5"><Skeleton active paragraph={{ rows: 4 }} /></div>
-          <div className="border border-[var(--c-border)] bg-[var(--c-card)] p-5"><Skeleton active paragraph={{ rows: 5 }} /></div>
+          <div className="semi-card p-5"><Skeleton active loading placeholder={<Skeleton.Paragraph rows={4} />} /></div>
+          <div className="semi-card p-5"><Skeleton active loading placeholder={<Skeleton.Paragraph rows={5} />} /></div>
         </div>
       ) : matchedItems.length === 0 ? (
-        <div className="border border-[var(--c-border)] bg-[var(--c-card)] p-8">
-          <Empty
-            description={
-              <div className="space-y-1.5">
-                <p className="text-base font-semibold text-[var(--c-fg)]">
-                  {t('当前条件下暂无确定可报计划', 'No confirmed eligible plans under current filters')}
-                </p>
-                <p className="text-sm text-[var(--c-muted-fg)]">
-                  {t('可切换「全部」办学导向、尝试其他考生类别，或查看下方「待核实清单」。', 'Try switching School Type to All, changing Track, or checking the Verify list.')}
-                </p>
-              </div>
-            }
-          >
+        <EmptyState
+          title={t('当前条件下暂无确定可报计划', 'No confirmed eligible plans under current filters')}
+          description={t('可切换「全部」办学导向、尝试其他考生类别，或查看下方「待核实清单」。', 'Try switching School Type to All, changing Track, or checking the Verify list.')}
+          action={
             <div className="flex justify-center gap-2">
               {schoolType !== 'all' && (
-                <Button onClick={() => handleSchoolTypeChange('all')}>{t('看全部院校', 'Show All Schools')}</Button>
+                <Button theme="light" type="tertiary" onClick={() => handleSchoolTypeChange('all')}>{t('看全部院校', 'Show All Schools')}</Button>
               )}
               <Link href={buildEligibleUrl(baseParams)}>
-                <Button type="primary">{t('去「查可报」查看', 'Open Eligibility')}</Button>
+                <Button theme="solid" type="primary">{t('去「查可报」查看', 'Open Eligibility')}</Button>
               </Link>
             </div>
-          </Empty>
-        </div>
+          }
+        />
       ) : (
         <div className="space-y-9 sm:space-y-12">
           {/* 1. 赛道格局诊断 */}
           <section aria-labelledby="analysis-diag-title" className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--c-fg)] pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--c-border)] pb-3">
               <div className="flex flex-wrap items-center gap-2.5">
                 <TrendingUp size={18} strokeWidth={1.85} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
                 <h2 id="analysis-diag-title" className="text-lg font-semibold text-[var(--c-fg)]">
@@ -506,17 +498,19 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
               </div>
 
               <Link href={buildEligibleUrl(baseParams)}>
-                <Button type="primary" ghost size="small" icon={<ChevronRight size={14} strokeWidth={1.85} aria-hidden />} iconPlacement="end">
+                <Button theme="light" type="primary" size="small" icon={<ChevronRight size={14} strokeWidth={1.85} aria-hidden />} iconPosition="right">
                   {t('去「查可报」核对', 'Check Eligibility')}
                 </Button>
               </Link>
             </div>
 
             {isRegularRateRef && (
-              <Alert
+              <Banner
                 type="info"
-                showIcon
-                title={
+                fullMode={false}
+                bordered
+                closeIcon={null}
+                description={
                   <span className="text-sm">
                     {t(
                       `当前为「${trackShort}」赛道，省平台仅公示普通考生网报数；下方计划/报名比按普通考生口径供参考。`,
@@ -838,11 +832,12 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                       rowKey="course"
                       columns={courseColumns}
                       dataSource={visibleClusters}
-                      expandable={{
-                        expandedRowKeys: expandedCourses,
-                        showExpandColumn: false,
-                        expandedRowRender: (cluster) => (
-                          <div className="soft-fade space-y-3 border border-[var(--c-border)] bg-[var(--c-bg)] p-3.5">
+                      expandedRowKeys={expandedCourses}
+                      hideExpandedColumn
+                      expandedRowRender={(cluster) => {
+                        if (!cluster) return null;
+                        return (
+                          <div className="soft-fade space-y-3 rounded-lg border border-[var(--c-border)] bg-[var(--c-bg)] p-3.5">
                             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                               <span className="font-semibold text-[var(--c-fg)]">
                                 {t(
@@ -860,13 +855,13 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                               ))}
                             </div>
                           </div>
-                        ),
+                        );
                       }}
                     />
                   </div>
                   {courseClusters.length > 12 && (
                     <div className="flex justify-center border-t border-[var(--c-border)] py-3">
-                      <Button type="link" size="small" onClick={() => setShowAllCourses((v) => !v)}>
+                      <Button theme="borderless" type="primary" size="small" onClick={() => setShowAllCourses((v) => !v)}>
                         {showAllCourses
                           ? t('收起至前 12 门', 'Collapse to top 12')
                           : t(`展开全部 ${courseClusters.length} 门专业课`, `Show all ${courseClusters.length} subjects`)}
@@ -954,242 +949,248 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
             </div>
 
             <Tabs
+              type="line"
               activeKey={warningTab}
               onChange={(k) => setWarningTab(k as typeof warningTab)}
-              items={[
-                {
-                  key: 'delta',
-                  label: t(
-                    `扩缩招异动 (${deltaLists.expanded.length + deltaLists.shrunk.length})`,
-                    `Quota Shifts (${deltaLists.expanded.length + deltaLists.shrunk.length})`,
-                  ),
-                  children: (
-                    <div className="grid border-t border-l border-[var(--c-border)] bg-[var(--c-card)] lg:grid-cols-2">
-                      {[
-                        { title: t('2025 → 2026 扩招榜', '2025 → 2026 Expansions'), rows: deltaLists.expanded, isExpand: true },
-                        { title: t('2025 → 2026 缩招预警', '2025 → 2026 Contractions'), rows: deltaLists.shrunk, isExpand: false },
-                      ].map((col) => (
-                        <div key={col.title} className="min-w-0 border-r border-b border-[var(--c-border)]">
-                          <h3 className="border-b border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--c-fg)]">
-                            {col.title}
-                          </h3>
-                          {col.rows.length === 0 ? (
-                            <p className="p-4 text-sm text-[var(--c-muted-fg)]">{t('当前赛道无显著同比异动', 'No significant YoY shifts in this track')}</p>
-                          ) : (
-                            <ul className="divide-y divide-[var(--c-border)]">
-                              {col.rows.map((d) => (
-                                <li key={d.item.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                      <Link href={`/schools/${d.item.row.schoolId}`} className="font-semibold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
-                                        {trSchool(d.item.row.school)}
-                                      </Link>
-                                      <span className="text-[var(--c-muted-fg)]">/</span>
-                                      <Link href={`/majors/${d.item.row.majorId}`} className="text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
-                                        {trMajor(d.item.row.major)}
-                                      </Link>
-                                      <SchoolTypeTag type={d.item.row.type} />
-                                    </div>
-                                    <p className="tnum mt-0.5 text-xs text-[var(--c-muted-fg)]">
-                                      2025: {fmt(d.prevPlan)}{t(' 人', '')} → 2026: {fmt(d.curPlan)}{t(' 人', '')}
-                                    </p>
-                                  </div>
-                                  <span
-                                    className={cn(
-                                      'tnum shrink-0 rounded-sm border px-2 py-0.5 text-xs font-semibold',
-                                      col.isExpand
-                                        ? 'border-[var(--c-emerald)]/50 text-[var(--c-emerald)]'
-                                        : 'border-[var(--c-amber)]/50 text-[var(--c-amber)]',
-                                    )}
-                                  >
-                                    {d.delta > 0 ? `+${d.delta}` : d.delta}{t(' 人', '')}
-                                    {d.yoyPct != null ? ` (${d.yoyPct > 0 ? `+${d.yoyPct}%` : `${d.yoyPct}%`})` : ''}
-                                  </span>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  ),
-                },
-                {
-                  key: 'stability',
-                  label: t(`科目/教材变动 (${stabilityWarnings.length})`, `Exam/Book Changes (${stabilityWarnings.length})`),
-                  children:
-                    stabilityWarnings.length === 0 ? (
-                      <p className="py-4 text-sm text-[var(--c-muted-fg)]">
-                        {t('近 2—3 年专业课与教材均保持稳定，暂无变动预警。', 'Exam subjects and textbooks have remained stable over the past 2–3 years.')}
-                      </p>
-                    ) : (
-                      <ul className="divide-y divide-[var(--c-border)] border-y border-[var(--c-border)] bg-[var(--c-card)]">
-                        {stabilityWarnings.slice(0, 40).map((item) => {
-                          const meta = getStabilityMeta(item.row.examStability, item.row.examStabilityNote, locale);
-                          return (
-                            <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm sm:px-5">
-                              <div className="min-w-0 flex-1 space-y-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <Link href={`/schools/${item.row.schoolId}`} className="font-semibold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
-                                    {trSchool(item.row.school)}
+            >
+              <TabPane
+                itemKey="delta"
+                tab={t(
+                  `扩缩招异动 (${deltaLists.expanded.length + deltaLists.shrunk.length})`,
+                  `Quota Shifts (${deltaLists.expanded.length + deltaLists.shrunk.length})`,
+                )}
+              >
+                <div className="semi-card mt-3 grid divide-y divide-[var(--c-border)] overflow-hidden lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+                  {[
+                    { title: t('2025 → 2026 扩招榜', '2025 → 2026 Expansions'), rows: deltaLists.expanded, isExpand: true },
+                    { title: t('2025 → 2026 缩招预警', '2025 → 2026 Contractions'), rows: deltaLists.shrunk, isExpand: false },
+                  ].map((col) => (
+                    <div key={col.title} className="min-w-0">
+                      <h3 className="border-b border-[var(--c-border)] bg-[var(--c-surface)]/70 px-4 py-2.5 text-sm font-semibold text-[var(--c-fg)]">
+                        {col.title}
+                      </h3>
+                      {col.rows.length === 0 ? (
+                        <p className="p-4 text-sm text-[var(--c-muted-fg)]">{t('当前赛道无显著同比异动', 'No significant YoY shifts in this track')}</p>
+                      ) : (
+                        <ul className="divide-y divide-[var(--c-border)]">
+                          {col.rows.map((d) => (
+                            <li key={d.item.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <Link href={`/schools/${d.item.row.schoolId}`} className="font-semibold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
+                                    {trSchool(d.item.row.school)}
                                   </Link>
                                   <span className="text-[var(--c-muted-fg)]">/</span>
-                                  <Link href={`/majors/${item.row.majorId}`} className="font-medium text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
-                                    {trMajor(item.row.major)}
+                                  <Link href={`/majors/${d.item.row.majorId}`} className="text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
+                                    {trMajor(d.item.row.major)}
                                   </Link>
-                                  {meta && (
-                                    <span className="inline-flex items-center rounded-sm border border-[var(--c-amber)]/50 px-1.5 py-0.5 text-xs font-medium leading-4 text-[var(--c-amber)]">
-                                      {meta.label}
-                                    </span>
-                                  )}
-                                  <SchoolTypeTag type={item.row.type} />
+                                  <SchoolTypeTag type={d.item.row.type} />
                                 </div>
-                                <p className="text-[var(--c-fg-sub)]">
-                                  {isEn ? meta?.tip : (item.row.examStabilityNote ?? meta?.tip)}
-                                  {item.courses.length > 0 && t(`（2026 科目：${item.courses.join(' + ')}）`, ` (2026 Exam: ${item.courses.map((c) => trCourse(c)).join(' + ')})`)}
+                                <p className="tnum mt-0.5 text-xs text-[var(--c-muted-fg)]">
+                                  2025: {fmt(d.prevPlan)}{t(' 人', '')} → 2026: {fmt(d.curPlan)}{t(' 人', '')}
                                 </p>
                               </div>
-                              <span className="tnum shrink-0 font-semibold text-[var(--c-fg)]">
-                                {t(`${fmt(item.plan)} 人`, fmt(item.plan))}
+                              <span
+                                className={cn(
+                                  'tnum shrink-0 rounded-sm px-2 py-0.5 text-xs font-semibold',
+                                  col.isExpand
+                                    ? 'bg-[var(--c-emerald-soft)] text-[var(--c-emerald)]'
+                                    : 'bg-[var(--c-amber-soft)] text-[var(--c-amber)]',
+                                )}
+                              >
+                                {d.delta > 0 ? `+${d.delta}` : d.delta}{t(' 人', '')}
+                                {d.yoyPct != null ? ` (${d.yoyPct > 0 ? `+${d.yoyPct}%` : `${d.yoyPct}%`})` : ''}
                               </span>
                             </li>
-                          );
-                        })}
-                      </ul>
-                    ),
-                },
-                {
-                  key: 'surplus',
-                  label: t(`宽松机会 (${lowCompOpportunities.length})`, `Relaxed Odds (${lowCompOpportunities.length})`),
-                  children: (
-                    <div className="space-y-3">
-                      <Alert
-                        type="success"
-                        showIcon
-                        title={
-                          <span className="text-sm">
-                            {t(
-                              '计划/报名比 ≥ 100% 表示网报人数少于计划数，过双单科 30% 控制线后首轮大概率录取。',
-                              'Quota/applicant ratio ≥ 100% means fewer applicants than seats—passing the dual 30% floor gives high first-round admission odds.',
-                            )}
-                          </span>
-                        }
-                      />
-                      {lowCompOpportunities.length === 0 ? (
-                        <p className="py-4 text-sm text-[var(--c-muted-fg)]">
-                          {t('当前筛选条件下暂无计划/报名比 ≥ 65% 的条目。', 'No programs with quota/applicant ratio ≥ 65% under current filters.')}
-                        </p>
-                      ) : (
-                        <ul className="divide-y divide-[var(--c-border)] border-y border-[var(--c-border)] bg-[var(--c-card)]">
-                          {lowCompOpportunities.slice(0, 40).map((item) => {
-                            const rv = getRateVisual(item.row.planRatePct, locale);
-                            return (
-                              <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm sm:px-5">
-                                <div className="min-w-0 flex-1 space-y-1">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <Link href={`/schools/${item.row.schoolId}`} className="font-semibold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
-                                      {trSchool(item.row.school)}
-                                    </Link>
-                                    <span className="text-[var(--c-muted-fg)]">/</span>
-                                    <Link href={`/majors/${item.row.majorId}`} className="text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
-                                      {trMajor(item.row.major)}
-                                    </Link>
-                                    <SchoolTypeTag type={item.row.type} />
-                                    <span className={cn('text-xs font-medium', rv.textClass)}>{rv.label}</span>
-                                  </div>
-                                  <p className="tnum text-xs text-[var(--c-muted-fg)]">
-                                    <span>{item.courses.length ? item.courses.map((c) => trCourse(c)).join(' + ') : t('科目未公布', 'Subjects N/A')}</span>
-                                    <span className="mx-2 text-[var(--c-border-strong)]" aria-hidden>/</span>
-                                    <span>
-                                      {item.row.tuitionNum
-                                        ? t(`¥${fmt(item.row.tuitionNum)}/年`, `¥${fmt(item.row.tuitionNum)}/yr`)
-                                        : (trTuition(item.row.tuition) || t('学费见简章', 'See charter'))}
-                                    </span>
-                                  </p>
-                                </div>
-                                <div className="tnum shrink-0 text-right">
-                                  <span className={cn('text-base font-semibold', rv.textClass)}>
-                                    {item.row.planRatePct}%
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </TabPane>
+
+              <TabPane
+                itemKey="stability"
+                tab={t(`科目/教材变动 (${stabilityWarnings.length})`, `Exam/Book Changes (${stabilityWarnings.length})`)}
+              >
+                <div className="mt-3">
+                  {stabilityWarnings.length === 0 ? (
+                    <p className="py-4 text-sm text-[var(--c-muted-fg)]">
+                      {t('近 2—3 年专业课与教材均保持稳定，暂无变动预警。', 'Exam subjects and textbooks have remained stable over the past 2–3 years.')}
+                    </p>
+                  ) : (
+                    <ul className="semi-card divide-y divide-[var(--c-border)] overflow-hidden">
+                      {stabilityWarnings.slice(0, 40).map((item) => {
+                        const meta = getStabilityMeta(item.row.examStability, item.row.examStabilityNote, locale);
+                        return (
+                          <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm sm:px-5">
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Link href={`/schools/${item.row.schoolId}`} className="font-semibold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
+                                  {trSchool(item.row.school)}
+                                </Link>
+                                <span className="text-[var(--c-muted-fg)]">/</span>
+                                <Link href={`/majors/${item.row.majorId}`} className="font-medium text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
+                                  {trMajor(item.row.major)}
+                                </Link>
+                                {meta && (
+                                  <span className="inline-flex items-center rounded-sm bg-[var(--c-amber-soft)] px-2 py-0.5 text-xs font-medium leading-4 text-[var(--c-amber)]">
+                                    {meta.label}
                                   </span>
-                                  <p className="text-xs text-[var(--c-muted-fg)]">
-                                    {t(`${fmt(item.plan)} 招 / ${fmt(item.row.applicantsNum)} 报`, `${fmt(item.plan)} / ${fmt(item.row.applicantsNum)} apps`)}
-                                  </p>
-                                </div>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
-                    </div>
-                  ),
-                },
-                {
-                  key: 'verify',
-                  label: t(
-                    `待核实清单 (${scopeVerify.vague.length + scopeVerify.unavailable.length})`,
-                    `Verify Scope (${scopeVerify.vague.length + scopeVerify.unavailable.length})`,
-                  ),
-                  children: (
-                    <div className="space-y-3">
-                      <Alert
-                        type="warning"
-                        showIcon
-                        title={
-                          <span className="text-sm">
-                            {t(
-                              '以下简章使用「相同或相近专业」、附带前置条件或暂未公布范围，填报前请致电高校招办确认。',
-                              'These charters use vague wording ("related majors"), extra prerequisites, or unpublished scope—verify with the university before applying.',
-                            )}
-                          </span>
-                        }
-                      />
-                      {scopeVerify.vague.length + scopeVerify.unavailable.length === 0 ? (
-                        <p className="py-4 text-sm text-[var(--c-muted-fg)]">
-                          {t('当前无模糊或未公布口径条目。', 'No ambiguous or unpublished scope entries.')}
-                        </p>
-                      ) : (
-                        <ul className="divide-y divide-[var(--c-border)] border-y border-[var(--c-border)] bg-[var(--c-card)]">
-                          {[
-                            ...scopeVerify.vague.map((item) => ({ item, isVague: true })),
-                            ...scopeVerify.unavailable.map((item) => ({ item, isVague: false })),
-                          ]
-                            .slice(0, 40)
-                            .map(({ item, isVague }) => (
-                              <li key={`${isVague ? 'v' : 'u'}-${item.id}`} className="space-y-1 px-4 py-3 text-sm sm:px-5">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <Link href={`/schools/${item.row.schoolId}`} className="font-semibold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
-                                      {trSchool(item.row.school)}
-                                    </Link>
-                                    <span className="text-[var(--c-muted-fg)]">/</span>
-                                    <Link href={`/majors/${item.row.majorId}`} className="font-medium text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
-                                      {trMajor(item.row.major)}
-                                    </Link>
-                                    <span
-                                      className={cn(
-                                        'inline-flex items-center rounded-sm border px-1.5 py-0.5 text-xs font-medium leading-4',
-                                        isVague
-                                          ? 'border-[var(--c-amber)]/50 text-[var(--c-amber)]'
-                                          : 'border-[var(--c-border-strong)] text-[var(--c-muted-fg)]',
-                                      )}
-                                    >
-                                      {isVague ? t('模糊/前置条件', 'Ambiguous') : t('范围未公布', 'Unspecified')}
-                                    </span>
-                                  </div>
-                                  <span className="tnum font-semibold text-[var(--c-fg)]">{t(`${fmt(item.plan)} 人`, fmt(item.plan))}</span>
-                                </div>
-                                {item.row.scope && (
-                                  <p className="text-sm text-[var(--c-muted-fg)]">{t('简章原文：', 'Charter text: ')}{item.row.scope}</p>
                                 )}
-                              </li>
-                            ))}
-                        </ul>
-                      )}
-                    </div>
-                  ),
-                },
-              ]}
-            />
+                                <SchoolTypeTag type={item.row.type} />
+                              </div>
+                              <p className="text-[var(--c-fg-sub)]">
+                                {isEn ? meta?.tip : (item.row.examStabilityNote ?? meta?.tip)}
+                                {item.courses.length > 0 && t(`（2026 科目：${item.courses.join(' + ')}）`, ` (2026 Exam: ${item.courses.map((c) => trCourse(c)).join(' + ')})`)}
+                              </p>
+                            </div>
+                            <span className="tnum shrink-0 font-semibold text-[var(--c-fg)]">
+                              {t(`${fmt(item.plan)} 人`, fmt(item.plan))}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </TabPane>
+
+              <TabPane
+                itemKey="surplus"
+                tab={t(`宽松机会 (${lowCompOpportunities.length})`, `Relaxed Odds (${lowCompOpportunities.length})`)}
+              >
+                <div className="mt-3 space-y-3">
+                  <Banner
+                    type="success"
+                    fullMode={false}
+                    bordered
+                    closeIcon={null}
+                    description={
+                      <span className="text-sm">
+                        {t(
+                          '计划/报名比 ≥ 100% 表示网报人数少于计划数，过双单科 30% 控制线后首轮大概率录取。',
+                          'Quota/applicant ratio ≥ 100% means fewer applicants than seats—passing the dual 30% floor gives high first-round admission odds.',
+                        )}
+                      </span>
+                    }
+                  />
+                  {lowCompOpportunities.length === 0 ? (
+                    <p className="py-4 text-sm text-[var(--c-muted-fg)]">
+                      {t('当前筛选条件下暂无计划/报名比 ≥ 65% 的条目。', 'No programs with quota/applicant ratio ≥ 65% under current filters.')}
+                    </p>
+                  ) : (
+                    <ul className="semi-card divide-y divide-[var(--c-border)] overflow-hidden">
+                      {lowCompOpportunities.slice(0, 40).map((item) => {
+                        const rv = getRateVisual(item.row.planRatePct, locale);
+                        return (
+                          <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm sm:px-5">
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Link href={`/schools/${item.row.schoolId}`} className="font-semibold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
+                                  {trSchool(item.row.school)}
+                                </Link>
+                                <span className="text-[var(--c-muted-fg)]">/</span>
+                                <Link href={`/majors/${item.row.majorId}`} className="text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
+                                  {trMajor(item.row.major)}
+                                </Link>
+                                <SchoolTypeTag type={item.row.type} />
+                                <span className={cn('text-xs font-medium', rv.textClass)}>{rv.label}</span>
+                              </div>
+                              <p className="tnum text-xs text-[var(--c-muted-fg)]">
+                                <span>{item.courses.length ? item.courses.map((c) => trCourse(c)).join(' + ') : t('科目未公布', 'Subjects N/A')}</span>
+                                <span className="mx-2 text-[var(--c-border-strong)]" aria-hidden>/</span>
+                                <span>
+                                  {item.row.tuitionNum
+                                    ? t(`¥${fmt(item.row.tuitionNum)}/年`, `¥${fmt(item.row.tuitionNum)}/yr`)
+                                    : (trTuition(item.row.tuition) || t('学费见简章', 'See charter'))}
+                                </span>
+                              </p>
+                            </div>
+                            <div className="tnum shrink-0 text-right">
+                              <span className={cn('text-base font-semibold', rv.textClass)}>
+                                {item.row.planRatePct}%
+                              </span>
+                              <p className="text-xs text-[var(--c-muted-fg)]">
+                                {t(`${fmt(item.plan)} 招 / ${fmt(item.row.applicantsNum)} 报`, `${fmt(item.plan)} / ${fmt(item.row.applicantsNum)} apps`)}
+                              </p>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </TabPane>
+
+              <TabPane
+                itemKey="verify"
+                tab={t(
+                  `待核实清单 (${scopeVerify.vague.length + scopeVerify.unavailable.length})`,
+                  `Verify Scope (${scopeVerify.vague.length + scopeVerify.unavailable.length})`,
+                )}
+              >
+                <div className="mt-3 space-y-3">
+                  <Banner
+                    type="warning"
+                    fullMode={false}
+                    bordered
+                    closeIcon={null}
+                    description={
+                      <span className="text-sm">
+                        {t(
+                          '以下简章使用「相同或相近专业」、附带前置条件或暂未公布范围，填报前请致电高校招办确认。',
+                          'These charters use vague wording ("related majors"), extra prerequisites, or unpublished scope—verify with the university before applying.',
+                        )}
+                      </span>
+                    }
+                  />
+                  {scopeVerify.vague.length + scopeVerify.unavailable.length === 0 ? (
+                    <p className="py-4 text-sm text-[var(--c-muted-fg)]">
+                      {t('当前无模糊或未公布口径条目。', 'No ambiguous or unpublished scope entries.')}
+                    </p>
+                  ) : (
+                    <ul className="semi-card divide-y divide-[var(--c-border)] overflow-hidden">
+                      {[
+                        ...scopeVerify.vague.map((item) => ({ item, isVague: true })),
+                        ...scopeVerify.unavailable.map((item) => ({ item, isVague: false })),
+                      ]
+                        .slice(0, 40)
+                        .map(({ item, isVague }) => (
+                          <li key={`${isVague ? 'v' : 'u'}-${item.id}`} className="space-y-1 px-4 py-3 text-sm sm:px-5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Link href={`/schools/${item.row.schoolId}`} className="font-semibold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
+                                  {trSchool(item.row.school)}
+                                </Link>
+                                <span className="text-[var(--c-muted-fg)]">/</span>
+                                <Link href={`/majors/${item.row.majorId}`} className="font-medium text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
+                                  {trMajor(item.row.major)}
+                                </Link>
+                                <span
+                                  className={cn(
+                                    'inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-medium leading-4',
+                                    isVague
+                                      ? 'bg-[var(--c-amber-soft)] text-[var(--c-amber)]'
+                                      : 'bg-[var(--c-surface)] text-[var(--c-muted-fg)]',
+                                  )}
+                                >
+                                  {isVague ? t('模糊/前置条件', 'Ambiguous') : t('范围未公布', 'Unspecified')}
+                                </span>
+                              </div>
+                              <span className="tnum font-semibold text-[var(--c-fg)]">{t(`${fmt(item.plan)} 人`, fmt(item.plan))}</span>
+                            </div>
+                            {item.row.scope && (
+                              <p className="text-sm text-[var(--c-muted-fg)]">{t('简章原文：', 'Charter text: ')}{item.row.scope}</p>
+                            )}
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+                </div>
+              </TabPane>
+            </Tabs>
           </section>
 
           {/* 5. 竞争度 × 学费梯度画像：1px 细线 3 列平面，消除 3 层嵌套小面板 */}
@@ -1231,10 +1232,10 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                         <Progress
                           percent={share}
                           showInfo={false}
-                          size={['100%', 4]}
-                          strokeColor={tier.key === 'public' ? 'var(--c-emerald)' : 'var(--c-accent)'}
-                          railColor="var(--c-surface)"
-                          className="!m-0 !leading-none"
+                          stroke={tier.key === 'public' ? 'var(--c-emerald)' : 'var(--c-accent)'}
+                          orbitStroke="var(--c-surface)"
+                          style={{ height: 5 }}
+                          aria-label={tier.title}
                         />
                         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs text-[var(--c-muted-fg)]">
                           <span>

@@ -122,8 +122,8 @@ export function VirtualPlanList({
             }}
           >
             {entry.kind === 'header' ? (
-              <div className={entry.isFirst ? '' : 'pt-6'}>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[var(--c-fg)] border-b border-b-[var(--c-border)] bg-[var(--c-surface)]/70 px-4 py-2.5 sm:px-5">
+              <div className={entry.isFirst ? '' : 'pt-5'}>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-lg border border-b-0 border-[var(--c-border)] bg-[var(--c-surface)]/80 px-4 py-2.5 sm:px-5">
                   <h2 className="inline-flex min-w-0 items-center gap-2 text-base font-semibold text-[var(--c-fg)]">
                     {groupMode === 'major' && (
                       <MajorCategoryBadge name={entry.title} category={entry.category} size="xs" />
@@ -146,12 +146,12 @@ export function VirtualPlanList({
               <ul
                 className={
                   entry.isFirstInFlat && entry.isLastInGroup
-                    ? 'border-y border-[var(--c-border)] bg-[var(--c-card)]'
+                    ? 'rounded-lg border border-[var(--c-border)] bg-[var(--c-card)]'
                     : entry.isFirstInFlat
-                      ? 'border-t border-[var(--c-border)] bg-[var(--c-card)]'
+                      ? 'rounded-t-lg border border-b-0 border-[var(--c-border)] bg-[var(--c-card)]'
                       : entry.isLastInGroup
-                        ? 'border-t border-b border-[var(--c-border)] bg-[var(--c-card)]'
-                        : 'border-t border-[var(--c-border)] bg-[var(--c-card)]'
+                        ? 'rounded-b-lg border border-[var(--c-border)] bg-[var(--c-card)]'
+                        : 'border-x border-t border-[var(--c-border)] bg-[var(--c-card)]'
                 }
               >
                 <PlanRowItem

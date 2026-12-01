@@ -2,11 +2,10 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import type { ColumnsType } from 'antd/es/table';
 import { useI18n } from '@/lib/i18n';
 import { getRateTextClass } from '@/lib/zsb/metrics';
 import { ActionLink } from '@/components/ui/action-link';
-import { DataTable } from '@/components/ui/data-table';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { EditorialTabs } from '@/components/ui/editorial-tabs';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
 import { RateLegend } from '@/components/ui/rate-legend';
@@ -58,12 +57,12 @@ export function HomeSchoolBoard({
     return [...active].sort((a, b) => (b.latestPlan ?? 0) - (a.latestPlan ?? 0)).slice(0, 12);
   }, [active, tab]);
 
-  const columns: ColumnsType<HomeSchoolItem> = [
+  const columns: DataTableColumn<HomeSchoolItem>[] = [
     {
       title: t('院校', 'University'),
       dataIndex: 'name',
       key: 'name',
-      render: (_, s) => {
+      render: (_: unknown, s: HomeSchoolItem) => {
         const tuition = s.tuitionRange
           ? isEn
             ? `¥${fmt(s.tuitionRange[0])}–${fmt(s.tuitionRange[1])}/yr`
@@ -106,7 +105,7 @@ export function HomeSchoolBoard({
       key: 'latestPlan',
       align: 'right',
       width: 100,
-      sorter: (a, b) => (a.latestPlan ?? -1) - (b.latestPlan ?? -1),
+      sorter: (a, b) => ((a?.latestPlan ?? -1) - (b?.latestPlan ?? -1)),
       render: (val: number | null) => <span className="tnum font-semibold text-[var(--c-fg)]">{fmt(val)}</span>,
     },
     {
@@ -115,8 +114,7 @@ export function HomeSchoolBoard({
       key: 'latestApplicants',
       align: 'right',
       width: 104,
-      responsive: ['sm'],
-      sorter: (a, b) => (a.latestApplicants ?? -1) - (b.latestApplicants ?? -1),
+      sorter: (a, b) => ((a?.latestApplicants ?? -1) - (b?.latestApplicants ?? -1)),
       render: (val: number | null) => <span className="tnum text-[var(--c-fg-sub)]">{fmt(val)}</span>,
     },
     {
@@ -125,7 +123,7 @@ export function HomeSchoolBoard({
       key: 'latestPlanRate',
       align: 'right',
       width: 104,
-      sorter: (a, b) => (a.latestPlanRate ?? 999) - (b.latestPlanRate ?? 999),
+      sorter: (a, b) => ((a?.latestPlanRate ?? 999) - (b?.latestPlanRate ?? 999)),
       render: (val: number | null) => (
         <span className={cn('tnum font-semibold', getRateTextClass(val))}>
           {val != null ? `${val}%` : '—'}
@@ -135,8 +133,8 @@ export function HomeSchoolBoard({
   ];
 
   return (
-    <section aria-labelledby="home-school-board-title" className="space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-[var(--c-fg)] pb-2.5">
+    <section aria-labelledby="home-school-board-title" className="semi-card overflow-hidden">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--c-border)] px-4 py-3.5 sm:px-5">
         <h2 id="home-school-board-title" className="text-lg font-semibold text-[var(--c-fg)]">
           {t('在招高校速览', 'Active Universities Overview')}
         </h2>
@@ -145,8 +143,7 @@ export function HomeSchoolBoard({
         </ActionLink>
       </div>
 
-      {/* 去卡化：整表不再套圆角白卡，用顶部细线与通栏底面呈现 */}
-      <div className="border-b border-[var(--c-border)] bg-[var(--c-card)]">
+      <div>
         <EditorialTabs
           size="small"
           activeKey={tab}

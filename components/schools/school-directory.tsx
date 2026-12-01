@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Button, Checkbox, Input, Segmented, Select, Skeleton } from 'antd';
+import { Button, Checkbox, Input, Select, Skeleton } from '@douyinfe/semi-ui';
 import { ChevronRight, RotateCcw, Search } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { loadSchools, type SchoolEntity } from '@/lib/zsb/data';
@@ -14,6 +14,7 @@ import { ActionLink } from '@/components/ui/action-link';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
 import { RateLegend } from '@/components/ui/rate-legend';
+import { Segmented } from '@/components/ui/segmented';
 import { cn } from '@/components/ui/cn';
 import { SchoolTypeTag } from '@/components/zsb/plan-badges';
 
@@ -74,7 +75,7 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
         if (params.sort === 'majors') return b.latestMajorCount - a.latestMajorCount;
         return (b.latestPlan ?? -1) - (a.latestPlan ?? -1);
       });
-  }, [rows, params, onlyEligible, hasJunior, readySummary, bySchool]);
+  }, [rows, params, onlyEligible, hasJunior, readySummary, bySchool, trSchool, trCity]);
 
   const dirty =
     params.q !== '' ||
@@ -93,16 +94,16 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
   }, [filtered, params.type, params.status, t]);
 
   return (
-    <div className="space-y-5 sm:space-y-8">
-      {/* 扁平细线筛选带：取消套卡外壳 */}
-      <div className="space-y-2.5 border-b border-[var(--c-border)] pb-4 sm:space-y-3 sm:pb-5">
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+    <div className="space-y-6">
+      {/* Semi 筛选工具卡片 */}
+      <div className="semi-card space-y-3 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Input
-            allowClear
+            showClear
             prefix={<Search size={15} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
             placeholder={t('搜院校名称、简拼(如 hbsfdx)、曾用名或城市', 'Search university, pinyin (e.g., hbsf), alias, or city')}
             value={params.q}
-            onChange={(e) => update({ q: e.target.value })}
+            onChange={(val) => update({ q: val })}
             className="w-full sm:min-w-[240px] sm:flex-1"
           />
 
@@ -110,7 +111,7 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
             <Segmented
               value={params.status}
               onChange={(val) => update({ status: String(val) })}
-              className="zsb-seg-mobile-block"
+              mobileBlock
               options={[
                 { value: 'active', label: rows.length ? t(`2026在招 (${activeCount})`, `2026 Active (${activeCount})`) : t('2026在招', '2026 Active') },
                 { value: 'all', label: rows.length ? t(`全部 (${rows.length})`, `All (${rows.length})`) : t('全部', 'All') },
@@ -123,7 +124,7 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
             <Segmented
               value={params.type}
               onChange={(val) => update({ type: String(val) })}
-              className="zsb-seg-mobile-block"
+              mobileBlock
               options={[
                 { value: 'all', label: t('全部', 'All') },
                 { value: '公办', label: t('公办', 'Public') },
@@ -134,17 +135,17 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
 
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
             <Select
-              allowClear
+              showClear
               placeholder={t('全部城市', 'All Cities')}
               value={params.city || undefined}
-              options={cities}
-              onChange={(val) => update({ city: val ?? '' })}
-              className="w-full sm:w-[132px]"
+              optionList={cities}
+              onChange={(val) => update({ city: val ? String(val) : '' })}
+              className="w-full sm:w-[136px]"
             />
 
             <Select
               value={params.sort}
-              options={[
+              optionList={[
                 { value: 'latestPlan', label: t('按 2026 计划', '2026 Quota') },
                 { value: 'applicants', label: t('按 2026 报名人数', '2026 Applicants') },
                 { value: 'rateAsc', label: t('竞争最激烈优先', 'Most Competitive') },
@@ -152,14 +153,15 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
                 { value: 'majors', label: t('按招生专业数', 'Most Majors') },
                 { value: 'name', label: t('按名称', 'By Name') },
               ]}
-              onChange={(val) => update({ sort: val || 'latestPlan' })}
-              className="w-full sm:w-[164px]"
+              onChange={(val) => update({ sort: val ? String(val) : 'latestPlan' })}
+              className="w-full sm:w-[168px]"
             />
           </div>
 
           {dirty && (
             <Button
-              type="link"
+              theme="borderless"
+              type="primary"
               icon={<RotateCcw size={14} strokeWidth={1.85} aria-hidden />}
               onClick={() => {
                 setOnlyEligible(false);
@@ -171,19 +173,19 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
           )}
         </div>
 
-        <div className="tnum flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-1 text-sm">
+        <div className="tnum flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--c-border)] pt-3 text-sm">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-medium text-[var(--c-fg)]">
+            <span className="font-semibold text-[var(--c-fg)]">
               {loading ? t('载入中…', 'Loading…') : t(`共 ${filtered.length} 所院校`, `${filtered.length} universities`)}
             </span>
             {hasJunior && (
               <>
                 <span className="h-3.5 w-px bg-[var(--c-border-strong)]" aria-hidden />
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-[var(--c-accent)]/50 px-2 py-0.5 text-xs font-medium text-[var(--c-accent)]">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm bg-[var(--c-accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--c-accent)]">
                   {t(`已联动「${juniorMajor}」`, `Linked: ${trJuniorMajor(juniorMajor)}`)}
                   {readySummary ? t(`，可报 ${bySchool.size} 校`, `, ${bySchool.size} eligible`) : t('，计算中…', ', calculating…')}
                 </span>
-                <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
+                <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(Boolean(e.target.checked))}>
                   <span className="text-sm font-medium text-[var(--c-fg)]">{t('仅看我可报', 'Eligible Only')}</span>
                 </Checkbox>
                 <ActionLink href="/eligible">{t('切换', 'Change')}</ActionLink>
@@ -197,10 +199,10 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
       {error && <ErrorState message={error} />}
 
       {loading ? (
-        <div className="grid border-t border-l border-[var(--c-border)] bg-[var(--c-card)] sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="border-r border-b border-[var(--c-border)] p-5">
-              <Skeleton active avatar paragraph={{ rows: 2 }} />
+            <div key={i} className="semi-card p-5">
+              <Skeleton active loading placeholder={<Skeleton.Paragraph rows={3} />} />
             </div>
           ))}
         </div>
@@ -210,20 +212,20 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
           description={t('尝试切换招生状态、取消「仅看我可报」或更换关键词。', 'Try changing recruitment status, disabling Eligible Only, or adjusting your search.')}
         />
       ) : (
-        <div className="space-y-10">
+        <div className="space-y-8">
           {groups.map((group) => (
             <section key={group.title || 'all'} className="space-y-4">
               {group.title && (
-                <div className="flex items-baseline justify-between border-b-2 border-[var(--c-fg)] pb-2.5">
+                <div className="flex items-baseline justify-between border-b border-[var(--c-border)] pb-2.5">
                   <h2 className="text-lg font-semibold text-[var(--c-fg)]">{group.title}</h2>
-                  <span className="tnum text-sm font-medium text-[var(--c-muted-fg)]">
+                  <span className="tnum rounded-full bg-[var(--c-surface)] px-2.5 py-0.5 text-xs font-semibold text-[var(--c-fg-sub)]">
                     {t(`${group.list.length} 所`, `${group.list.length}`)}
                   </span>
                 </div>
               )}
 
-              {/* 1px 细线编辑网格：拆掉 49 个独立圆角白卡与内嵌灰盒 */}
-              <div className="grid border-t border-l border-[var(--c-border)] bg-[var(--c-card)] sm:grid-cols-2 lg:grid-cols-3">
+              {/* Semi 现代圆角高校卡片网格 */}
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {group.list.map((school) => {
                   const tuitionLabel = school.tuitionRange
                     ? school.tuitionRange[0] === school.tuitionRange[1]
@@ -237,7 +239,7 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
                     <Link
                       key={school.id}
                       href={`/schools/${school.id}`}
-                      className="group flex h-full min-w-0 flex-col justify-between gap-4 border-r border-b border-[var(--c-border)] p-4 transition-colors hover:bg-[var(--c-surface)]/55 sm:p-5"
+                      className="semi-card semi-card-hover group flex h-full min-w-0 flex-col justify-between gap-4 p-4 sm:p-5"
                     >
                       <div className="flex items-start gap-3">
                         <SchoolEmblem
@@ -253,7 +255,7 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
                               {trSchool(school.name)}
                             </h3>
                             {!school.isActive2026 ? (
-                              <span className="inline-flex shrink-0 items-center rounded-sm border border-[var(--c-amber)]/50 px-1.5 py-0.5 text-xs font-medium leading-4 text-[var(--c-amber)]">
+                              <span className="inline-flex shrink-0 items-center rounded-sm bg-[var(--c-amber-soft)] px-2 py-0.5 text-xs font-medium leading-4 text-[var(--c-amber)]">
                                 {t('已停招', 'Paused')}
                               </span>
                             ) : (
@@ -268,7 +270,7 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
                         </div>
                       </div>
 
-                      <div className="tnum grid grid-cols-3 divide-x divide-[var(--c-border)] border-y border-[var(--c-border)] py-2.5 text-center">
+                      <div className="tnum grid grid-cols-3 divide-x divide-[var(--c-border)] rounded-md bg-[var(--c-surface)]/75 py-2.5 text-center">
                         <div className="min-w-0 px-2">
                           <p className="truncate text-xs text-[var(--c-muted-fg)]">
                             {isEn ? 'Quota' : `${school.lastYear ?? 2026} 计划`}
@@ -316,7 +318,7 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
                             </span>
                           )}
                           {eligibleHit && (
-                            <span className="inline-flex items-center rounded-sm border border-[var(--c-accent)]/50 px-1.5 py-0.5 text-xs font-medium leading-4 text-[var(--c-accent)]">
+                            <span className="inline-flex items-center rounded-sm bg-[var(--c-accent-soft)] px-2 py-0.5 text-xs font-medium leading-4 text-[var(--c-accent)]">
                               {t(`可报 ${eligibleHit.count} 专业`, `${eligibleHit.count} eligible`)}
                             </span>
                           )}

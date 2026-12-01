@@ -1,6 +1,6 @@
 'use client';
 
-// 移动端固定底部 5 栏导航栏：实底无模糊、直边指示条，适配 safe-area-inset-bottom。
+// 移动端固定底部 5 栏导航栏：玻璃态柔和悬浮底栏 + 选中胶囊态，适配 safe-area-inset-bottom。
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -27,7 +27,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label={t('移动端底部导航', 'Mobile bottom navigation')}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--c-border)] bg-[var(--c-card)] pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--c-border)] bg-[var(--c-card-glass)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
       <div className="grid h-14 grid-cols-5">
         {TABS.map(({ href, zh, en, Icon }) => {
@@ -42,13 +42,14 @@ export function MobileTabBar() {
                 active ? 'text-[var(--c-accent)]' : 'text-[var(--c-muted-fg)] active:text-[var(--c-fg)]',
               )}
             >
-              {active && (
-                <span
-                  aria-hidden
-                  className="absolute top-0 h-[2px] w-8 bg-[var(--c-accent)]"
-                />
-              )}
-              <Icon size={18} strokeWidth={active ? 2.1 : 1.75} aria-hidden />
+              <span
+                className={cn(
+                  'inline-flex h-7 w-11 items-center justify-center rounded-full transition-colors',
+                  active && 'bg-[var(--c-accent-soft)]',
+                )}
+              >
+                <Icon size={18} strokeWidth={active ? 2.1 : 1.75} aria-hidden />
+              </span>
               <span className={cn('max-w-full truncate px-0.5 text-xs leading-tight', active ? 'font-semibold' : 'font-medium')}>
                 {isEn ? en : zh}
               </span>

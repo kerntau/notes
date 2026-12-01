@@ -59,6 +59,13 @@ function applyDomSettings(resolvedTheme: ResolvedTheme, locale: Locale) {
   root.classList.toggle('dark', resolvedTheme === 'dark');
   root.style.colorScheme = resolvedTheme;
   root.lang = locale === 'en' ? 'en' : 'zh-Hans';
+  if (document.body) {
+    if (resolvedTheme === 'dark') {
+      document.body.setAttribute('theme-mode', 'dark');
+    } else {
+      document.body.removeAttribute('theme-mode');
+    }
+  }
   if (document.title) {
     if (locale === 'en' && document.title.includes('2027 湖北专升本招考实录')) {
       document.title = document.title.replace('2027 湖北专升本招考实录', '2027 Hubei ZSB');

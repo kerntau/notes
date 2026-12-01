@@ -1,10 +1,10 @@
 'use client';
 
-// 通用专科专业检索与教育部 19 大类级联选择条：
-// 桌面端使用三列 Cascader，移动端切换为底部步进 Drawer，避免窄屏级联浮层横向出屏。
+// 通用专科专业检索与教育部 19 大类级联选择条（Semi Design）：
+// 桌面端使用三列 Cascader，移动端切换为底部步进 SideSheet，避免窄屏级联浮层横向出屏。
 
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, AutoComplete, Button, Cascader, Drawer, Input, Tag } from 'antd';
+import { AutoComplete, Banner, Button, Cascader, Input, SideSheet } from '@douyinfe/semi-ui';
 import { Check, ChevronLeft, ChevronRight, Layers, Search } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/components/ui/cn';
@@ -23,6 +23,12 @@ export const DEFAULT_HOT_JUNIORS = [
   '电子商务',
   '机电一体化技术',
 ];
+
+type AutoOption = {
+  value: string;
+  displayLabel: string;
+  meta: string;
+};
 
 export function JuniorMajorPicker({
   value,
@@ -57,11 +63,11 @@ export function JuniorMajorPicker({
     setInput(value);
   }, [value]);
 
-  const autoOptions = useMemo(() => {
+  const autoOptions: AutoOption[] = useMemo(() => {
     const q = input.trim().toLowerCase();
     if (!q) return [];
     const seen = new Set<string>();
-    const out: { value: string; label: React.ReactNode }[] = [];
+    const out: AutoOption[] = [];
     if (vocIndex) {
       const ranked = vocIndex.items
         .map((it) => {
@@ -78,14 +84,8 @@ export function JuniorMajorPicker({
         seen.add(it.name);
         out.push({
           value: it.name,
-          label: (
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-medium text-[var(--c-fg)]">{trJuniorMajor(it.name)}</span>
-              <span className="tnum text-xs text-[var(--c-muted-fg)]">
-                {it.code} · {trJuniorMajor(it.majorClass)}{aliasHit ? (isEn ? ` · formerly ${trJuniorMajor(aliasHit)}` : ` · 原「${aliasHit}」`) : ''}
-              </span>
-            </div>
-          ),
+          displayLabel: trJuniorMajor(it.name),
+          meta: `${it.code} · ${trJuniorMajor(it.majorClass)}${aliasHit ? (isEn ? ` · formerly ${trJuniorMajor(aliasHit)}` : ` · 原「${aliasHit}」`) : ''}`,
         });
       }
     }
@@ -95,18 +95,12 @@ export function JuniorMajorPicker({
       seen.add(i.name);
       out.push({
         value: i.name,
-        label: (
-          <div className="flex items-center justify-between gap-3">
-            <span className="font-medium text-[var(--c-fg)]">{i.name}</span>
-            <span className="tnum text-xs text-[var(--c-muted-fg)]">
-              {isEn ? `${i.count} charter ${i.count === 1 ? 'ref' : 'refs'}` : `简章原文 ${i.count} 处`}
-            </span>
-          </div>
-        ),
+        displayLabel: i.name,
+        meta: isEn ? `${i.count} charter ${i.count === 1 ? 'ref' : 'refs'}` : `简章原文 ${i.count} 处`,
       });
     }
     return out;
-  }, [extraDict, input, vocIndex, isEn]);
+  }, [extraDict, input, vocIndex, isEn, trJuniorMajor]);
 
   const vocTotal = useMemo(() => vocGroups.reduce((s, g) => s + g.count, 0), [vocGroups]);
 
@@ -188,7 +182,7 @@ export function JuniorMajorPicker({
       }
     }
     return hits;
-  }, [drawerQuery, vocGroups]);
+  }, [drawerQuery, vocGroups, trJuniorMajor, trVocCategory]);
 
   const placeholderText = t(
     `按 19 大类级联选择（${vocTotal || '标准目录'}）`,
@@ -196,7 +190,7 @@ export function JuniorMajorPicker({
   );
 
   return (
-    <div className="rounded-sm border border-[var(--c-border-strong)] bg-[var(--c-card)] p-3.5 sm:p-5">
+    <div className="semi-card p-4 sm:p-5">
       <div className="space-y-3 sm:space-y-4">
         <form
           className="flex flex-col gap-2.5 sm:gap-3 lg:flex-row lg:items-end"
@@ -210,23 +204,35 @@ export function JuniorMajorPicker({
               {t('专科专业', 'Associate Major')}
             </label>
             <div className="flex items-center gap-2">
-              <AutoComplete
+              <AutoComplete<AutoOption>
+                id="zsb-major-q"
+                size="large"
+                showClear
                 value={input}
-                options={autoOptions}
-                onChange={(v) => setInput(v)}
-                onSelect={(v) => commit(String(v))}
+                data={autoOptions}
+                prefix={<Search size={16} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
+                placeholder={t('输入专科专业或首字母，如：护理、jsj', 'Enter associate major or pinyin, e.g., 护理, jsj')}
                 className="min-w-0 flex-1"
-              >
-                <Input
-                  id="zsb-major-q"
-                  size="large"
-                  allowClear
-                  onClear={() => commit('')}
-                  prefix={<Search size={16} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
-                  placeholder={t('输入专科专业或首字母，如：护理、jsj', 'Enter associate major or pinyin, e.g., 护理, jsj')}
-                />
-              </AutoComplete>
-              <Button type="primary" size="large" htmlType="submit" className="min-h-[42px] shrink-0 px-4 font-semibold lg:hidden">
+                style={{ width: '100%' }}
+                onChange={(v) => {
+                  const next = typeof v === 'string' ? v : String(v ?? '');
+                  setInput(next);
+                  if (!next) commit('');
+                }}
+                onSelectWithObject
+                onSelect={(opt) => commit((opt as AutoOption).value)}
+                renderSelectedItem={(opt) => (opt as AutoOption).value}
+                renderItem={(opt) => {
+                  const item = opt as AutoOption;
+                  return (
+                    <div className="flex w-full items-center justify-between gap-3 py-0.5">
+                      <span className="font-medium text-[var(--c-fg)]">{item.displayLabel}</span>
+                      <span className="tnum hidden shrink-0 text-xs text-[var(--c-muted-fg)] sm:inline">{item.meta}</span>
+                    </div>
+                  );
+                }}
+              />
+              <Button theme="solid" type="primary" size="large" htmlType="submit" className="min-h-[40px] shrink-0 px-4 font-semibold lg:hidden">
                 {resolvedSubmitLabel}
               </Button>
             </div>
@@ -234,7 +240,7 @@ export function JuniorMajorPicker({
 
           {extraControls}
 
-          <Button type="primary" size="large" htmlType="submit" className="hidden min-h-[42px] shrink-0 px-5 font-semibold lg:inline-flex">
+          <Button theme="solid" type="primary" size="large" htmlType="submit" className="hidden min-h-[40px] shrink-0 px-5 font-semibold lg:inline-flex">
             {resolvedSubmitLabel}
           </Button>
         </form>
@@ -242,18 +248,27 @@ export function JuniorMajorPicker({
         <div className="flex flex-col gap-2.5 border-t border-[var(--c-border)] pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:pt-3.5">
           <div className="scroll-x-thin -mx-1 flex flex-nowrap items-center gap-1.5 px-1 text-sm sm:mx-0 sm:flex-wrap sm:gap-2 sm:px-0">
             <span className="shrink-0 text-xs font-medium text-[var(--c-muted-fg)]">{t('常用：', 'Popular:')}</span>
-            {hotMajors.map((name) => (
-              <Tag.CheckableTag
-                key={name}
-                checked={value === name}
-                onChange={() => commit(value === name ? '' : name)}
-                className="shrink-0 whitespace-nowrap"
-              >
-                {trJuniorMajor(name)}
-              </Tag.CheckableTag>
-            ))}
+            {hotMajors.map((name) => {
+              const active = value === name;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => commit(active ? '' : name)}
+                  className={cn(
+                    'inline-flex min-h-[30px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-3 py-0.5 text-xs font-medium transition-colors',
+                    active
+                      ? 'bg-[var(--c-accent)] text-white'
+                      : 'bg-[var(--c-surface)] text-[var(--c-fg-sub)] hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]',
+                  )}
+                >
+                  {trJuniorMajor(name)}
+                </button>
+              );
+            })}
             {value && (
-              <Button type="link" size="small" onClick={() => commit('')} className="shrink-0 px-1 text-xs sm:text-sm">
+              <Button theme="borderless" type="primary" size="small" onClick={() => commit('')} className="shrink-0 px-1.5 text-xs sm:text-sm">
                 {t('清空', 'Clear')}
               </Button>
             )}
@@ -261,34 +276,38 @@ export function JuniorMajorPicker({
 
           {cascaderOptions.length > 0 && (
             <>
-              {/* 桌面端三列级联 */}
+              {/* 桌面端 Semi 招牌三列级联 */}
               <div className="hidden sm:block">
                 <Cascader
                   value={cascaderValue}
-                  options={cascaderOptions}
-                  displayRender={(labels) =>
-                    labels.length >= 2
+                  treeData={cascaderOptions}
+                  filterTreeNode
+                  showClear
+                  displayRender={(list) => {
+                    const labels = Array.isArray(list) ? list : [];
+                    return labels.length >= 2
                       ? `${labels[labels.length - 1]} / ${String(labels[labels.length - 2]).replace(/^\d+\s*/, '')}`
-                      : labels.join(' / ')
-                  }
-                  showSearch={{
-                    filter: (inputValue, path) =>
-                      path.some((option) => String(option.label ?? '').toLowerCase().includes(inputValue.toLowerCase())),
+                      : labels.join(' / ');
                   }}
                   placeholder={placeholderText}
                   onChange={(val) => {
-                    const chosen = val?.[val.length - 1];
-                    commit(chosen ? String(chosen) : '');
+                    if (Array.isArray(val) && val.length > 0) {
+                      commit(String(val[val.length - 1]));
+                    } else if (typeof val === 'string' && val) {
+                      commit(val);
+                    } else {
+                      commit('');
+                    }
                   }}
-                  className="w-[310px]"
+                  style={{ width: 320 }}
                 />
               </div>
 
-              {/* 移动端底部抽屉触发条（紧凑 40px 触控） */}
+              {/* 移动端底部抽屉触发条 */}
               <button
                 type="button"
                 onClick={openMobileDrawer}
-                className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-md border border-[var(--c-border-strong)] bg-[var(--c-bg)] px-3 py-1.5 text-left text-xs transition-colors active:bg-[var(--c-surface)] sm:hidden"
+                className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-md bg-[var(--c-surface)] px-3 py-1.5 text-left text-xs transition-colors active:bg-[var(--c-muted)] sm:hidden"
               >
                 <span className="inline-flex min-w-0 items-center gap-2">
                   <Layers size={14} strokeWidth={1.85} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
@@ -310,7 +329,7 @@ export function JuniorMajorPicker({
         </div>
 
         {resolved?.isStandard && (
-          <div className="tnum flex items-start gap-2 rounded-sm border border-[var(--c-emerald)]/35 bg-[var(--c-bg)] px-3 py-2 text-xs leading-relaxed text-[var(--c-fg-sub)] sm:text-sm">
+          <div className="tnum flex items-start gap-2 rounded-md bg-[var(--c-emerald-soft)] px-3 py-2 text-xs leading-relaxed text-[var(--c-fg-sub)] sm:text-sm">
             <Check size={14} strokeWidth={2.2} className="mt-0.5 shrink-0 text-[var(--c-emerald)]" aria-hidden />
             <span className="min-w-0">
               {t('标准目录：', 'MOE Catalog: ')}
@@ -322,10 +341,12 @@ export function JuniorMajorPicker({
           </div>
         )}
         {value.trim().length >= 2 && vocIndex && resolved && !resolved.isStandard && (
-          <Alert
+          <Banner
             type="warning"
-            showIcon
-            title={
+            fullMode={false}
+            bordered
+            closeIcon={null}
+            description={
               <span className="text-sm">
                 {t(
                   `「${value}」不在教育部 2021 高职目录中，当前仅按简章原文精确匹配；建议通过「按 19 大类级联选择」选取标准名称。`,
@@ -338,24 +359,21 @@ export function JuniorMajorPicker({
         {!value.trim() && emptyHint}
       </div>
 
-      {/* 移动端三步钻取式专科目录抽屉 */}
-      <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+      {/* 移动端三步钻取式专科目录底部抽屉 */}
+      <SideSheet
+        visible={drawerOpen}
+        onCancel={() => setDrawerOpen(false)}
         placement="bottom"
-        size="large"
-        destroyOnHidden
+        height="76vh"
+        keepDOM={false}
         title={t('选择高职专科专业（教育部 19 大类）', 'Browse Associate Majors (19 MOE Categories)')}
-        styles={{
-          wrapper: { height: '76vh' },
-          body: { padding: 0, display: 'flex', flexDirection: 'column' },
-        }}
+        bodyStyle={{ padding: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
       >
         <div className="space-y-2 border-b border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-3">
           <Input
-            allowClear
+            showClear
             value={drawerQuery}
-            onChange={(e) => setDrawerQuery(e.target.value)}
+            onChange={(val) => setDrawerQuery(val)}
             prefix={<Search size={15} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
             placeholder={t('筛选目录专业名或代码', 'Filter by major name or code')}
           />
@@ -405,7 +423,7 @@ export function JuniorMajorPicker({
                       <button
                         type="button"
                         onClick={() => { commit(m.name); setDrawerOpen(false); }}
-                        className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors active:bg-[var(--c-bg)]"
+                        className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors active:bg-[var(--c-surface)]"
                       >
                         <div className="min-w-0">
                           <p className={cn('text-sm font-medium', selected ? 'text-[var(--c-accent)]' : 'text-[var(--c-fg)]')}>
@@ -433,7 +451,7 @@ export function JuniorMajorPicker({
                   <button
                     type="button"
                     onClick={() => { setPickedCatCode(g.categoryCode); setPickedClassCode(null); }}
-                    className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors active:bg-[var(--c-bg)]"
+                    className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors active:bg-[var(--c-surface)]"
                   >
                     <span className="min-w-0 truncate text-sm font-medium text-[var(--c-fg)]">
                       <span className="tnum mr-2 font-mono text-xs text-[var(--c-muted-fg)]">{g.categoryCode}</span>
@@ -454,7 +472,7 @@ export function JuniorMajorPicker({
                   <button
                     type="button"
                     onClick={() => setPickedClassCode(cls.classCode)}
-                    className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors active:bg-[var(--c-bg)]"
+                    className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors active:bg-[var(--c-surface)]"
                   >
                     <span className="min-w-0 truncate text-sm font-medium text-[var(--c-fg)]">
                       <span className="tnum mr-2 font-mono text-xs text-[var(--c-muted-fg)]">{cls.classCode}</span>
@@ -477,7 +495,7 @@ export function JuniorMajorPicker({
                     <button
                       type="button"
                       onClick={() => { commit(m.name); setDrawerOpen(false); }}
-                      className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors active:bg-[var(--c-bg)]"
+                      className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors active:bg-[var(--c-surface)]"
                     >
                       <span className={cn('min-w-0 text-sm', selected ? 'font-semibold text-[var(--c-accent)]' : 'text-[var(--c-fg)]')}>
                         <span className="tnum mr-2 font-mono text-xs text-[var(--c-muted-fg)]">{m.code}</span>
@@ -491,7 +509,7 @@ export function JuniorMajorPicker({
             </ul>
           )}
         </div>
-      </Drawer>
+      </SideSheet>
     </div>
   );
 }

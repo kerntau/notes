@@ -1,4 +1,4 @@
-// 全站统一关键指标原语：采用现代数据编辑通栏/竖线分区，去 glass 模糊与多余圆角大卡。
+// 全站统一关键指标原语：Semi 现代柔和圆角卡片与柔灰填充块。
 
 import { cn } from './cn';
 
@@ -22,10 +22,10 @@ export function StatTile({
   return (
     <div
       className={cn(
-        '@container tnum rounded-sm px-3.5 py-3 sm:px-4 sm:py-3.5',
-        variant === 'surface' && 'bg-[var(--c-surface)]',
-        variant === 'bordered' && 'border border-[var(--c-border)] bg-[var(--c-card)]',
-        variant === 'plain' && 'border-l-2 border-[var(--c-border-strong)] bg-transparent pl-3.5 pr-2 py-1',
+        '@container tnum rounded-lg px-4 py-3.5 transition-colors',
+        variant === 'surface' && 'bg-[var(--c-surface)]/85',
+        variant === 'bordered' && 'semi-card',
+        variant === 'plain' && 'rounded-none border-l-2 border-[var(--c-accent)]/50 bg-transparent pl-3.5 pr-2 py-1',
         className,
       )}
     >
@@ -35,7 +35,7 @@ export function StatTile({
       </div>
       <div
         className={cn(
-          'mt-1.5 text-lg font-semibold leading-tight text-[var(--c-fg)] @[190px]:text-xl',
+          'mt-1.5 text-lg font-bold leading-tight text-[var(--c-fg)] @[190px]:text-xl',
           valueClassName,
         )}
       >

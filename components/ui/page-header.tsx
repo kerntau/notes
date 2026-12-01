@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Breadcrumb } from 'antd';
+import { Breadcrumb } from '@douyinfe/semi-ui';
 import { useI18n } from '@/lib/i18n';
 import { cn } from './cn';
 
@@ -26,21 +26,32 @@ export function PageHeader({
   const displayTitle = isEn && titleEn ? titleEn : title;
   const displayDesc = isEn && descriptionEn ? descriptionEn : description;
 
-  const crumbItems = breadcrumb?.length
-    ? [
-        { title: <Link href="/">{t('首页', 'Home')}</Link> },
-        ...breadcrumb.map((item) => {
-          const lbl = isEn && item.labelEn ? item.labelEn : item.label;
-          return {
-            title: item.href ? <Link href={item.href}>{lbl}</Link> : lbl,
-          };
-        }),
-      ]
-    : undefined;
-
   return (
-    <header className={cn('border-b border-[var(--c-border)] pb-3.5 sm:pb-6', className)}>
-      {crumbItems && <Breadcrumb items={crumbItems} className="mb-1.5 sm:mb-3" />}
+    <header className={cn('border-b border-[var(--c-border)] pb-4 sm:pb-6', className)}>
+      {breadcrumb?.length ? (
+        <Breadcrumb className="mb-2 sm:mb-3" compact={false}>
+          <Breadcrumb.Item>
+            <Link href="/" className="text-[var(--c-muted-fg)] transition-colors hover:text-[var(--c-accent)]">
+              {t('首页', 'Home')}
+            </Link>
+          </Breadcrumb.Item>
+          {breadcrumb.map((item, idx) => {
+            const lbl = isEn && item.labelEn ? item.labelEn : item.label;
+            return (
+              <Breadcrumb.Item key={`${lbl}-${idx}`}>
+                {item.href ? (
+                  <Link href={item.href} className="text-[var(--c-muted-fg)] transition-colors hover:text-[var(--c-accent)]">
+                    {lbl}
+                  </Link>
+                ) : (
+                  <span className="font-medium text-[var(--c-fg)]">{lbl}</span>
+                )}
+              </Breadcrumb.Item>
+            );
+          })}
+        </Breadcrumb>
+      ) : null}
+
       <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
           <h1 className="text-xl font-bold leading-tight text-[var(--c-fg)] sm:text-2xl">{displayTitle}</h1>

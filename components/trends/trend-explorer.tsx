@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Alert, Button, Collapse, Input, Segmented, Skeleton } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import { Banner, Button, Collapse, Input, Skeleton } from '@douyinfe/semi-ui';
 import { Search } from 'lucide-react';
 import { ActionLink, ExternalActionLink } from '@/components/ui/action-link';
-import { DataTable } from '@/components/ui/data-table';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { EditorialTabs } from '@/components/ui/editorial-tabs';
+import { Segmented } from '@/components/ui/segmented';
 import { StatTile } from '@/components/ui/stat-tile';
 import { SchoolTypeTag } from '@/components/zsb/plan-badges';
 import {
@@ -146,13 +146,13 @@ export function TrendExplorer({
     return m;
   }, [transitions]);
 
-  const annualColumns: ColumnsType<AnnualRow> = [
+  const annualColumns: DataTableColumn<AnnualRow>[] = [
     { title: t('年份', 'Year'), dataIndex: 'year', key: 'year', fixed: 'left', width: 72, render: (y: number) => <strong className="tnum font-semibold">{y}</strong> },
     {
       title: t('院校(公/民)', 'Schools (Pub/Pri)'),
       key: 'schools',
       align: 'right',
-      render: (_, r) => <span className="tnum">{fmt(r.schoolsTotal)} ({fmt(r.publicSchools)}/{fmt(r.privateSchools)})</span>,
+      render: (_: unknown, r: AnnualRow) => <span className="tnum">{fmt(r.schoolsTotal)} ({fmt(r.publicSchools)}/{fmt(r.privateSchools)})</span>,
     },
     { title: t('计划总数', 'Total Quota'), dataIndex: 'planTotal', key: 'planTotal', align: 'right', render: (v) => <strong className="tnum font-semibold">{fmt(v)}</strong> },
     { title: t('公办普通', 'Public Reg'), dataIndex: 'planRegularPublic', key: 'pub', align: 'right', render: (v) => <span className="tnum text-[var(--c-emerald)]">{fmt(v)}</span> },
@@ -163,7 +163,7 @@ export function TrendExplorer({
       title: t('公办/民办率', 'Pub/Pri Rate'),
       key: 'rate',
       align: 'right',
-      render: (_, r) => (
+      render: (_: unknown, r: AnnualRow) => (
         <span className="tnum">
           {r.admitRatePublic != null || r.admitRatePrivate != null ? `${r.admitRatePublic ?? '—'}% / ${r.admitRatePrivate ?? '—'}%` : '—'}
         </span>
@@ -172,14 +172,14 @@ export function TrendExplorer({
     { title: t('补录计划', 'Clearing'), dataIndex: 'suppPlan', key: 'supp', align: 'right', render: (v) => <span className="tnum text-[var(--c-amber)]">{fmt(v)}</span> },
   ];
 
-  const minScoreColumns: ColumnsType<PublishedMinScoreRow> = [
+  const minScoreColumns: DataTableColumn<PublishedMinScoreRow>[] = [
     {
       title: t('本科专业', 'Bachelor Major'),
       dataIndex: 'major',
       key: 'major',
       fixed: 'left',
       width: 220,
-      render: (_, r) => (
+      render: (_: unknown, r: PublishedMinScoreRow) => (
         <div className="inline-flex max-w-[204px] items-center gap-2 sm:max-w-none">
           <MajorCategoryBadge name={r.major} category={r.majorCategory} size="xs" />
           <Link href={`/majors/${r.majorId}`} className="truncate font-medium text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)]">
@@ -198,8 +198,8 @@ export function TrendExplorer({
       dataIndex: 'minScore',
       key: 'minScore',
       align: 'right',
-      sorter: (a, b) => a.minScore - b.minScore,
-      render: (_, r) => (
+      sorter: (a, b) => (a?.minScore ?? 0) - (b?.minScore ?? 0),
+      render: (_: unknown, r: PublishedMinScoreRow) => (
         <span className="tnum font-semibold text-[var(--c-emerald)]">
           {r.minScore}{r.totalScore ? <span className="font-normal text-[var(--c-muted-fg)]">/{r.totalScore}</span> : null}
         </span>
@@ -212,7 +212,7 @@ export function TrendExplorer({
       dataIndex: 'specialMinScore',
       key: 'spec',
       align: 'right',
-      sorter: (a, b) => (a.specialMinScore ?? 0) - (b.specialMinScore ?? 0),
+      sorter: (a, b) => (a?.specialMinScore ?? 0) - (b?.specialMinScore ?? 0),
       render: (v) => <span className="tnum font-semibold text-[var(--c-amber)]">{v ?? '—'}</span>,
     },
     { title: t('退役最低分', 'Vet Min'), dataIndex: 'veteranMinScore', key: 'vet', align: 'right', render: (v) => <span className="tnum">{v ?? '—'}</span> },
@@ -220,26 +220,26 @@ export function TrendExplorer({
       title: t('普通计划/报名', 'Quota / Apps'),
       key: 'pa',
       align: 'right',
-      render: (_, r) => <span className="tnum">{fmt(r.planRegular)} / {fmt(r.applicants)}</span>,
+      render: (_: unknown, r: PublishedMinScoreRow) => <span className="tnum">{fmt(r.planRegular)} / {fmt(r.applicants)}</span>,
     },
     {
       title: t('计划/报名', 'Ratio'),
       dataIndex: 'planRatePct',
       key: 'rate',
       align: 'right',
-      sorter: (a, b) => (a.planRatePct ?? 0) - (b.planRatePct ?? 0),
+      sorter: (a, b) => (a?.planRatePct ?? 0) - (b?.planRatePct ?? 0),
       render: (v) => <span className={cn('tnum font-semibold', getRateTextClass(v))}>{v != null ? `${v}%` : '—'}</span>,
     },
   ];
 
-  const schoolLineColumns: ColumnsType<SchoolLineRow> = [
+  const schoolLineColumns: DataTableColumn<SchoolLineRow>[] = [
     {
       title: t('招生高校', 'University'),
       dataIndex: 'school',
       key: 'school',
       fixed: 'left',
       width: 172,
-      render: (_, s) => (
+      render: (_: unknown, s: SchoolLineRow) => (
         <Link href={`/schools/${s.schoolId}`} className="inline-flex max-w-[156px] items-center gap-2 font-medium text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] sm:max-w-none">
           <SchoolEmblem schoolId={s.schoolId} badge={s.badge} name={s.school} type={s.type} size="xs" />
           <span className="truncate">{trSchool(s.school)}</span>
@@ -254,9 +254,9 @@ export function TrendExplorer({
       key: 'minRange',
       align: 'right',
       width: 136,
-      render: (_, s) =>
+      render: (_: unknown, s: SchoolLineRow) =>
         s.minScoreRange ? (
-          <span className="tnum inline-flex items-center rounded-sm border border-[var(--c-emerald)]/50 px-2 py-0.5 text-xs font-semibold text-[var(--c-emerald)]">
+          <span className="tnum inline-flex items-center rounded-sm bg-[var(--c-emerald-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--c-emerald)]">
             {s.minScoreRange[0]}—{s.minScoreRange[1]}{t(' 分', '')}
           </span>
         ) : (
@@ -268,7 +268,7 @@ export function TrendExplorer({
       key: 'src',
       align: 'right',
       width: 80,
-      render: (_, s) =>
+      render: (_: unknown, s: SchoolLineRow) =>
         s.sourceUrl ? (
           <ExternalActionLink href={s.sourceUrl}>{t('公告', 'Notice')}</ExternalActionLink>
         ) : '—',
@@ -513,23 +513,29 @@ export function TrendExplorer({
                   />
                 </div>
               ) : juniorMajor.length < 2 ? (
-                <Alert
+                <Banner
                   type="info"
-                  showIcon
+                  fullMode={false}
+                  bordered
+                  closeIcon={null}
                   title={t('尚未设置你的专科专业', 'No associate major selected yet')}
-                  description={t(
-                    '在「查可报」或「择校分析」选择专科专业后，这里会自动联动展示对口赛道的历年公/民办计划演变。',
-                    'Pick your associate major in Eligibility or Analysis to unlock your personalized multi-year public/private quota trend here.',
-                  )}
-                  action={
-                    <div className="flex flex-wrap gap-2">
-                      <Link href="/analysis"><Button type="primary" size="small">{t('去择校分析', 'Open Analysis')}</Button></Link>
-                      <Link href="/eligible"><Button size="small">{t('去查可报', 'Check Eligibility')}</Button></Link>
+                  description={
+                    <div className="space-y-2.5">
+                      <p>
+                        {t(
+                          '在「查可报」或「择校分析」选择专科专业后，这里会自动联动展示对口赛道的历年公/民办计划演变。',
+                          'Pick your associate major in Eligibility or Analysis to unlock your personalized multi-year public/private quota trend here.',
+                        )}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <Link href="/analysis"><Button theme="solid" type="primary" size="small">{t('去择校分析', 'Open Analysis')}</Button></Link>
+                        <Link href="/eligible"><Button theme="light" type="tertiary" size="small">{t('去查可报', 'Check Eligibility')}</Button></Link>
+                      </div>
                     </div>
                   }
                 />
               ) : loadingMine ? (
-                <Skeleton active paragraph={{ rows: 4 }} />
+                <Skeleton active loading placeholder={<Skeleton.Paragraph rows={4} />} />
               ) : (
                 <div className="space-y-3">
                   <div className="tnum flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--c-fg-sub)]">
@@ -566,9 +572,11 @@ export function TrendExplorer({
 
         {/* 其余 4 个纯文本/表格标签保持挂载并通过 CSS 显隐，确保静态 HTML 完整输出分数线、政策细则与院校变迁供检索收录 */}
         <div className={sectionTab === 'scores2026' ? 'soft-fade space-y-10' : 'hidden'}>
-            <Alert
+            <Banner
               type="warning"
-              showIcon
+              fullMode={false}
+              bordered
+              closeIcon={null}
               title={t('2026 分数公布口径说明', '2026 Score Disclosure Scope')}
               description={t(
                 '全省 48 所在招高校均公布了「单科最低控制线」（英语 ≥ 30 分，专业课 ≥ 卷面 30%）；其中仅湖北师范大学公布了完整分专业总分录取线（15 个专业），其余 47 校拟录取名单不含成绩。',
@@ -599,7 +607,7 @@ export function TrendExplorer({
                   <div className="hidden md:block">
                     <DataTable<PublishedMinScoreRow>
                       flush
-                      rowKey={(r) => `${r.schoolId}-${r.majorId}`}
+                      rowKey={(r) => `${r?.schoolId ?? ''}-${r?.majorId ?? ''}`}
                       columns={minScoreColumns}
                       dataSource={publishedMinScores}
                     />
@@ -665,7 +673,7 @@ export function TrendExplorer({
                       size="small"
                       value={lineTypeFilter}
                       onChange={(v) => setLineTypeFilter(String(v))}
-                      className="zsb-seg-mobile-block"
+                      mobileBlock
                       options={[
                         { value: 'all', label: t(`全部 (${schoolLines.length})`, `All (${schoolLines.length})`) },
                         { value: '公办', label: t(`公办 (${schoolLines.filter((s) => s.type === '公办').length})`, `Public (${schoolLines.filter((s) => s.type === '公办').length})`) },
@@ -675,11 +683,11 @@ export function TrendExplorer({
                   </div>
                   <Input
                     size="small"
-                    allowClear
+                    showClear
                     prefix={<Search size={14} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
                     placeholder={t('搜高校、城市或控线', 'Search school, city, or floor')}
                     value={lineQuery}
-                    onChange={(e) => setLineQuery(e.target.value)}
+                    onChange={(val) => setLineQuery(val)}
                     className="w-full sm:w-[220px]"
                   />
                 </div>
@@ -777,31 +785,33 @@ export function TrendExplorer({
                   ))}
                 </div>
 
-                <Collapse
-                  defaultActiveKey={['0', '1']}
-                  items={[
-                    { title: t('四类考生报考资格', 'Eligibility for 4 Candidate Tracks'), summary: t('普通 / 专项 / 退役士兵 / 技能大赛免试', 'Regular / Special / Veterans / Skills'), text: isEn ? POLICY_2026_EN.eligibility : latest.policy.eligibility },
-                    { title: t('四类计划分配与调剂规则', 'Quota Allocation & Adjustment'), summary: t('专项未录可转普通，技能单列不调剂', 'Unmatched Special falls back to Regular'), text: isEn ? POLICY_2026_EN.categories : latest.policy.categories },
-                    { title: t('网上报名、审核与志愿更正', 'Registration, Review & Correction'), summary: isEn ? 'zsb.e21.cn / Mar 2026' : (latest.regTime ?? 'zsb.e21.cn'), text: isEn ? POLICY_2026_EN.review : `${latest.regTime ?? ''}\n${latest.policy.review ?? ''}` },
-                    { title: t('考试科目、分值与禁设题型', 'Subjects, Scoring & Format Bans'), summary: isEn ? 'English 100 + Major (No MCQ)' : (latest.examTime ?? '英语 100 分 + 专业课'), text: isEn ? POLICY_2026_EN.exams : `${latest.examTime ?? ''}\n${latest.examSubjects ?? ''}` },
-                    { title: t('双单科控线、录取顺序与补录', 'Floors, Admission Order & Clearing'), summary: t('首轮未完成计划统一补录（按英语排序）', 'Clearing ranked by English score'), text: isEn ? POLICY_2026_EN.admission : latest.policy.admission },
-                    { title: t('学制、毕业证、报名费与学费', 'Duration, Diploma, Fees & Tuition'), summary: t('全日制本科 2 年，标注专科起点', '2-year full-time bachelor'), text: isEn ? POLICY_2026_EN.feesAndStudy : `${latest.policy.durationYears ?? ''}\n${latest.policy.fee ?? ''}\n${latest.policy.tuitionAid ?? ''}` },
-                  ].filter((item) => item.text && item.text.trim()).map((item, idx) => ({
-                    key: String(idx),
-                    forceRender: true,
-                    label: (
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-base font-semibold text-[var(--c-fg)]">{item.title}</span>
-                        <span className="hidden truncate text-xs text-[var(--c-muted-fg)] sm:inline">{item.summary}</span>
-                      </div>
-                    ),
-                    children: (
-                      <p className="max-w-[72ch] whitespace-pre-line text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)] sm:text-base">
-                        {item.text?.trim()}
-                      </p>
-                    ),
-                  }))}
-                />
+                <div className="semi-card overflow-hidden">
+                  <Collapse defaultActiveKey={['0', '1']} keepDOM>
+                    {[
+                      { title: t('四类考生报考资格', 'Eligibility for 4 Candidate Tracks'), summary: t('普通 / 专项 / 退役士兵 / 技能大赛免试', 'Regular / Special / Veterans / Skills'), text: isEn ? POLICY_2026_EN.eligibility : latest.policy.eligibility },
+                      { title: t('四类计划分配与调剂规则', 'Quota Allocation & Adjustment'), summary: t('专项未录可转普通，技能单列不调剂', 'Unmatched Special falls back to Regular'), text: isEn ? POLICY_2026_EN.categories : latest.policy.categories },
+                      { title: t('网上报名、审核与志愿更正', 'Registration, Review & Correction'), summary: isEn ? 'zsb.e21.cn / Mar 2026' : (latest.regTime ?? 'zsb.e21.cn'), text: isEn ? POLICY_2026_EN.review : `${latest.regTime ?? ''}\n${latest.policy.review ?? ''}` },
+                      { title: t('考试科目、分值与禁设题型', 'Subjects, Scoring & Format Bans'), summary: isEn ? 'English 100 + Major (No MCQ)' : (latest.examTime ?? '英语 100 分 + 专业课'), text: isEn ? POLICY_2026_EN.exams : `${latest.examTime ?? ''}\n${latest.examSubjects ?? ''}` },
+                      { title: t('双单科控线、录取顺序与补录', 'Floors, Admission Order & Clearing'), summary: t('首轮未完成计划统一补录（按英语排序）', 'Clearing ranked by English score'), text: isEn ? POLICY_2026_EN.admission : latest.policy.admission },
+                      { title: t('学制、毕业证、报名费与学费', 'Duration, Diploma, Fees & Tuition'), summary: t('全日制本科 2 年，标注专科起点', '2-year full-time bachelor'), text: isEn ? POLICY_2026_EN.feesAndStudy : `${latest.policy.durationYears ?? ''}\n${latest.policy.fee ?? ''}\n${latest.policy.tuitionAid ?? ''}` },
+                    ].filter((item) => item.text && item.text.trim()).map((item, idx) => (
+                      <Collapse.Panel
+                        key={String(idx)}
+                        itemKey={String(idx)}
+                        header={
+                          <div className="flex flex-1 items-center justify-between gap-3">
+                            <span className="text-base font-semibold text-[var(--c-fg)]">{item.title}</span>
+                            <span className="hidden truncate text-xs text-[var(--c-muted-fg)] sm:inline">{item.summary}</span>
+                          </div>
+                        }
+                      >
+                        <p className="max-w-[72ch] whitespace-pre-line text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)] sm:text-base">
+                          {item.text?.trim()}
+                        </p>
+                      </Collapse.Panel>
+                    ))}
+                  </Collapse>
+                </div>
               </section>
             )}
 
@@ -954,29 +964,22 @@ export function TrendExplorer({
                       <p><strong className="font-medium text-[var(--c-fg)]">{t('志愿：', 'Choices: ')}</strong>{r.volunteerRule ?? '—'}</p>
                     </div>
                     {r.policy && (
-                      <Collapse
-                        ghost
-                        size="small"
-                        destroyOnHidden
-                        className="inline-collapse"
-                        items={[
-                          {
-                            key: 'pol',
-                            label: (
-                              <span className="text-sm font-medium text-[var(--c-accent)]">
-                                {t('展开当年报考条件、录取规则与收费标准', 'Expand eligibility, admission rules & fees')}
-                              </span>
-                            ),
-                            children: (
-                              <div className="space-y-2 rounded-sm border border-[var(--c-border)] bg-[var(--c-bg)] p-3.5 text-sm leading-relaxed text-[var(--c-fg-sub)]">
-                                {r.policy.eligibility && <p><strong className="font-medium text-[var(--c-fg)]">{t('报考条件：', 'Eligibility: ')}</strong>{r.policy.eligibility}</p>}
-                                {r.policy.admission && <p><strong className="font-medium text-[var(--c-fg)]">{t('录取规则：', 'Admission: ')}</strong>{r.policy.admission}</p>}
-                                {r.policy.fee && <p><strong className="font-medium text-[var(--c-fg)]">{t('报名费：', 'Fees: ')}</strong>{r.policy.fee}</p>}
-                              </div>
-                            ),
-                          },
-                        ]}
-                      />
+                      <Collapse keepDOM={false} className="inline-collapse">
+                        <Collapse.Panel
+                          itemKey="pol"
+                          header={
+                            <span className="text-sm font-medium text-[var(--c-accent)]">
+                              {t('展开当年报考条件、录取规则与收费标准', 'Expand eligibility, admission rules & fees')}
+                            </span>
+                          }
+                        >
+                          <div className="space-y-2 rounded-md border border-[var(--c-border)] bg-[var(--c-surface)]/55 p-3.5 text-sm leading-relaxed text-[var(--c-fg-sub)]">
+                            {r.policy.eligibility && <p><strong className="font-medium text-[var(--c-fg)]">{t('报考条件：', 'Eligibility: ')}</strong>{r.policy.eligibility}</p>}
+                            {r.policy.admission && <p><strong className="font-medium text-[var(--c-fg)]">{t('录取规则：', 'Admission: ')}</strong>{r.policy.admission}</p>}
+                            {r.policy.fee && <p><strong className="font-medium text-[var(--c-fg)]">{t('报名费：', 'Fees: ')}</strong>{r.policy.fee}</p>}
+                          </div>
+                        </Collapse.Panel>
+                      </Collapse>
                     )}
                   </div>
                 </li>

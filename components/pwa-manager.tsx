@@ -3,7 +3,7 @@
 // PWA Service Worker 注册、离线状态感知与 manifest.json 数据版本更新轻提示。
 
 import { useEffect, useState } from 'react';
-import { Button } from 'antd';
+import { Button } from '@douyinfe/semi-ui';
 import { RefreshCw, WifiOff, X } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { withBase } from '@/lib/zsb/base-path';
@@ -78,7 +78,7 @@ export function PwaManager() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex max-w-[calc(100vw-32px)] items-center gap-2.5 rounded-md border border-[var(--c-border-strong)] bg-[var(--c-card)] px-3.5 py-2 text-xs md:bottom-5"
+      className="semi-card fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex max-w-[calc(100vw-32px)] items-center gap-2.5 px-3.5 py-2 text-xs md:bottom-5"
     >
       {updateReady ? (
         <>
@@ -87,6 +87,7 @@ export function PwaManager() {
             {t('招考数据已更新，刷新获取最新内容', 'Admissions data updated. Refresh to load.')}
           </span>
           <Button
+            theme="solid"
             type="primary"
             size="small"
             onClick={() => window.location.reload()}

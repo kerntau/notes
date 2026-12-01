@@ -1,8 +1,8 @@
 'use client';
 
-// 计划 × 报名 × 计划/报名比紧凑指标块：桌面端靠右纵排，移动端通栏三格。
+// 计划 × 报名 × 计划/报名比紧凑指标块：桌面端靠右纵排，移动端通栏圆角三格。
 
-import { Progress, Tooltip } from 'antd';
+import { Progress, Tooltip } from '@douyinfe/semi-ui';
 import { useI18n } from '@/lib/i18n';
 import { getRateVisual } from '@/lib/zsb/metrics';
 import { cn } from './cn';
@@ -31,8 +31,8 @@ export function PlanMetric({
   const tooltipText = [rv.hint, rateScopeNote].filter(Boolean).join(isEn ? '; ' : '；');
 
   return (
-    <div className="tnum shrink-0 sm:w-[164px]">
-      <div className="grid grid-cols-3 divide-x divide-[var(--c-border)] border-y border-[var(--c-border)] bg-[var(--c-bg)] py-2 text-center sm:hidden">
+    <div className="tnum shrink-0 sm:w-[168px]">
+      <div className="grid grid-cols-3 divide-x divide-[var(--c-border)] rounded-md border border-[var(--c-border)] bg-[var(--c-surface)]/75 py-2 text-center sm:hidden">
         <div className="px-2">
           <p className="truncate text-xs text-[var(--c-muted-fg)]">{planLabel}</p>
           <p className="mt-0.5 text-base font-semibold text-[var(--c-fg)]">{fmt(plan)}</p>
@@ -62,7 +62,7 @@ export function PlanMetric({
 
         {hideRateReason ? (
           <Tooltip
-            title={t(
+            content={t(
               '全省网报人数按普通考生分专业统计，专项/退役/技能赛道无对应分专业网报明细，不混算报录比',
               'Provincial online applicant counts are reported for the Regular track only; Special, Veteran, and Skills tracks have no per-major applicant breakdown.',
             )}
@@ -70,8 +70,8 @@ export function PlanMetric({
             <p className="mt-2 text-right text-xs text-[var(--c-muted-fg)]">{hideRateReason}</p>
           </Tooltip>
         ) : showDemand ? (
-          <Tooltip title={tooltipText}>
-            <div className="mt-2 w-full cursor-help space-y-1">
+          <Tooltip content={tooltipText}>
+            <div className="mt-2 w-full cursor-help space-y-1.5">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="text-[var(--c-muted-fg)]">{t(`报名 ${fmt(applicants)}`, `${fmt(applicants)} apps`)}</span>
                 <span className={cn('font-semibold', rv.textClass)}>
@@ -84,10 +84,10 @@ export function PlanMetric({
               <Progress
                 percent={pctWidth}
                 showInfo={false}
-                size={['100%', 4]}
-                strokeColor={rv.stroke}
-                railColor="var(--c-surface)"
-                className="!m-0 !leading-none"
+                stroke={rv.stroke}
+                orbitStroke="var(--c-surface)"
+                style={{ height: 5 }}
+                aria-label={t('计划与报名比例', 'Quota to applicant ratio')}
               />
             </div>
           </Tooltip>

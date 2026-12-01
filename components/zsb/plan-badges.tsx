@@ -1,9 +1,9 @@
 'use client';
 
 // 计划条目共用的办学性质微标、匹配度状态标、科目元信息与网报口径说明。
-// 标签规范：方角 2px、1px 细框 + 状态圆点 + 透明底，消除淡彩胶囊墙与紫色彩色标签。
+// Semi 现代清爽风格：柔和圆角 6px + 低饱和软底色块 + 状态圆点，清晰直观、扫读效率高。
 
-import { Tooltip } from 'antd';
+import { Tooltip } from '@douyinfe/semi-ui';
 import { useI18n } from '@/lib/i18n';
 import type { Locale } from '@/lib/ui-settings';
 import { describeEnglishWeight, getStabilityMeta } from '@/lib/zsb/metrics';
@@ -20,6 +20,7 @@ export const MATCH_META: Record<
     shortLabelEn: string;
     dotClass: string;
     borderClass: string;
+    bgClass: string;
     textClass: string;
   }
 > = {
@@ -29,7 +30,8 @@ export const MATCH_META: Record<
     labelEn: 'Direct Match',
     shortLabelEn: 'Direct',
     dotClass: 'bg-[var(--c-emerald)]',
-    borderClass: 'border-[var(--c-emerald)]/50',
+    borderClass: 'border-transparent',
+    bgClass: 'bg-[var(--c-emerald-soft)]',
     textClass: 'text-[var(--c-emerald)]',
   },
   category: {
@@ -38,7 +40,8 @@ export const MATCH_META: Record<
     labelEn: 'Category Match',
     shortLabelEn: 'Category',
     dotClass: 'bg-[var(--c-accent)]',
-    borderClass: 'border-[var(--c-accent)]/50',
+    borderClass: 'border-transparent',
+    bgClass: 'bg-[var(--c-accent-soft)]',
     textClass: 'text-[var(--c-accent)]',
   },
   unrestricted: {
@@ -47,12 +50,13 @@ export const MATCH_META: Record<
     labelEn: 'Open Major',
     shortLabelEn: 'Open',
     dotClass: 'bg-[var(--c-fg-sub)]',
-    borderClass: 'border-[var(--c-border-strong)]',
+    borderClass: 'border-transparent',
+    bgClass: 'bg-[var(--c-surface)]',
     textClass: 'text-[var(--c-fg-sub)]',
   },
 };
 
-/** 办学性质微标：方角 2px、透明底 1px 细框 + 圆点，零淡彩填充。 */
+/** 办学性质微标：低饱和软底徽章 + 精致状态点。 */
 export function SchoolTypeTag({
   type,
   className,
@@ -66,10 +70,10 @@ export function SchoolTypeTag({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-sm border px-1.5 py-0.5 text-xs font-medium leading-4',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium leading-4',
         isPublic
-          ? 'border-[var(--c-emerald)]/50 text-[var(--c-emerald)]'
-          : 'border-[var(--c-border-strong)] text-[var(--c-fg-sub)]',
+          ? 'bg-[var(--c-accent-soft)] text-[var(--c-accent)]'
+          : 'bg-[var(--c-surface)] text-[var(--c-fg-sub)]',
         className,
       )}
     >
@@ -77,7 +81,7 @@ export function SchoolTypeTag({
         aria-hidden
         className={cn(
           'inline-block h-1.5 w-1.5 shrink-0 rounded-full',
-          isPublic ? 'bg-[var(--c-emerald)]' : 'bg-[var(--c-muted-fg)]',
+          isPublic ? 'bg-[var(--c-accent)]' : 'bg-[var(--c-muted-fg)]',
         )}
       />
       <span>{trSchoolType(type)}</span>
@@ -85,7 +89,7 @@ export function SchoolTypeTag({
   );
 }
 
-/** 专科可报匹配度主状态标：方角 2px、透明底细框 + 圆点 + 文字。 */
+/** 专科可报匹配度主状态标：柔和软底徽章 + 状态点。 */
 export function MatchLevelTag({
   level,
   reason,
@@ -103,8 +107,8 @@ export function MatchLevelTag({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-sm border px-1.5 py-0.5 text-xs font-medium leading-4',
-        meta.borderClass,
+        'inline-flex shrink-0 items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium leading-4',
+        meta.bgClass,
         meta.textClass,
       )}
     >
@@ -151,8 +155,7 @@ export function buildRateScopeNote({
 }
 
 /**
- * 渲染英语分值占比 + 专业课/教材稳定性元信息：
- * 去除中点串，采用清爽间距与竖线分隔，仅在教材/科目发生变动时以琥珀色提示风险。
+ * 渲染英语分值占比 + 专业课/教材稳定性元信息。
  */
 export function ExamMetaTags({
   examStability,
@@ -178,7 +181,7 @@ export function ExamMetaTags({
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2.5 text-sm">
       {weight && (
-        <Tooltip title={weight.detail}>
+        <Tooltip content={weight.detail}>
           <span className="cursor-help text-[var(--c-muted-fg)] underline decoration-dotted underline-offset-2">
             {weight.short}
           </span>
@@ -188,7 +191,7 @@ export function ExamMetaTags({
         <span className="h-3 w-px bg-[var(--c-border-strong)]" aria-hidden />
       )}
       {stability && (
-        <Tooltip title={stability.tip}>
+        <Tooltip content={stability.tip}>
           <span
             className={cn(
               'inline-flex cursor-help items-center gap-1',

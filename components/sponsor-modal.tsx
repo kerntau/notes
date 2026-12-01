@@ -1,10 +1,11 @@
 'use client';
 
-// 开源免费声明与作者赞赏弹窗：现代数据编辑克制排版。
+// 开源免费声明与作者赞赏弹窗：Semi 现代清爽排版。
 
 import { useState } from 'react';
-import { Button, Modal, Segmented } from 'antd';
+import { Button, Modal } from '@douyinfe/semi-ui';
 import { Coffee } from 'lucide-react';
+import { Segmented } from '@/components/ui/segmented';
 import { useI18n } from '@/lib/i18n';
 import { withBase } from '@/lib/zsb/base-path';
 import { AUTHOR_WECHAT } from './promo-modal';
@@ -26,6 +27,7 @@ export function SponsorTrigger({
   const [open, setOpen] = useState(false);
   const [channel, setChannel] = useState<PayChannel>('wechat');
   const displayLabel = label ?? t('请作者喝杯咖啡', 'Buy the author a coffee');
+  const semiSize = size === 'middle' ? 'default' : size;
 
   return (
     <>
@@ -33,15 +35,16 @@ export function SponsorTrigger({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--c-border-strong)] bg-[var(--c-bg)] px-2.5 text-xs font-medium text-[var(--c-fg-sub)] transition-colors hover:border-[var(--c-fg)] hover:text-[var(--c-fg)]"
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-[var(--c-surface)] px-2.5 text-xs font-medium text-[var(--c-fg-sub)] transition-colors hover:bg-[var(--c-muted)] hover:text-[var(--c-fg)]"
         >
           <Coffee size={13} strokeWidth={1.85} className="shrink-0 text-[var(--c-muted-fg)]" aria-hidden />
           <span>{displayLabel}</span>
         </button>
       ) : (
         <Button
-          type="default"
-          size={size}
+          theme="light"
+          type="tertiary"
+          size={semiSize}
           block={block}
           icon={<Coffee size={14} strokeWidth={1.85} aria-hidden />}
           onClick={() => setOpen(true)}
@@ -52,12 +55,12 @@ export function SponsorTrigger({
       )}
 
       <Modal
-        open={open}
+        visible={open}
         onCancel={() => setOpen(false)}
         footer={null}
         width={420}
         centered
-        destroyOnHidden
+        keepDOM={false}
         title={
           <div className="flex items-center gap-2">
             <Coffee size={16} strokeWidth={1.85} className="text-[var(--c-accent)]" aria-hidden />
@@ -67,7 +70,7 @@ export function SponsorTrigger({
           </div>
         }
       >
-        <div className="space-y-4 pt-2">
+        <div className="space-y-4 pt-2 pb-2">
           <p className="text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)]">
             {t(
               '面向 2027 届湖北专升本考生公益开源、免费使用。若这份招考数据整理帮到了你，欢迎随心赞赏支持后续简章校对与维护。',
@@ -85,8 +88,8 @@ export function SponsorTrigger({
             ]}
           />
 
-          <div className="flex flex-col items-center rounded-sm border border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-5">
-            <div className="w-[196px] overflow-hidden rounded-sm border border-[var(--c-border)] bg-white p-1.5">
+          <div className="flex flex-col items-center rounded-lg border border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-5">
+            <div className="w-[196px] overflow-hidden rounded-md border border-[var(--c-border)] bg-white p-1.5">
               {channel === 'wechat' ? (
                 <picture className="block w-full">
                   <source srcSet={withBase('/images/sponsor-wechat.webp')} type="image/webp" />

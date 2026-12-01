@@ -6,37 +6,36 @@ import { useEffect, useRef, useState } from 'react';
 import type { ECharts } from 'echarts/core';
 import { useUiSettings } from '@/lib/ui-settings';
 
-// 双色克制体系：主系列钴蓝 / 墨色，辅系列 30% 透明度，第三系列用墨色虚线或语义色
-const LIGHT_PALETTE = ['#2b4eff', '#0e0f11', 'rgba(14, 15, 17, 0.30)', '#0f7a5a', '#b45309'];
-const DARK_PALETTE = ['#7c93ff', '#f4f4f2', 'rgba(244, 244, 242, 0.32)', '#4ade9e', '#f0b429'];
+// Semi 现代高对比双色体系：品牌蓝 / 青绿 / 深墨与柔和辅色
+const LIGHT_PALETTE = ['#0064fa', '#00897b', 'rgba(28, 31, 35, 0.28)', '#d97706', '#e53935'];
+const DARK_PALETTE = ['#4493ff', '#2dd4bf', 'rgba(244, 245, 247, 0.30)', '#ffb02e', '#ff6b57'];
 
-// 将传入的旧色值或语义色统一映射为高对比度现代编辑色板（消除发灰的低对比度灰柱）
 const LIGHT_COLOR_MAP: Record<string, string> = {
-  '#1c5bd6': '#2b4eff',
-  '#2b4eff': '#2b4eff',
-  '#0f8564': '#2b4eff',
-  '#0f7a5a': '#0f7a5a',
-  '#d46b17': '#0e0f11',
-  '#b45309': '#b45309',
-  '#9fb3d1': 'rgba(14, 15, 17, 0.28)',
-  '#cbd5e1': 'rgba(14, 15, 17, 0.28)',
-  '#94a3b8': '#5a5f66',
-  '#cf342b': '#c8332b',
-  '#0e0f11': '#0e0f11',
+  '#1c5bd6': '#0064fa',
+  '#2b4eff': '#0064fa',
+  '#0f8564': '#00897b',
+  '#0f7a5a': '#00897b',
+  '#d46b17': '#1c1f23',
+  '#b45309': '#d97706',
+  '#9fb3d1': 'rgba(28, 31, 35, 0.26)',
+  '#cbd5e1': 'rgba(28, 31, 35, 0.26)',
+  '#94a3b8': '#6b7280',
+  '#cf342b': '#e53935',
+  '#0e0f11': '#1c1f23',
 };
 
 const DARK_COLOR_MAP: Record<string, string> = {
-  '#1c5bd6': '#7c93ff',
-  '#2b4eff': '#7c93ff',
-  '#0f8564': '#7c93ff',
-  '#0f7a5a': '#4ade9e',
-  '#d46b17': '#f4f4f2',
-  '#b45309': '#f0b429',
-  '#9fb3d1': 'rgba(244, 244, 242, 0.30)',
-  '#cbd5e1': 'rgba(244, 244, 242, 0.30)',
-  '#94a3b8': '#a3a6ad',
-  '#cf342b': '#f87171',
-  '#0e0f11': '#f4f4f2',
+  '#1c5bd6': '#4493ff',
+  '#2b4eff': '#4493ff',
+  '#0f8564': '#2dd4bf',
+  '#0f7a5a': '#2dd4bf',
+  '#d46b17': '#f4f5f7',
+  '#b45309': '#ffb02e',
+  '#9fb3d1': 'rgba(244, 245, 247, 0.28)',
+  '#cbd5e1': 'rgba(244, 245, 247, 0.28)',
+  '#94a3b8': '#aeb4be',
+  '#cf342b': '#ff6b57',
+  '#0e0f11': '#f4f5f7',
 };
 
 export type SeriesInput = {
@@ -319,7 +318,7 @@ export function SimpleChart({
           borderColor: colors.tooltipBorder,
           borderWidth: 1,
           padding: [10, 12],
-          extraCssText: `border-radius: 4px; box-shadow: ${colors.tooltipShadow};`,
+          extraCssText: `border-radius: 10px; box-shadow: ${colors.tooltipShadow};`,
           textStyle: { color: colors.fg, fontSize: 12 },
           axisPointer: {
             type: series.some((s) => s.type === 'bar') ? 'shadow' : 'line',
@@ -397,7 +396,7 @@ export function SimpleChart({
               {
                 type: 'value',
                 axisLabel: { color: colors.muted, fontSize: 12, formatter: (v: number) => formatY(v, unit) },
-                splitLine: { lineStyle: { color: colors.splitLine, type: 'solid' } },
+                splitLine: { lineStyle: { color: colors.splitLine, type: 'dashed' } },
               },
               {
                 type: 'value',
@@ -409,7 +408,7 @@ export function SimpleChart({
           : {
               type: 'value',
               axisLabel: { color: colors.muted, fontSize: 12, formatter: (v: number) => formatY(v, unit) },
-              splitLine: { lineStyle: { color: colors.splitLine, type: 'solid' } },
+              splitLine: { lineStyle: { color: colors.splitLine, type: 'dashed' } },
             },
         series: series.map((s, idx) => {
           const color = resolveColor(s.color, idx);
@@ -427,7 +426,7 @@ export function SimpleChart({
               data: s.data,
               itemStyle: {
                 color,
-                borderRadius: s.stack ? [0, 0, 0, 0] : [2, 2, 0, 0],
+                borderRadius: s.stack ? [0, 0, 0, 0] : [5, 5, 0, 0],
               },
               ...attachMarkLine,
             };
@@ -456,7 +455,7 @@ export function SimpleChart({
                   }
                 : val,
             ),
-            smooth: 0.1,
+            smooth: 0.25,
             showSymbol: xData.length <= 16,
             symbol: 'circle',
             symbolSize: isNarrow ? 5 : 6,

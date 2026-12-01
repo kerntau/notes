@@ -15,14 +15,14 @@ const wideMaxWidth = (line) => {
 
 const RULES = [
   { name: '字号写死', test: /text-\[\d+px\]/ },
-  { name: '圆角越级', test: /rounded-(xl|2xl|3xl)\b/ },
+  { name: '圆角越级', test: /rounded-(2xl|3xl)\b/ },
   { name: '版心写死', test: /max-w-\[\d+px\]/, when: wideMaxWidth },
-  { name: '旧组件库', test: /@\/components\/tremor/ },
+  { name: '旧组件库', test: /@\/components\/tremor|from ['"]antd['"]/ },
   { name: '硬编码色值', test: /(?:bg|text|border)-\[#[0-9a-fA-F]{3,8}\]/ },
   { name: '箭头图标不统一（统一使用 ActionLink / ChevronRight）', test: /\bArrowRight\b/ },
   { name: '外链图标散写（统一使用 ExternalActionLink）', test: /\bExternalLink\b/ },
   { name: '表格原语散写（统一使用 DataTable）', test: /<Table\b/ },
-  { name: '折叠栏内联覆盖（统一使用 inline-collapse 类）', test: /\[&_\.ant-collapse-/ },
+  { name: '折叠栏内联覆盖（统一使用 inline-collapse 类）', test: /\[&_\.(?:ant|semi)-collapse-/ },
 ];
 
 function walk(dir) {

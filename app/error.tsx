@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Button } from 'antd';
+import { Button } from '@douyinfe/semi-ui';
 import {
   AlertTriangle,
   Check,
@@ -115,6 +115,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         {/* 居中主操作栏 */}
         <div className="mt-6 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
           <Button
+            theme="solid"
             type="primary"
             size="large"
             loading={reloading}
@@ -130,6 +131,8 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
 
           <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:gap-3">
             <Button
+              theme="light"
+              type="tertiary"
               size="large"
               loading={reloading}
               icon={<RotateCcw size={15} strokeWidth={1.9} aria-hidden />}
@@ -140,6 +143,8 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
             </Button>
             <Link href="/" className="w-full sm:w-auto">
               <Button
+                theme="light"
+                type="tertiary"
                 size="large"
                 icon={<Home size={15} strokeWidth={1.9} aria-hidden />}
                 className="w-full sm:w-auto"

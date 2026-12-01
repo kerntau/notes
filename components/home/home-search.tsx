@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AutoComplete, Button, Input, Segmented } from 'antd';
+import { AutoComplete, Button } from '@douyinfe/semi-ui';
 import { Search } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { loadMajors, loadSchools, loadVocationalIndex } from '@/lib/zsb/data';
 import { scoreFuzzyMatch } from '@/lib/zsb/fuzzy-match';
 import { useZsbPrefs } from '@/lib/zsb/store';
 import { MajorCategoryBadge, SchoolEmblem } from '@/components/ui/domain-badges';
+import { Segmented } from '@/components/ui/segmented';
 
 type SearchMode = 'eligible' | 'school' | 'major';
 type JuniorHit = { name: string; meta: string; py?: string; pyInit?: string; aliases?: string[] };
@@ -23,6 +24,16 @@ type EntityHit = {
   badge?: string | null;
   type?: string | null;
   category?: string | null;
+};
+
+type SuggestItem = {
+  value: string;
+  displayValue: string;
+  tag: string;
+  sub?: string;
+  route?: string;
+  isJunior?: boolean;
+  entity?: EntityHit;
 };
 
 const HOT_BY_MODE: Record<SearchMode, string[]> = {
@@ -154,10 +165,10 @@ export function HomeSearch() {
     goEligible(q);
   }
 
-  const options = useMemo(() => {
+  const suggestions: SuggestItem[] = useMemo(() => {
     const q = text.trim().toLowerCase();
     if (!q) return [];
-    const groups: { label: string; options: { value: string; label: React.ReactNode; route?: string; isJunior?: boolean }[] }[] = [];
+    const list: SuggestItem[] = [];
 
     if (mode === 'eligible') {
       const jHits = juniors
@@ -169,19 +180,14 @@ export function HomeSearch() {
         .sort((a, b) => b.score - a.score)
         .slice(0, 6)
         .map((x) => x.item);
-      if (jHits.length) {
-        groups.push({
-          label: isEn ? 'Match by Associate Major' : '按专科专业查明确可报',
-          options: jHits.map((item) => ({
-            value: item.name,
-            isJunior: true,
-            label: (
-              <div className="flex items-center justify-between gap-3 py-0.5">
-                <span className="truncate font-medium text-[var(--c-fg)]">{trJuniorMajor(item.name)}</span>
-                <span className="tnum hidden shrink-0 text-xs text-[var(--c-muted-fg)] sm:inline">{item.meta}</span>
-              </div>
-            ),
-          })),
+
+      for (const item of jHits) {
+        list.push({
+          value: item.name,
+          displayValue: trJuniorMajor(item.name),
+          tag: isEn ? 'Associate' : '专科查可报',
+          sub: item.meta,
+          isJunior: true,
         });
       }
     }
@@ -204,51 +210,32 @@ export function HomeSearch() {
       .slice(0, 6)
       .map((x) => x.item);
 
-    if (eHits.length) {
-      groups.push({
-        label:
-          mode === 'school'
-            ? (isEn ? 'University Profiles' : '直达招生院校主页')
-            : mode === 'major'
-              ? (isEn ? 'Bachelor Major Profiles' : '直达本科专业档案')
-              : (isEn ? 'Schools & Majors' : '直达院校 / 本科专业档案'),
-        options: eHits.map((e) => ({
-          value: `${e.kind}:${e.id}`,
-          route: e.kind === 'school' ? `/schools/${e.id}` : `/majors/${e.id}`,
-          label: (
-            <div className="flex items-center justify-between gap-3 py-0.5">
-              <span className="inline-flex min-w-0 items-center gap-2">
-                {e.kind === 'school' ? (
-                  <SchoolEmblem schoolId={e.id} badge={e.badge} name={e.name} type={e.type} size="xs" />
-                ) : (
-                  <MajorCategoryBadge name={e.name} category={e.category} size="xs" />
-                )}
-                <span className="truncate font-medium text-[var(--c-fg)]">
-                  {e.kind === 'school' ? trSchool(e.name) : trMajor(e.name)}
-                </span>
-              </span>
-              <span className="tnum hidden shrink-0 text-xs text-[var(--c-muted-fg)] sm:inline">
-                {isEn && e.kind === 'school'
-                  ? [trSchoolType(e.type), e.sub.includes('·') ? trCity(e.sub.split('·')[1]?.trim()) : null].filter(Boolean).join(' · ')
-                  : e.sub}
-              </span>
-            </div>
-          ),
-        })),
+    for (const e of eHits) {
+      list.push({
+        value: `${e.kind}:${e.id}`,
+        displayValue: e.kind === 'school' ? trSchool(e.name) : trMajor(e.name),
+        tag: e.kind === 'school' ? (isEn ? 'School' : '院校') : (isEn ? 'Major' : '本科专业'),
+        sub:
+          isEn && e.kind === 'school'
+            ? [trSchoolType(e.type), e.sub.includes('·') ? trCity(e.sub.split('·')[1]?.trim()) : null].filter(Boolean).join(' · ')
+            : e.sub,
+        route: e.kind === 'school' ? `/schools/${e.id}` : `/majors/${e.id}`,
+        entity: e,
       });
     }
-    return groups;
+
+    return list;
   }, [text, mode, juniors, entities, isEn, trJuniorMajor, trSchool, trMajor, trSchoolType, trCity]);
 
   const current = modes[mode];
 
   return (
-    <div className="min-w-0 w-full max-w-[660px] space-y-2.5">
+    <div className="min-w-0 w-full max-w-[660px] space-y-3">
       <div className="w-full sm:inline-block sm:w-auto">
         <Segmented<SearchMode>
           value={mode}
           onChange={(v) => { setMode(v); setText(''); ensureIndexLoaded(); }}
-          className="zsb-seg-mobile-block"
+          mobileBlock
           options={[
             { value: 'eligible', label: modes.eligible.label },
             { value: 'school', label: modes.school.label },
@@ -259,42 +246,73 @@ export function HomeSearch() {
 
       <form
         role="search"
-        className="flex flex-col gap-2 rounded-md border border-[var(--c-border-strong)] bg-[var(--c-card)] p-1.5 transition-colors focus-within:border-[var(--c-accent)] sm:flex-row sm:items-center"
+        className="flex flex-col gap-2 rounded-lg border border-[var(--c-border-strong)] bg-[var(--c-card)] p-1.5 shadow-[var(--shadow-card)] transition-colors focus-within:border-[var(--c-accent)] sm:flex-row sm:items-center"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
         }}
       >
-        <AutoComplete
+        <AutoComplete<SuggestItem>
+          data={suggestions}
           value={text}
-          options={options}
+          size="large"
+          showClear
+          prefix={<Search size={16} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
+          placeholder={current.placeholder}
+          aria-label={current.placeholder}
+          className="w-full sm:flex-1"
+          style={{ width: '100%' }}
           onFocus={ensureIndexLoaded}
-          onChange={(v) => { ensureIndexLoaded(); setText(v); }}
-          onSelect={(val, opt) => {
-            const o = opt as { route?: string; isJunior?: boolean };
+          onChange={(v) => {
+            ensureIndexLoaded();
+            setText(typeof v === 'string' ? v : String(v ?? ''));
+          }}
+          onSelectWithObject
+          onSelect={(opt) => {
+            const o = opt as SuggestItem;
             if (o.route) {
               router.push(o.route);
               return;
             }
             if (o.isJunior) {
-              goEligible(String(val));
+              goEligible(o.value);
               return;
             }
-            submit(String(val));
+            submit(o.value);
           }}
-          className="w-full sm:flex-1"
-          popupMatchSelectWidth
+          renderSelectedItem={(opt) => (opt as SuggestItem).displayValue ?? (opt as SuggestItem).value}
+          renderItem={(opt) => {
+            const item = opt as SuggestItem;
+            const e = item.entity;
+            return (
+              <div className="flex w-full items-center justify-between gap-3 py-1">
+                <span className="inline-flex min-w-0 items-center gap-2">
+                  {e ? (
+                    e.kind === 'school' ? (
+                      <SchoolEmblem schoolId={e.id} badge={e.badge} name={e.name} type={e.type} size="xs" />
+                    ) : (
+                      <MajorCategoryBadge name={e.name} category={e.category} size="xs" />
+                    )
+                  ) : null}
+                  <span className="truncate font-medium text-[var(--c-fg)]">{item.displayValue}</span>
+                </span>
+                <span className="tnum hidden shrink-0 items-center gap-2 text-xs text-[var(--c-muted-fg)] sm:inline-flex">
+                  {item.sub && <span className="max-w-[220px] truncate">{item.sub}</span>}
+                  <span className="rounded-sm bg-[var(--c-accent-soft)] px-1.5 py-0.5 text-xs font-medium text-[var(--c-accent)]">
+                    {item.tag}
+                  </span>
+                </span>
+              </div>
+            );
+          }}
+        />
+        <Button
+          theme="solid"
+          type="primary"
+          size="large"
+          htmlType="submit"
+          className="min-h-[42px] w-full shrink-0 px-6 font-semibold sm:w-auto"
         >
-          <Input
-            size="large"
-            variant="borderless"
-            allowClear
-            prefix={<Search size={16} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
-            placeholder={current.placeholder}
-            aria-label={current.placeholder}
-          />
-        </AutoComplete>
-        <Button type="primary" size="large" htmlType="submit" className="min-h-[44px] w-full shrink-0 px-6 font-semibold sm:min-h-[40px] sm:w-auto">
           {current.btn}
         </Button>
       </form>
@@ -306,7 +324,7 @@ export function HomeSearch() {
             key={item}
             type="button"
             onClick={() => runHot(item)}
-            className="inline-flex min-h-[30px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-sm border border-[var(--c-border)] bg-[var(--c-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--c-fg-sub)] transition-colors hover:border-[var(--c-accent)] hover:text-[var(--c-accent)]"
+            className="inline-flex min-h-[30px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full bg-[var(--c-surface)] px-3 py-0.5 text-xs font-medium text-[var(--c-fg-sub)] transition-colors hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]"
           >
             {mode === 'school' ? trSchool(item) : mode === 'major' ? trMajor(item) : trJuniorMajor(item)}
           </button>

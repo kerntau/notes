@@ -4,7 +4,7 @@
 // 三层清晰排版（主标识 → 考试科目与变动 → 结构化元信息与历年走势），14-15px 可读字号，去中点串与淡彩胶囊墙。
 
 import Link from 'next/link';
-import { Collapse } from 'antd';
+import { Collapse } from '@douyinfe/semi-ui';
 import { useI18n } from '@/lib/i18n';
 import { getRateVisual } from '@/lib/zsb/metrics';
 import type { MatchKey, PlanHistoryPoint, PlanRow, QueryItem } from '@/lib/zsb/query';
@@ -163,7 +163,7 @@ export function PlanRowItem({
 
             {/* 第二层：考试科目与权重/稳定性（14px 结构化行） */}
             <div className="tnum flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-              <span className="rounded-sm border border-[var(--c-border)] bg-[var(--c-bg)] px-2 py-0.5 font-medium text-[var(--c-fg)]">
+              <span className="rounded-sm bg-[var(--c-surface)] px-2.5 py-0.5 font-medium text-[var(--c-fg)]">
                 {row.examPublicCourse ? t('英语 + ', 'English + ') : ''}
                 {courseText}
                 {row.examTotalScoreNum ? (
@@ -227,91 +227,84 @@ export function PlanRowItem({
 
             {/* 报考范围、教材、分数线与来源口径折叠区 */}
             {hasDetails && (
-              <Collapse
-                ghost
-                size="small"
-                destroyOnHidden
-                className="inline-collapse"
-                items={[
-                  {
-                    key: 'detail',
-                    label: (
-                      <span className="block truncate text-sm text-[var(--c-fg-sub)]">
-                        <span className="font-medium text-[var(--c-fg)]">{detailLabels.join(isEn ? ', ' : '、') || t('更多说明', 'More details')}</span>
-                        {row.scope && (
-                          <span className="text-[var(--c-muted-fg)]">
-                            {' '}— {row.scope.length > 42 ? `${row.scope.slice(0, 42)}…` : row.scope}
-                          </span>
+              <Collapse keepDOM={false} className="inline-collapse">
+                <Collapse.Panel
+                  itemKey="detail"
+                  header={
+                    <span className="block truncate text-sm text-[var(--c-fg-sub)]">
+                      <span className="font-medium text-[var(--c-fg)]">{detailLabels.join(isEn ? ', ' : '、') || t('更多说明', 'More details')}</span>
+                      {row.scope && (
+                        <span className="text-[var(--c-muted-fg)]">
+                          {' '}— {row.scope.length > 42 ? `${row.scope.slice(0, 42)}…` : row.scope}
+                        </span>
+                      )}
+                    </span>
+                  }
+                >
+                  <div className="space-y-2 rounded-md border border-[var(--c-border)] bg-[var(--c-surface)]/55 p-3.5 text-sm leading-relaxed">
+                    {row.scope && (
+                      <p className="whitespace-pre-wrap break-words text-[var(--c-fg)]">
+                        <strong className="font-semibold">{t('报考范围：', 'Eligibility Scope: ')}</strong>{row.scope}
+                      </p>
+                    )}
+                    {row.examBooks && (
+                      <p className="break-words text-[var(--c-fg-sub)]">
+                        <strong className="font-semibold text-[var(--c-fg)]">{t('参考教材：', 'Reference Textbooks: ')}</strong>{row.examBooks}
+                      </p>
+                    )}
+                    {effectiveLine && (
+                      <p className="text-[var(--c-fg-sub)]">
+                        <strong className="font-semibold text-[var(--c-fg)]">
+                          {schoolDefaultLine
+                            ? t('专业单科线：', 'Program Floor: ')
+                            : t('录取与单科线：', 'Admission & Subject Floor: ')}
+                        </strong>
+                        {trSingleCourseLine(effectiveLine)}
+                      </p>
+                    )}
+                    {row.examQuestionLimit && (
+                      <p className="text-[var(--c-amber)]">
+                        <strong className="font-semibold">{t('题型要求：', 'Exam Format: ')}</strong>{row.examQuestionLimit}
+                      </p>
+                    )}
+                    {row.note && (
+                      <p className="text-[var(--c-muted-fg)]">
+                        <strong className="font-semibold text-[var(--c-fg-sub)]">{t('备注：', 'Note: ')}</strong>{row.note}
+                      </p>
+                    )}
+                    {row.scoreNote && (
+                      <p className="text-[var(--c-fg-sub)]">
+                        <strong className="font-semibold text-[var(--c-fg)]">{t('分数线说明：', 'Cutoff Note: ')}</strong>{row.scoreNote}
+                      </p>
+                    )}
+                    {showSourceCaliber && (
+                      <p className="text-[var(--c-muted-fg)]">
+                        <strong className="font-semibold text-[var(--c-fg-sub)]">{t('数据来源：', 'Source: ')}</strong>
+                        {t(
+                          `招生计划（${row.sourceType ?? '公开简章'}），网报人数（${applicantsSourceLabel}）`,
+                          `Quota (${trSourceType(row.sourceType)}), Applicants (${applicantsSourceLabel})`,
                         )}
-                      </span>
-                    ),
-                    children: (
-                      <div className="space-y-2 rounded-sm border border-[var(--c-border)] bg-[var(--c-bg)] p-3.5 text-sm leading-relaxed">
-                        {row.scope && (
-                          <p className="whitespace-pre-wrap break-words text-[var(--c-fg)]">
-                            <strong className="font-semibold">{t('报考范围：', 'Eligibility Scope: ')}</strong>{row.scope}
-                          </p>
-                        )}
-                        {row.examBooks && (
-                          <p className="break-words text-[var(--c-fg-sub)]">
-                            <strong className="font-semibold text-[var(--c-fg)]">{t('参考教材：', 'Reference Textbooks: ')}</strong>{row.examBooks}
-                          </p>
-                        )}
-                        {effectiveLine && (
-                          <p className="text-[var(--c-fg-sub)]">
-                            <strong className="font-semibold text-[var(--c-fg)]">
-                              {schoolDefaultLine
-                                ? t('专业单科线：', 'Program Floor: ')
-                                : t('录取与单科线：', 'Admission & Subject Floor: ')}
-                            </strong>
-                            {trSingleCourseLine(effectiveLine)}
-                          </p>
-                        )}
-                        {row.examQuestionLimit && (
-                          <p className="text-[var(--c-amber)]">
-                            <strong className="font-semibold">{t('题型要求：', 'Exam Format: ')}</strong>{row.examQuestionLimit}
-                          </p>
-                        )}
-                        {row.note && (
-                          <p className="text-[var(--c-muted-fg)]">
-                            <strong className="font-semibold text-[var(--c-fg-sub)]">{t('备注：', 'Note: ')}</strong>{row.note}
-                          </p>
-                        )}
-                        {row.scoreNote && (
-                          <p className="text-[var(--c-fg-sub)]">
-                            <strong className="font-semibold text-[var(--c-fg)]">{t('分数线说明：', 'Cutoff Note: ')}</strong>{row.scoreNote}
-                          </p>
-                        )}
-                        {showSourceCaliber && (
-                          <p className="text-[var(--c-muted-fg)]">
-                            <strong className="font-semibold text-[var(--c-fg-sub)]">{t('数据来源：', 'Source: ')}</strong>
-                            {t(
-                              `招生计划（${row.sourceType ?? '公开简章'}），网报人数（${applicantsSourceLabel}）`,
-                              `Quota (${trSourceType(row.sourceType)}), Applicants (${applicantsSourceLabel})`,
-                            )}
-                          </p>
-                        )}
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
-                          {showSourceCaliber && (
-                            <span className="tnum text-xs text-[var(--c-muted-fg)]">
-                              {t(
-                                `${year} 分项：普通 ${fmt(row.planRegularNum)} / 专项 ${fmt(row.planSpecialNum)} / 退役 ${fmt(row.planVeteranNum)} / 技能 ${fmt(row.planSkillNum)}`,
-                                `${year} Split: Reg ${fmt(row.planRegularNum)} / Spec ${fmt(row.planSpecialNum)} / Vet ${fmt(row.planVeteranNum)} / Skills ${fmt(row.planSkillNum)}`,
-                              )}
-                            </span>
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
+                      {showSourceCaliber && (
+                        <span className="tnum text-xs text-[var(--c-muted-fg)]">
+                          {t(
+                            `${year} 分项：普通 ${fmt(row.planRegularNum)} / 专项 ${fmt(row.planSpecialNum)} / 退役 ${fmt(row.planVeteranNum)} / 技能 ${fmt(row.planSkillNum)}`,
+                            `${year} Split: Reg ${fmt(row.planRegularNum)} / Spec ${fmt(row.planSpecialNum)} / Vet ${fmt(row.planVeteranNum)} / Skills ${fmt(row.planSkillNum)}`,
                           )}
-                          {row.sourceUrl && (
-                            <ExternalActionLink href={row.sourceUrl}>{t('简章原文', 'Official Charter')}</ExternalActionLink>
-                          )}
-                          {row.scoreSourceUrl && (
-                            <ExternalActionLink href={row.scoreSourceUrl}>{t('分数线/控线公告', 'Cutoff Notice')}</ExternalActionLink>
-                          )}
-                        </div>
-                      </div>
-                    ),
-                  },
-                ]}
-              />
+                        </span>
+                      )}
+                      {row.sourceUrl && (
+                        <ExternalActionLink href={row.sourceUrl}>{t('简章原文', 'Official Charter')}</ExternalActionLink>
+                      )}
+                      {row.scoreSourceUrl && (
+                        <ExternalActionLink href={row.scoreSourceUrl}>{t('分数线/控线公告', 'Cutoff Notice')}</ExternalActionLink>
+                      )}
+                    </div>
+                  </div>
+                </Collapse.Panel>
+              </Collapse>
             )}
           </div>
         </div>
@@ -349,8 +342,8 @@ export function CourseSchoolCard({
   return (
     <div
       className={cn(
-        'flex items-start justify-between gap-3 rounded-sm border border-[var(--c-border)] px-3.5 py-3 transition-colors hover:border-[var(--c-border-strong)]',
-        surface === 'card' ? 'bg-[var(--c-card)]' : 'bg-[var(--c-bg)]',
+        'flex items-start justify-between gap-3 rounded-lg border border-[var(--c-border)] px-4 py-3.5 transition-all hover:border-[var(--c-border-strong)]',
+        surface === 'card' ? 'bg-[var(--c-card)]' : 'bg-[var(--c-surface)]/55',
       )}
     >
       <div className="flex min-w-0 flex-1 items-start gap-2.5">

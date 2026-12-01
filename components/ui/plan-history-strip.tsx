@@ -2,7 +2,7 @@
 
 // 「院校 × 专业」历年计划、报名人数与最低分走势条 + 响应式历年明细表（桌面等宽表、移动 4 栏齐整网格）。
 
-import { Collapse } from 'antd';
+import { Collapse } from '@douyinfe/semi-ui';
 import { useI18n } from '@/lib/i18n';
 import type { PlanHistoryPoint } from '@/lib/zsb/query';
 import { getRateTextClass } from '@/lib/zsb/metrics';
@@ -65,10 +65,10 @@ export function PlanHistoryStrip({
                 `${pt.year}: Total ${fmt(pt.total)}${pt.regular != null ? ` (Reg ${fmt(pt.regular)})` : ''}${pt.applicants != null ? `, Apps ${fmt(pt.applicants)}` : ''}${r != null ? `, Ratio ${r}%` : ''}${pt.minScore != null ? `, Min ${pt.minScore}` : ''}`,
               )}
               className={cn(
-                'tnum relative inline-flex items-center gap-1 overflow-hidden rounded-sm border px-2 py-0.5 text-xs leading-5',
+                'tnum relative inline-flex items-center gap-1 overflow-hidden rounded-sm px-2 py-0.5 text-xs leading-5',
                 isCur
-                  ? 'border-[var(--c-accent)] font-semibold text-[var(--c-accent)]'
-                  : 'border-[var(--c-border)] bg-[var(--c-bg)] text-[var(--c-fg-sub)]',
+                  ? 'bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]'
+                  : 'bg-[var(--c-surface)] text-[var(--c-fg-sub)]',
               )}
             >
               <span
@@ -82,7 +82,7 @@ export function PlanHistoryStrip({
               <span className="opacity-70">&apos;{String(pt.year).slice(2)}</span>
               <span>{fmt(v)}</span>
               {pt.applicants != null && (
-                <span className={isCur ? 'opacity-75' : 'text-[var(--c-muted-fg)]'}>
+                <span className={isCur ? 'opacity-80' : 'text-[var(--c-muted-fg)]'}>
                   /{fmt(pt.applicants)}
                 </span>
               )}
@@ -91,16 +91,16 @@ export function PlanHistoryStrip({
         })}
 
         {isNewInYear ? (
-          <span className="inline-flex items-center rounded-sm border border-[var(--c-accent)]/50 px-1.5 py-0.5 text-xs font-medium leading-4 text-[var(--c-accent)]">
+          <span className="inline-flex items-center rounded-sm bg-[var(--c-accent-soft)] px-2 py-0.5 text-xs font-medium leading-4 text-[var(--c-accent)]">
             {t(`${activeYear} 新增`, `New in ${activeYear}`)}
           </span>
         ) : delta !== null && delta !== 0 ? (
           <span
             className={cn(
-              'tnum inline-flex items-center rounded-sm border px-1.5 py-0.5 text-xs font-medium leading-4',
+              'tnum inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-medium leading-4',
               delta > 0
-                ? 'border-[var(--c-emerald)]/50 text-[var(--c-emerald)]'
-                : 'border-[var(--c-amber)]/50 text-[var(--c-amber)]',
+                ? 'bg-[var(--c-emerald-soft)] text-[var(--c-emerald)]'
+                : 'bg-[var(--c-amber-soft)] text-[var(--c-amber)]',
             )}
           >
             {delta > 0 ? `+${delta}` : `${delta}`}
@@ -109,136 +109,129 @@ export function PlanHistoryStrip({
       </div>
 
       {hasExtraDetail && (
-        <Collapse
-          ghost
-          size="small"
-          destroyOnHidden
-          className="inline-collapse"
-          items={[
-            {
-              key: 'hist',
-              label: (
-                <span className="text-xs font-medium text-[var(--c-accent)]">
-                  {t(
-                    `历年明细（${history[0].year}—${history[history.length - 1].year}，共 ${history.length} 年）`,
-                    `Yearly Breakdown (${history[0].year}–${history[history.length - 1].year}, ${history.length} yrs)`,
-                  )}
-                </span>
-              ),
-              children: (
-                <div className="rounded-sm border border-[var(--c-border)] bg-[var(--c-card)]">
-                  {/* 移动端 4 栏严格对齐网格：表头与数据列宽完全同轨，零折行错位 */}
-                  <div className="tnum sm:hidden">
-                    <div className="grid grid-cols-[46px_minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,0.85fr)] items-center border-b border-[var(--c-border-strong)] bg-[var(--c-surface)] px-2.5 py-2 text-xs font-semibold text-[var(--c-fg-sub)]">
-                      <span>{t('年份', 'Yr')}</span>
-                      <span className="text-right">{t('总/普通', 'Tot/Reg')}</span>
-                      <span className="text-right">{t('报名/比', 'App/Pct')}</span>
-                      <span className="text-right">{t('实录/分', 'Adm/Min')}</span>
-                    </div>
-                    <ul className="divide-y divide-[var(--c-border)]">
-                      {rowsDesc.map((pt) => {
-                        const r = ratePct(pt.regular ?? pt.total, pt.applicants);
-                        const isCur = pt.year === activeYear;
-                        return (
-                          <li
-                            key={pt.year}
-                            className={cn(
-                              'grid grid-cols-[46px_minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,0.85fr)] items-center px-2.5 py-2 text-xs leading-tight',
-                              isCur && 'bg-[var(--c-accent-soft)]/35',
-                            )}
-                          >
-                            <span className={cn('font-semibold', isCur ? 'text-[var(--c-accent)]' : 'text-[var(--c-fg)]')}>
-                              {pt.year}
-                            </span>
-                            <span className="text-right text-[var(--c-fg)]">
-                              <strong className="font-semibold">{fmt(pt.total)}</strong>
-                              <span className="text-[var(--c-muted-fg)]">/{fmt(pt.regular)}</span>
-                            </span>
-                            <span className="text-right">
-                              <span className="text-[var(--c-fg-sub)]">
-                                {pt.applicants != null ? fmt(pt.applicants) : '—'}
-                              </span>
-                              {r != null && (
-                                <span className={cn('ml-1 font-semibold', getRateTextClass(r))}>{r}%</span>
-                              )}
-                            </span>
-                            <span className="text-right">
-                              {pt.minScore != null ? (
-                                <strong className="font-semibold text-[var(--c-emerald)]">{pt.minScore}</strong>
-                              ) : pt.admitted != null ? (
-                                <span className="text-[var(--c-fg-sub)]">{fmt(pt.admitted)}</span>
-                              ) : (
-                                <span className="text-[var(--c-muted-fg)]">—</span>
-                              )}
-                            </span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-
-                  {/* 桌面端 7 栏标准细线表：表头单行固定、数字右对齐齐平 */}
-                  <div className="hidden overflow-x-auto sm:block">
-                    <table className="tnum w-full border-collapse text-sm">
-                      <thead>
-                        <tr className="border-b border-[var(--c-border-strong)] bg-[var(--c-surface)] text-xs font-semibold text-[var(--c-fg-sub)]">
-                          <th className="whitespace-nowrap px-3 py-2 text-left">{t('年份', 'Year')}</th>
-                          <th className="whitespace-nowrap px-3 py-2 text-right">{t('总计划', 'Total')}</th>
-                          <th className="whitespace-nowrap px-3 py-2 text-right">{t('普通', 'Regular')}</th>
-                          <th className="whitespace-nowrap px-3 py-2 text-right">{t('报名', 'Apps')}</th>
-                          <th className="whitespace-nowrap px-3 py-2 text-right">{t('计划/报名', 'Ratio')}</th>
-                          <th className="whitespace-nowrap px-3 py-2 text-right">{t('实录', 'Admitted')}</th>
-                          <th className="whitespace-nowrap px-3 py-2 text-right">{t('最低分', 'Min Score')}</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[var(--c-border)]">
-                        {rowsDesc.map((pt) => {
-                          const r = ratePct(pt.regular ?? pt.total, pt.applicants);
-                          const isCur = pt.year === activeYear;
-                          return (
-                            <tr
-                              key={pt.year}
-                              className={cn(
-                                'transition-colors hover:bg-[var(--c-bg)]',
-                                isCur && 'bg-[var(--c-accent-soft)]/30',
-                              )}
-                            >
-                              <td className={cn('whitespace-nowrap px-3 py-2 font-semibold', isCur ? 'text-[var(--c-accent)]' : 'text-[var(--c-fg)]')}>
-                                {pt.year}
-                              </td>
-                              <td className="whitespace-nowrap px-3 py-2 text-right text-[var(--c-fg)]">{fmt(pt.total)}</td>
-                              <td className="whitespace-nowrap px-3 py-2 text-right text-[var(--c-fg-sub)]">{fmt(pt.regular)}</td>
-                              <td className="whitespace-nowrap px-3 py-2 text-right text-[var(--c-fg-sub)]">
-                                {pt.applicants != null ? fmt(pt.applicants) : '—'}
-                              </td>
-                              <td className="whitespace-nowrap px-3 py-2 text-right">
-                                {r != null ? (
-                                  <span className={cn('font-semibold', getRateTextClass(r))}>{r}%</span>
-                                ) : (
-                                  <span className="text-[var(--c-muted-fg)]">—</span>
-                                )}
-                              </td>
-                              <td className="whitespace-nowrap px-3 py-2 text-right text-[var(--c-fg-sub)]">
-                                {pt.admitted != null ? fmt(pt.admitted) : '—'}
-                              </td>
-                              <td className="whitespace-nowrap px-3 py-2 text-right">
-                                {pt.minScore != null ? (
-                                  <span className="font-semibold text-[var(--c-emerald)]">{pt.minScore}</span>
-                                ) : (
-                                  <span className="text-[var(--c-muted-fg)]">—</span>
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+        <Collapse keepDOM={false} className="inline-collapse">
+          <Collapse.Panel
+            itemKey="hist"
+            header={
+              <span className="text-xs font-medium text-[var(--c-accent)]">
+                {t(
+                  `历年明细（${history[0].year}—${history[history.length - 1].year}，共 ${history.length} 年）`,
+                  `Yearly Breakdown (${history[0].year}–${history[history.length - 1].year}, ${history.length} yrs)`,
+                )}
+              </span>
+            }
+          >
+            <div className="overflow-hidden rounded-md border border-[var(--c-border)] bg-[var(--c-card)]">
+              {/* 移动端 4 栏严格对齐网格 */}
+              <div className="tnum sm:hidden">
+                <div className="grid grid-cols-[46px_minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,0.85fr)] items-center border-b border-[var(--c-border)] bg-[var(--c-surface)] px-2.5 py-2 text-xs font-semibold text-[var(--c-fg-sub)]">
+                  <span>{t('年份', 'Yr')}</span>
+                  <span className="text-right">{t('总/普通', 'Tot/Reg')}</span>
+                  <span className="text-right">{t('报名/比', 'App/Pct')}</span>
+                  <span className="text-right">{t('实录/分', 'Adm/Min')}</span>
                 </div>
-              ),
-            },
-          ]}
-        />
+                <ul className="divide-y divide-[var(--c-border)]">
+                  {rowsDesc.map((pt) => {
+                    const r = ratePct(pt.regular ?? pt.total, pt.applicants);
+                    const isCur = pt.year === activeYear;
+                    return (
+                      <li
+                        key={pt.year}
+                        className={cn(
+                          'grid grid-cols-[46px_minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,0.85fr)] items-center px-2.5 py-2 text-xs leading-tight',
+                          isCur && 'bg-[var(--c-accent-soft)]/50',
+                        )}
+                      >
+                        <span className={cn('font-semibold', isCur ? 'text-[var(--c-accent)]' : 'text-[var(--c-fg)]')}>
+                          {pt.year}
+                        </span>
+                        <span className="text-right text-[var(--c-fg)]">
+                          <strong className="font-semibold">{fmt(pt.total)}</strong>
+                          <span className="text-[var(--c-muted-fg)]">/{fmt(pt.regular)}</span>
+                        </span>
+                        <span className="text-right">
+                          <span className="text-[var(--c-fg-sub)]">
+                            {pt.applicants != null ? fmt(pt.applicants) : '—'}
+                          </span>
+                          {r != null && (
+                            <span className={cn('ml-1 font-semibold', getRateTextClass(r))}>{r}%</span>
+                          )}
+                        </span>
+                        <span className="text-right">
+                          {pt.minScore != null ? (
+                            <strong className="font-semibold text-[var(--c-emerald)]">{pt.minScore}</strong>
+                          ) : pt.admitted != null ? (
+                            <span className="text-[var(--c-fg-sub)]">{fmt(pt.admitted)}</span>
+                          ) : (
+                            <span className="text-[var(--c-muted-fg)]">—</span>
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              {/* 桌面端 7 栏标准细线表 */}
+              <div className="hidden overflow-x-auto sm:block">
+                <table className="tnum w-full border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-[var(--c-border)] bg-[var(--c-surface)] text-xs font-semibold text-[var(--c-fg-sub)]">
+                      <th className="whitespace-nowrap px-3 py-2 text-left">{t('年份', 'Year')}</th>
+                      <th className="whitespace-nowrap px-3 py-2 text-right">{t('总计划', 'Total')}</th>
+                      <th className="whitespace-nowrap px-3 py-2 text-right">{t('普通', 'Regular')}</th>
+                      <th className="whitespace-nowrap px-3 py-2 text-right">{t('报名', 'Apps')}</th>
+                      <th className="whitespace-nowrap px-3 py-2 text-right">{t('计划/报名', 'Ratio')}</th>
+                      <th className="whitespace-nowrap px-3 py-2 text-right">{t('实录', 'Admitted')}</th>
+                      <th className="whitespace-nowrap px-3 py-2 text-right">{t('最低分', 'Min Score')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--c-border)]">
+                    {rowsDesc.map((pt) => {
+                      const r = ratePct(pt.regular ?? pt.total, pt.applicants);
+                      const isCur = pt.year === activeYear;
+                      return (
+                        <tr
+                          key={pt.year}
+                          className={cn(
+                            'transition-colors hover:bg-[var(--c-muted)]',
+                            isCur && 'bg-[var(--c-accent-soft)]/45',
+                          )}
+                        >
+                          <td className={cn('whitespace-nowrap px-3 py-2 font-semibold', isCur ? 'text-[var(--c-accent)]' : 'text-[var(--c-fg)]')}>
+                            {pt.year}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right text-[var(--c-fg)]">{fmt(pt.total)}</td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right text-[var(--c-fg-sub)]">{fmt(pt.regular)}</td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right text-[var(--c-fg-sub)]">
+                            {pt.applicants != null ? fmt(pt.applicants) : '—'}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right">
+                            {r != null ? (
+                              <span className={cn('font-semibold', getRateTextClass(r))}>{r}%</span>
+                            ) : (
+                              <span className="text-[var(--c-muted-fg)]">—</span>
+                            )}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right text-[var(--c-fg-sub)]">
+                            {pt.admitted != null ? fmt(pt.admitted) : '—'}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right">
+                            {pt.minScore != null ? (
+                              <span className="font-semibold text-[var(--c-emerald)]">{pt.minScore}</span>
+                            ) : (
+                              <span className="text-[var(--c-muted-fg)]">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </Collapse.Panel>
+        </Collapse>
       )}
     </div>
   );

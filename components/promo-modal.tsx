@@ -4,9 +4,10 @@
 // 包含首页出版物级专刊卡、考 C 场景精准匹配推荐条、顶栏/抽屉/页脚轻入口，以及桌面双栏/移动紧凑零截断的高清试读弹窗。
 
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Image as AntImage, Modal, Segmented } from 'antd';
+import { Button, Image as SemiImage, Modal } from '@douyinfe/semi-ui';
 import { BookOpen, Check, ChevronRight, Copy, Eye, MessageCircle, ShoppingBag, Sparkles, X } from 'lucide-react';
 import { cn } from '@/components/ui/cn';
+import { Segmented } from '@/components/ui/segmented';
 import { useI18n } from '@/lib/i18n';
 import { withBase } from '@/lib/zsb/base-path';
 
@@ -149,17 +150,17 @@ export function PromoEditorialCard({ className }: { className?: string }) {
     <section
       aria-labelledby="promo-editorial-title"
       className={cn(
-        'border-t-2 border-[var(--c-fg)] border-x border-b border-x-[var(--c-border)] border-b-[var(--c-border)] bg-[var(--c-card)]',
+        'semi-card overflow-hidden',
         className,
       )}
     >
       {/* 顶眉栏 */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-2.5">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--c-border)] bg-[var(--c-surface)]/70 px-4 py-2.5">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--c-fg)]">
           <BookOpen size={13} strokeWidth={2} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
           <span>{t('站长自编 · 27 专升本资料', 'Curated 2027 Study Pack')}</span>
         </span>
-        <span className="rounded-sm border border-[var(--c-accent)]/45 px-1.5 py-0.5 text-xs font-medium leading-4 text-[var(--c-accent)]">
+        <span className="rounded-sm bg-[var(--c-accent-soft)] px-2 py-0.5 text-xs font-medium leading-4 text-[var(--c-accent)]">
           {t('16 开纯黑白 PDF', 'Monochrome PDF')}
         </span>
       </div>
@@ -209,7 +210,7 @@ export function PromoEditorialCard({ className }: { className?: string }) {
         </div>
 
         {/* 3 联核心数据条 */}
-        <div className="tnum grid grid-cols-3 divide-x divide-[var(--c-border)] border-y border-[var(--c-border)] bg-[var(--c-bg)] py-2 text-center">
+        <div className="tnum grid grid-cols-3 divide-x divide-[var(--c-border)] rounded-md bg-[var(--c-surface)]/75 py-2 text-center">
           {specs.map((item) => (
             <div key={item.val} className="min-w-0 px-1.5">
               <p className="text-sm font-semibold text-[var(--c-fg)]">{item.val}</p>
@@ -221,6 +222,7 @@ export function PromoEditorialCard({ className }: { className?: string }) {
         {/* 双转化按钮：等高齐平不折行 */}
         <div className="grid grid-cols-2 gap-2">
           <Button
+            theme="solid"
             type="primary"
             onClick={() => openPromoModal('preview')}
             icon={<Eye size={14} strokeWidth={1.9} aria-hidden />}
@@ -228,16 +230,16 @@ export function PromoEditorialCard({ className }: { className?: string }) {
           >
             {t('4 页高清试读', '4-Page Preview')}
           </Button>
-          <Button
-            type="default"
-            href={SHOP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            icon={<ShoppingBag size={14} strokeWidth={1.9} aria-hidden />}
-            className="inline-flex min-h-[40px] w-full items-center justify-center font-medium"
-          >
-            {t('24h 自动小铺', '24h Auto Shop')}
-          </Button>
+          <a href={SHOP_URL} target="_blank" rel="noopener noreferrer" className="block w-full">
+            <Button
+              theme="light"
+              type="tertiary"
+              icon={<ShoppingBag size={14} strokeWidth={1.9} aria-hidden />}
+              className="inline-flex min-h-[40px] w-full items-center justify-center font-medium"
+            >
+              {t('24h 自动小铺', '24h Auto Shop')}
+            </Button>
+          </a>
         </div>
 
         <div className="flex items-center justify-between gap-2 text-xs text-[var(--c-muted-fg)]">
@@ -331,21 +333,22 @@ export function PromoContextBanner({
 
         <div className="flex shrink-0 items-center gap-2">
           <Button
+            theme="solid"
             type="primary"
             onClick={() => openPromoModal('preview')}
             className="inline-flex min-h-[38px] flex-1 items-center justify-center px-3.5 sm:flex-none"
           >
             {t('试读 4 页', 'Preview')}
           </Button>
-          <Button
-            type="default"
-            href={SHOP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[38px] flex-1 items-center justify-center px-3.5 sm:flex-none"
-          >
-            {t('去自动小铺', 'Auto Shop')}
-          </Button>
+          <a href={SHOP_URL} target="_blank" rel="noopener noreferrer" className="flex flex-1 sm:flex-none">
+            <Button
+              theme="light"
+              type="tertiary"
+              className="inline-flex min-h-[38px] w-full items-center justify-center px-3.5"
+            >
+              {t('去自动小铺', 'Auto Shop')}
+            </Button>
+          </a>
           <button
             type="button"
             onClick={dismissContextBanner}
@@ -402,6 +405,7 @@ export function PromoFooterStrip() {
 
       <div className="flex shrink-0 items-center gap-2">
         <Button
+          theme="solid"
           type="primary"
           size="small"
           onClick={() => openPromoModal('preview')}
@@ -409,16 +413,16 @@ export function PromoFooterStrip() {
         >
           {t('查看 4 页试读', 'Preview')}
         </Button>
-        <Button
-          type="default"
-          size="small"
-          href={SHOP_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-[36px] flex-1 items-center justify-center px-3 sm:flex-none"
-        >
-          {t('去小铺下单', 'Shop')}
-        </Button>
+        <a href={SHOP_URL} target="_blank" rel="noopener noreferrer" className="flex flex-1 sm:flex-none">
+          <Button
+            theme="light"
+            type="tertiary"
+            size="small"
+            className="inline-flex min-h-[36px] w-full items-center justify-center px-3"
+          >
+            {t('去小铺下单', 'Shop')}
+          </Button>
+        </a>
       </div>
     </div>
   );
@@ -468,22 +472,20 @@ export function PromoModalHost() {
 
   return (
     <Modal
-      open={open}
+      visible={open}
       onCancel={handleCloseModal}
       footer={null}
       width={780}
       centered
-      destroyOnHidden
-      styles={{
-        body: { paddingTop: 8 },
-      }}
+      keepDOM={false}
+      bodyStyle={{ paddingTop: 8, paddingBottom: 16 }}
       title={
         <div className="flex items-center gap-2 pr-8">
           <BookOpen size={16} strokeWidth={1.9} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
           <span className="truncate text-base font-semibold text-[var(--c-fg)]">
             {t('《C 语言讲义 + 285 题精解》PDF', 'C Notes & 285 Solutions PDF')}
           </span>
-          <span className="hidden shrink-0 rounded-sm border border-[var(--c-accent)]/45 px-1.5 py-0.5 text-xs font-medium leading-4 text-[var(--c-accent)] sm:inline-flex">
+          <span className="hidden shrink-0 rounded-sm bg-[var(--c-accent-soft)] px-2 py-0.5 text-xs font-medium leading-4 text-[var(--c-accent)] sm:inline-flex">
             {t('27 专升本 · 谭浩强第五版主线', '2027 · Tan 5th Ed.')}
           </span>
         </div>
@@ -504,15 +506,16 @@ export function PromoModalHost() {
           />
 
           {tab === 'preview' && (
-            <div className="space-y-2 rounded-sm border border-[var(--c-border)] bg-[var(--c-bg)] p-2.5 sm:p-3">
-              <div className="overflow-hidden rounded-sm border border-[var(--c-border)] bg-white">
-                <AntImage
+            <div className="space-y-2 rounded-lg border border-[var(--c-border)] bg-[var(--c-bg)] p-2.5 sm:p-3">
+              <div className="overflow-hidden rounded-md border border-[var(--c-border)] bg-white">
+                <SemiImage
                   src={withBase('/images/promo-c-preview.webp')}
                   fallback={withBase('/images/promo-c-preview.jpg')}
                   alt={t('C语言讲义与285题精解 4页高清内页试读预览', '4-page interior preview of C Programming Notes & Solutions')}
-                  className="block h-auto w-full"
+                  width="100%"
+                  imgCls="block h-auto w-full"
                   preview={{
-                    mask: t('点击放大看原图细节', 'Click to zoom'),
+                    src: withBase('/images/promo-c-preview.webp'),
                   }}
                 />
               </div>
@@ -523,15 +526,16 @@ export function PromoModalHost() {
           )}
 
           {tab === 'cover' && (
-            <div className="flex flex-col items-center rounded-sm border border-[var(--c-border)] bg-[var(--c-bg)] p-3">
-              <div className="w-full max-w-[260px] overflow-hidden rounded-sm border border-[var(--c-border)] bg-white sm:max-w-[300px]">
-                <AntImage
+            <div className="flex flex-col items-center rounded-lg border border-[var(--c-border)] bg-[var(--c-bg)] p-3">
+              <div className="w-full max-w-[260px] overflow-hidden rounded-md border border-[var(--c-border)] bg-white sm:max-w-[300px]">
+                <SemiImage
                   src={withBase('/images/promo-c-cover.webp')}
                   fallback={withBase('/images/promo-c-cover.jpg')}
                   alt={t('C语言讲义与题解 PDF版封面', 'C Programming Notes & Solutions PDF Cover')}
-                  className="block h-auto w-full"
+                  width="100%"
+                  imgCls="block h-auto w-full"
                   preview={{
-                    mask: t('点击查看大图', 'Click to zoom'),
+                    src: withBase('/images/promo-c-cover.webp'),
                   }}
                 />
               </div>
@@ -542,8 +546,8 @@ export function PromoModalHost() {
           )}
 
           {tab === 'wechat' && (
-            <div className="flex flex-col items-center justify-center rounded-sm border border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-4">
-              <div className="w-[164px] overflow-hidden rounded-sm border border-[var(--c-border)] bg-white p-1.5 sm:w-[180px]">
+            <div className="flex flex-col items-center justify-center rounded-lg border border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-4">
+              <div className="w-[164px] overflow-hidden rounded-md border border-[var(--c-border)] bg-white p-1.5 sm:w-[180px]">
                 <picture className="block w-full">
                   <source srcSet={withBase('/images/promo-wx-qr.webp')} type="image/webp" />
                   <img
@@ -572,7 +576,7 @@ export function PromoModalHost() {
         <div className="flex min-w-0 flex-col justify-between gap-3.5">
           <div className="space-y-3">
             {/* 3 格核心规格 */}
-            <div className="tnum grid grid-cols-3 divide-x divide-[var(--c-border)] rounded-sm border border-[var(--c-border)] bg-[var(--c-bg)] py-2 text-center">
+            <div className="tnum grid grid-cols-3 divide-x divide-[var(--c-border)] rounded-lg bg-[var(--c-surface)]/75 py-2.5 text-center">
               <div className="px-1.5">
                 <p className="text-base font-bold text-[var(--c-fg)]">{t('231 页', '231p')}</p>
                 <p className="text-xs text-[var(--c-muted-fg)]">{t('讲义+题解', 'Notes+Sol.')}</p>
@@ -606,19 +610,20 @@ export function PromoModalHost() {
           {/* 底部同排齐平按钮，绝不折行断层 */}
           <div className="space-y-2 border-t border-[var(--c-border)] pt-3">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+              <a href={SHOP_URL} target="_blank" rel="noopener noreferrer" className="block w-full">
+                <Button
+                  theme="solid"
+                  type="primary"
+                  size="large"
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-1 px-3 font-semibold"
+                >
+                  <span className="whitespace-nowrap">{t('去自动小铺下单', 'Order PDF Pack')}</span>
+                  <ChevronRight size={15} strokeWidth={2} className="shrink-0" aria-hidden />
+                </Button>
+              </a>
               <Button
-                type="primary"
-                size="large"
-                href={SHOP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[42px] w-full items-center justify-center gap-1 px-3 font-semibold"
-              >
-                <span className="whitespace-nowrap">{t('去自动小铺下单', 'Order PDF Pack')}</span>
-                <ChevronRight size={15} strokeWidth={2} className="shrink-0" aria-hidden />
-              </Button>
-              <Button
-                type="default"
+                theme="light"
+                type="tertiary"
                 size="large"
                 icon={copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
                 onClick={handleCopyWechat}

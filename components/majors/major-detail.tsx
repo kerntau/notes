@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Checkbox, Collapse, Segmented, Select } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import { Checkbox, Collapse, Select } from '@douyinfe/semi-ui';
 import { ActionLink } from '@/components/ui/action-link';
-import { DataTable } from '@/components/ui/data-table';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
+import { Segmented } from '@/components/ui/segmented';
 import { StatTile } from '@/components/ui/stat-tile';
 import { useI18n } from '@/lib/i18n';
 import { loadVocationalIndex, type MajorEntity } from '@/lib/zsb/data';
@@ -204,7 +204,7 @@ export function MajorDetail({
       });
   }, [plansByYear, availableYears, latestYear, typeFilter]);
 
-  const matrixColumns: ColumnsType<MajorMatrixRow> = useMemo(
+  const matrixColumns: DataTableColumn<MajorMatrixRow>[] = useMemo(
     () => [
       {
         title: t('招生院校', 'University'),
@@ -212,7 +212,7 @@ export function MajorDetail({
         key: 'school',
         fixed: 'left',
         width: 168,
-        render: (_, row) => (
+        render: (_: unknown, row: MajorMatrixRow) => (
           <Link href={`/schools/${row.schoolId}`} className="inline-flex max-w-[152px] items-center gap-2 font-medium text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] sm:max-w-none">
             <SchoolEmblem schoolId={row.schoolId} badge={row.badge} name={row.school} type={row.type} size="xs" />
             <span className="truncate">{trSchool(row.school)}</span>
@@ -248,13 +248,13 @@ export function MajorDetail({
         key: 'status',
         align: 'right',
         width: 100,
-        render: (_, row) =>
+        render: (_: unknown, row: MajorMatrixRow) =>
           row.activeInLatest ? (
-            <span className="inline-flex items-center rounded-sm border border-[var(--c-emerald)]/50 px-1.5 py-0.5 text-xs font-medium text-[var(--c-emerald)]">
+            <span className="inline-flex items-center rounded-sm bg-[var(--c-emerald-soft)] px-2 py-0.5 text-xs font-medium text-[var(--c-emerald)]">
               {t(`${latestYear}在招`, `${latestYear} Active`)}
             </span>
           ) : (
-            <span className="inline-flex items-center rounded-sm border border-[var(--c-border-strong)] px-1.5 py-0.5 text-xs text-[var(--c-muted-fg)]">
+            <span className="inline-flex items-center rounded-sm bg-[var(--c-surface)] px-2 py-0.5 text-xs text-[var(--c-muted-fg)]">
               {t(`最近${row.lastYear}年`, `Last ${row.lastYear}`)}
             </span>
           ),
@@ -456,7 +456,7 @@ export function MajorDetail({
               size="small"
               value={viewMode}
               onChange={setViewMode}
-              className="zsb-seg-mobile-block"
+              mobileBlock
               options={[
                 { value: 'cards', label: t('详细与科目', 'Details') },
                 { value: 'courses', label: t('按专业课', 'By Exam') },
@@ -466,8 +466,8 @@ export function MajorDetail({
           </div>
         </div>
 
-        <div className="border-b border-[var(--c-border)] bg-[var(--c-card)]">
-          <div className="space-y-2.5 border-b border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-3 sm:px-5">
+        <div className="semi-card overflow-hidden">
+          <div className="space-y-2.5 border-b border-[var(--c-border)] bg-[var(--c-surface)]/55 px-4 py-3 sm:px-5">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
                 {viewMode === 'matrix' && (
@@ -476,7 +476,7 @@ export function MajorDetail({
                       size="small"
                       value={matrixMetric}
                       onChange={setMatrixMetric}
-                      className="zsb-seg-mobile-block"
+                      mobileBlock
                       options={[
                         { value: 'plan', label: t('计划', 'Quota') },
                         { value: 'applicants', label: t('报名', 'Apps') },
@@ -490,7 +490,7 @@ export function MajorDetail({
                   <Select
                     size="small"
                     value={String(selectedYear)}
-                    options={availableYears.map((y) => ({ value: String(y), label: isEn ? String(y) : `${y} 年` }))}
+                    optionList={availableYears.map((y) => ({ value: String(y), label: isEn ? String(y) : `${y} 年` }))}
                     onChange={(v) => setSelectedYear(Number(v) || latestYear)}
                     className="w-[100px] sm:w-[108px]"
                   />
@@ -498,10 +498,10 @@ export function MajorDetail({
 
                 {viewMode !== 'matrix' && juniorTerm.length >= 2 && (
                   <>
-                    <span className="inline-flex h-[30px] items-center rounded-sm border border-[var(--c-accent)]/50 px-2 text-xs font-medium text-[var(--c-accent)]">
+                    <span className="inline-flex h-[30px] items-center rounded-sm bg-[var(--c-accent-soft)] px-2.5 text-xs font-medium text-[var(--c-accent)]">
                       {t(`「${juniorTerm}」可报 ${eligibleCount} 所`, `${eligibleCount} eligible for ${trJuniorMajor(juniorTerm)}`)}
                     </span>
-                    <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)}>
+                    <Checkbox checked={onlyEligible} onChange={(e) => setOnlyEligible(Boolean(e.target.checked))}>
                       <span className="text-sm">{t('仅看可报', 'Eligible Only')}</span>
                     </Checkbox>
                   </>
@@ -513,7 +513,7 @@ export function MajorDetail({
                   size="small"
                   value={typeFilter}
                   onChange={(v) => setTypeFilter(String(v))}
-                  className="zsb-seg-mobile-block"
+                  mobileBlock
                   options={[
                     { value: 'all', label: t('全部', 'All') },
                     { value: '公办', label: t('公办', 'Public') },
@@ -678,35 +678,34 @@ export function MajorDetail({
       </section>
 
       {discontinuedSchools.length > 0 && (
-        <Collapse
-          items={[
-            {
-              key: 'disc',
-              label: (
+        <div className="semi-card overflow-hidden">
+          <Collapse keepDOM={false}>
+            <Collapse.Panel
+              itemKey="disc"
+              header={
                 <span className="text-sm font-semibold text-[var(--c-amber)]">
                   {t(
                     `避坑提醒：近年曾招该专业、${latestYear} 年未招生的院校（${discontinuedSchools.length} 所）`,
                     `Heads-up: Schools that offered this major previously but not in ${latestYear} (${discontinuedSchools.length})`,
                   )}
                 </span>
-              ),
-              children: (
-                <div className="flex flex-wrap gap-2">
-                  {discontinuedSchools.map((s) => (
-                    <Link
-                      key={s.schoolId}
-                      href={`/schools/${s.schoolId}`}
-                      className="tnum inline-flex items-center gap-1.5 rounded-sm border border-[var(--c-border-strong)] px-2.5 py-1 text-sm text-[var(--c-fg-sub)] transition-colors hover:border-[var(--c-accent)] hover:text-[var(--c-accent)]"
-                    >
-                      <strong className="font-medium text-[var(--c-fg)]">{trSchool(s.school)}</strong>
-                      <span>{t(`（最近 ${s.lastYear} 年招 ${fmt(s.byYear[s.lastYear]?.plan)} 人）`, `(Last ${s.lastYear}: ${fmt(s.byYear[s.lastYear]?.plan)})`)}</span>
-                    </Link>
-                  ))}
-                </div>
-              ),
-            },
-          ]}
-        />
+              }
+            >
+              <div className="flex flex-wrap gap-2">
+                {discontinuedSchools.map((s) => (
+                  <Link
+                    key={s.schoolId}
+                    href={`/schools/${s.schoolId}`}
+                    className="tnum inline-flex items-center gap-1.5 rounded-full bg-[var(--c-surface)] px-3 py-1 text-sm text-[var(--c-fg-sub)] transition-colors hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]"
+                  >
+                    <strong className="font-medium text-[var(--c-fg)]">{trSchool(s.school)}</strong>
+                    <span>{t(`（最近 ${s.lastYear} 年招 ${fmt(s.byYear[s.lastYear]?.plan)} 人）`, `(Last ${s.lastYear}: ${fmt(s.byYear[s.lastYear]?.plan)})`)}</span>
+                  </Link>
+                ))}
+              </div>
+            </Collapse.Panel>
+          </Collapse>
+        </div>
       )}
       {relatedMajors.length > 0 && (
         <section aria-labelledby="major-related-heading" className="space-y-4 border-t border-[var(--c-border)] pt-7 sm:pt-9">
