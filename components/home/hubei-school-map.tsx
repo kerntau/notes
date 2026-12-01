@@ -393,7 +393,7 @@ export function HubeiSchoolMap({ schools }: { schools: HomeSchoolItem[] }) {
           viewBox={`0 0 ${HUBEI_MAP_VIEWBOX.width} ${HUBEI_MAP_VIEWBOX.height}`}
           role="img"
           aria-label={t('湖北省 17 地市普通专升本在招高校立体交互分布图', 'Interactive relief map of Hubei transfer exam universities across 17 divisions')}
-          className="relative z-[1] block h-auto w-full max-w-[560px] select-none"
+          className="relative z-[1] block h-auto w-full max-w-[500px] select-none"
         >
           <defs>
             {/* 省界裁切蒙版（确保长江、汉江水脉与地貌网格只出现在省域内） */}

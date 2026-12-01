@@ -93,14 +93,14 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
     onlyEligible;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* 政务筛选工具卡片 */}
-      <div className="civic-card space-y-3.5 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="civic-card space-y-2.5 p-3.5 sm:space-y-3.5 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           <Input
             showClear
             prefix={<Search size={15} strokeWidth={1.85} className="text-[var(--c-muted-fg)]" aria-hidden />}
-            placeholder={t('搜本科专业、简拼(如 jsj/hlx)、代码或专业课', 'Search major, pinyin (e.g., jsj), code, or exam subject')}
+            placeholder={t('搜本科专业、简拼（如 jsj）或代码', 'Major, pinyin (jsj), or code')}
             value={params.q}
             onChange={(val) => update({ q: val })}
             className="w-full sm:min-w-[240px] sm:flex-1"
@@ -148,7 +148,7 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
         </div>
 
         {categoryCounts.length > 0 && (
-          <div className="scroll-x-thin -mx-1 flex flex-nowrap items-center gap-1.5 border-t border-[var(--c-border)] px-1 pt-3 sm:mx-0 sm:flex-wrap sm:gap-2 sm:px-0">
+          <div className="scroll-x-thin -mx-1 flex flex-nowrap items-center gap-1.5 border-t border-[var(--c-border)] px-1 pt-2.5 sm:mx-0 sm:flex-wrap sm:gap-2 sm:px-0 sm:pt-3">
             <button
               type="button"
               aria-pressed={params.category === ''}
@@ -185,20 +185,20 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
           </div>
         )}
 
-        <div className="tnum flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--c-border)] pt-3 text-sm">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="tnum flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-[var(--c-border)] pt-2.5 text-xs sm:gap-x-4 sm:pt-3 sm:text-sm">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 sm:gap-3">
             <span className="font-semibold text-[var(--c-fg)]">
               {loading ? t('载入中…', 'Loading…') : t(`共 ${filtered.length} 个本科专业`, `${filtered.length} bachelor majors`)}
             </span>
             {hasJunior && (
               <>
                 <span className="hidden h-3.5 w-px bg-[var(--c-border-strong)] sm:inline-block" aria-hidden />
-                <span className="inline-flex items-center rounded-sm bg-[var(--c-accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--c-accent)]">
+                <span className="inline-flex items-center rounded-sm bg-[var(--c-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--c-accent)]">
                   {t(`已联动「${juniorMajor}」`, `Linked: ${trJuniorMajor(juniorMajor)}`)}
                   {readySummary ? t(`，可报 ${byMajor.size} 个专业`, `, ${byMajor.size} eligible`) : t('，计算中…', ', calculating…')}
                 </span>
                 <Checkbox checked={onlyEligible} onChange={(checked) => setOnlyEligible(checked)}>
-                  <span className="text-sm font-medium text-[var(--c-fg)]">{t('仅看我可报', 'Eligible Only')}</span>
+                  <span className="text-xs font-medium text-[var(--c-fg)] sm:text-sm">{t('仅看我可报', 'Eligible Only')}</span>
                 </Checkbox>
                 <ActionLink href="/eligible">{t('切换', 'Change')}</ActionLink>
               </>

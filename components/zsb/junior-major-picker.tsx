@@ -195,17 +195,17 @@ export function JuniorMajorPicker({
   );
 
   return (
-    <div className="civic-card p-4 sm:p-5">
-      <div className="space-y-3 sm:space-y-4">
+    <div className="civic-card p-3.5 sm:p-5">
+      <div className="space-y-2.5 sm:space-y-3.5">
         <form
-          className="flex flex-col gap-2.5 sm:gap-3 lg:flex-row lg:items-end"
+          className="flex flex-col gap-2 sm:gap-3 lg:flex-row lg:items-end"
           onSubmit={(e) => {
             e.preventDefault();
             commit(input);
           }}
         >
           <div className="min-w-0 flex-1">
-            <label htmlFor="zsb-major-q" className="mb-1.5 block text-xs font-semibold text-[var(--c-fg-sub)]">
+            <label htmlFor="zsb-major-q" className="mb-1 block text-xs font-semibold text-[var(--c-fg-sub)] sm:mb-1.5">
               {t('专科专业', 'Associate Major')}
             </label>
             <div className="flex items-center gap-2">
@@ -216,7 +216,7 @@ export function JuniorMajorPicker({
                 value={input}
                 data={autoOptions}
                 prefix={<Search size={16} strokeWidth={1.85} aria-hidden />}
-                placeholder={t('输入专科专业或首字母，如：护理、jsj', 'Enter associate major or pinyin, e.g., 护理, jsj')}
+                placeholder={t('搜专科专业或首字母（如 护理、jsj）', 'Associate major or pinyin (护理, jsj)')}
                 className="min-w-0 flex-1"
                 onChange={(next) => {
                   setInput(next);
@@ -247,7 +247,7 @@ export function JuniorMajorPicker({
           </span>
         </form>
 
-        <div className="flex flex-col gap-2.5 border-t border-[var(--c-border)] pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:pt-3.5">
+        <div className="flex flex-col gap-2 border-t border-[var(--c-border)] pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:pt-3.5">
           <div className="scroll-x-thin -mx-1 flex flex-nowrap items-center gap-1.5 px-1 text-sm sm:mx-0 sm:flex-wrap sm:gap-2 sm:px-0">
             <span className="shrink-0 text-xs font-medium text-[var(--c-muted-fg)]">{t('常用：', 'Popular:')}</span>
             {hotMajors.map((name) => {
@@ -303,7 +303,7 @@ export function JuniorMajorPicker({
               <button
                 type="button"
                 onClick={openMobileDrawer}
-                className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] px-3 py-1.5 text-left text-xs transition-colors active:bg-[var(--c-surface)] sm:hidden"
+                className="flex min-h-[36px] w-full items-center justify-between gap-2 rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] px-2.5 py-1.5 text-left text-xs transition-colors active:bg-[var(--c-surface)] sm:hidden"
               >
                 <span className="inline-flex min-w-0 items-center gap-2">
                   <Layers size={14} strokeWidth={1.85} className="shrink-0 text-[var(--c-navy)] dark:text-[var(--c-accent)]" aria-hidden />
@@ -325,7 +325,7 @@ export function JuniorMajorPicker({
         </div>
 
         {resolved?.isStandard && (
-          <div className="tnum flex items-start gap-2 rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] px-3 py-2 text-xs leading-relaxed text-[var(--c-fg-sub)] sm:text-sm">
+          <div className="tnum flex items-start gap-1.5 rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] px-2.5 py-1.5 text-xs leading-relaxed text-[var(--c-fg-sub)] sm:gap-2 sm:px-3 sm:py-2 sm:text-sm">
             <Check size={14} strokeWidth={2.2} className="mt-0.5 shrink-0 text-[var(--c-emerald)]" aria-hidden />
             <span className="min-w-0">
               {t('标准目录：', 'MOE Catalog: ')}

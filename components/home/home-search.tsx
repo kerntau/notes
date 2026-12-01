@@ -65,18 +65,18 @@ export function HomeSearch({ vocCount = 811, latestYear = 2026 }: { vocCount?: n
     () => ({
       eligible: {
         label: t('查可报专业', 'Eligibility'),
-        placeholder: t('输入专科专业名称、代码或首字母，如：护理、jsj', 'Enter associate major, code, or pinyin, e.g., 护理, jsj'),
+        placeholder: t('搜专科专业、代码或首字母（如 jsj）', 'Associate major, code, or pinyin (jsj)'),
         btn: t('立即查询', 'Search'),
       },
       school: {
         label: t('查招生院校', 'Schools'),
-        placeholder: t('输入高校名称或简拼，如：湖北师范大学、hbsf', 'Enter university or pinyin, e.g., Hubei Normal, hbsf'),
-        btn: t('搜院校', 'Find School'),
+        placeholder: t('搜高校名称或简拼（如 hbsf）', 'University name or pinyin (hbsf)'),
+        btn: t('搜院校', 'Schools'),
       },
       major: {
         label: t('查本科专业', 'Majors'),
-        placeholder: t('输入本科专业或简拼，如：护理学、cwgl', 'Enter bachelor major or pinyin, e.g., Nursing, cwgl'),
-        btn: t('搜专业', 'Find Major'),
+        placeholder: t('搜本科专业或简拼（如 cwgl）', 'Bachelor major or pinyin (cwgl)'),
+        btn: t('搜专业', 'Majors'),
       },
     }),
     [t],
@@ -239,7 +239,7 @@ export function HomeSearch({ vocCount = 811, latestYear = 2026 }: { vocCount?: n
   const current = modes[mode];
 
   return (
-    <div className="civic-card flex flex-1 flex-col">
+    <div className="civic-card flex w-full min-w-0 flex-1 flex-col">
       <div className="civic-panel-head">
         <h2 className="text-base font-bold text-[var(--c-fg)]">
           {t('按专科专业一键查可报', 'Associate Major Eligibility Workbench')}
@@ -253,8 +253,8 @@ export function HomeSearch({ vocCount = 811, latestYear = 2026 }: { vocCount?: n
         </Link>
       </div>
 
-      <div className="flex flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
-        <div className="space-y-3.5">
+      <div className="flex flex-1 flex-col justify-between gap-3 p-3.5 sm:gap-4 sm:p-5">
+        <div className="space-y-2.5 sm:space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Segmented<SearchMode>
               size="small"
@@ -275,7 +275,7 @@ export function HomeSearch({ vocCount = 811, latestYear = 2026 }: { vocCount?: n
 
           <form
             role="search"
-            className="flex flex-col gap-2 sm:flex-row sm:items-center"
+            className="flex items-center gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               submit();
@@ -289,7 +289,7 @@ export function HomeSearch({ vocCount = 811, latestYear = 2026 }: { vocCount?: n
               prefix={<Search size={16} strokeWidth={1.85} aria-hidden />}
               placeholder={current.placeholder}
               ariaLabel={current.placeholder}
-              className="w-full sm:flex-1"
+              className="min-w-0 flex-1"
               onFocus={ensureIndexLoaded}
               onChange={(v) => {
                 ensureIndexLoaded();
@@ -334,7 +334,7 @@ export function HomeSearch({ vocCount = 811, latestYear = 2026 }: { vocCount?: n
               variant="navy"
               size="large"
               htmlType="submit"
-              className="w-full shrink-0 px-5 font-semibold sm:w-auto"
+              className="shrink-0 px-3.5 font-semibold sm:px-5"
             >
               {current.btn}
             </Button>

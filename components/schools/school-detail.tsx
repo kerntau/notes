@@ -282,8 +282,8 @@ export function SchoolDetail({
     <div>
       {/* 现代数据编辑页头：与全站统一画布背景融合 */}
       <section>
-        <div className="w-wide soft-fade px-4 pt-4 pb-2 sm:px-7 sm:pt-8 sm:pb-4 lg:px-10 xl:px-12">
-          <nav aria-label={t('当前位置', 'Breadcrumb')} className="mb-2.5 sm:mb-3.5">
+        <div className="w-wide soft-fade px-3.5 pt-3.5 pb-2 sm:px-7 sm:pt-7 sm:pb-4 lg:px-10 xl:px-12">
+          <nav aria-label={t('当前位置', 'Breadcrumb')} className="mb-2 sm:mb-3">
             <ol className="flex flex-wrap items-center gap-1 text-xs text-[var(--c-muted-fg)]">
               <li>
                 <Link href="/" className="transition-colors hover:text-[var(--c-accent)]">
@@ -303,8 +303,8 @@ export function SchoolDetail({
             </ol>
           </nav>
 
-          <div className="space-y-5 sm:space-y-6">
-            <div className="flex items-start gap-3.5 sm:gap-4">
+          <div className="space-y-4 sm:space-y-6">
+            <div className="flex items-start gap-3 sm:gap-4">
               <div className="shrink-0 rounded-full border border-[var(--c-border)] bg-white p-1">
                 <SchoolEmblem
                   schoolId={entity.id}
@@ -312,40 +312,42 @@ export function SchoolDetail({
                   name={entity.name}
                   type={entity.type}
                   size="lg"
-                  className="sm:h-16 sm:w-16"
+                  className="h-12 w-12 sm:h-16 sm:w-16"
                 />
               </div>
-              <div className="min-w-0 flex-1 space-y-2">
-                <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-                  <h1 className="text-xl font-bold leading-tight text-[var(--c-fg)] sm:text-2xl">
+              <div className="min-w-0 flex-1 space-y-1.5 sm:space-y-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-2.5">
+                  <h1 className="text-lg font-bold leading-snug tracking-tight text-[var(--c-fg)] sm:text-2xl">
                     {trSchool(entity.name)}
                   </h1>
-                  <SchoolTypeTag type={entity.type} />
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-xs font-medium leading-4',
-                      entity.isActive2026
-                        ? 'border-[var(--c-accent)]/50 text-[var(--c-accent)]'
-                        : 'border-[var(--c-danger)]/50 text-[var(--c-danger)]',
-                    )}
-                  >
+                  <span className="inline-flex shrink-0 items-center gap-1.5">
+                    <SchoolTypeTag type={entity.type} />
                     <span
-                      aria-hidden
                       className={cn(
-                        'inline-block h-1.5 w-1.5 rounded-full',
-                        entity.isActive2026 ? 'bg-[var(--c-accent)]' : 'bg-[var(--c-danger)]',
+                        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border px-2 py-0.5 text-xs font-medium leading-4',
+                        entity.isActive2026
+                          ? 'border-[var(--c-accent)]/50 text-[var(--c-accent)]'
+                          : 'border-[var(--c-danger)]/50 text-[var(--c-danger)]',
                       )}
-                    />
-                    {isEn ? (entity.isActive2026 ? '2026 Active' : 'Discontinued') : entity.status}
+                    >
+                      <span
+                        aria-hidden
+                        className={cn(
+                          'inline-block h-1.5 w-1.5 rounded-full',
+                          entity.isActive2026 ? 'bg-[var(--c-accent)]' : 'bg-[var(--c-danger)]',
+                        )}
+                      />
+                      {isEn ? (entity.isActive2026 ? '2026 Active' : 'Discontinued') : entity.status}
+                    </span>
                   </span>
                 </div>
 
-                <p className="text-sm leading-relaxed text-[var(--c-fg-sub)]">
-                  <span>{trCity(entity.location)}</span>
-                  <span className="mx-2 text-[var(--c-border-strong)]" aria-hidden>/</span>
-                  <span>{t('主管部门：', 'Authority: ')}{trAuthority(entity.authority)}</span>
-                  <span className="mx-2 text-[var(--c-border-strong)]" aria-hidden>/</span>
-                  <span>
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-relaxed text-[var(--c-fg-sub)] sm:text-sm">
+                  <span className="whitespace-nowrap">{trCity(entity.location)}</span>
+                  <span className="text-[var(--c-border-strong)]" aria-hidden>/</span>
+                  <span className="whitespace-nowrap">{t('主管部门：', 'Authority: ')}{trAuthority(entity.authority)}</span>
+                  <span className="text-[var(--c-border-strong)]" aria-hidden>/</span>
+                  <span className="tnum whitespace-nowrap">
                     {t(
                       `在招 ${entity.years.length} 年（${entity.firstYear ?? '—'}—${entity.lastYear ?? '—'}）`,
                       `${entity.years.length} yrs (${entity.firstYear ?? '—'}–${entity.lastYear ?? '—'})`,
@@ -353,7 +355,7 @@ export function SchoolDetail({
                   </span>
                   {entity.aliases.length > 0 && (
                     <>
-                      <span className="mx-2 text-[var(--c-border-strong)]" aria-hidden>/</span>
+                      <span className="text-[var(--c-border-strong)]" aria-hidden>/</span>
                       <span>
                         {t(`曾用名：${entity.aliases.join('、')}`, `Formerly: ${entity.aliases.map((a) => trSchool(a)).join(', ')}`)}
                       </span>
@@ -362,7 +364,7 @@ export function SchoolDetail({
                 </p>
 
                 {entity.latestTuitionText && (
-                  <p className="max-w-[70ch] text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)] sm:text-base">
+                  <p className="max-w-[70ch] text-pretty text-xs leading-relaxed text-[var(--c-fg-sub)] sm:text-sm">
                     <span className="font-medium text-[var(--c-fg)]">{t('学费说明：', 'Tuition: ')}</span>
                     {trTuition(entity.latestTuitionText)}
                   </p>

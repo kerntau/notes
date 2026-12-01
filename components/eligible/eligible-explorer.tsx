@@ -509,7 +509,7 @@ export function EligibleExplorer() {
     juniorMajor.length >= 2 && (result.unmatchedVague.length > 0 || result.unmatchedUnavailable.length > 0);
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="space-y-3.5 sm:space-y-5">
       <JuniorMajorPicker
         value={juniorMajor}
         onCommit={applyMajor}
@@ -518,9 +518,9 @@ export function EligibleExplorer() {
         extraDict={juniorDict}
         submitLabel={t('查询', 'Search')}
         extraControls={
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-end sm:gap-3 lg:contents">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:gap-3 lg:contents">
             <div className="min-w-0">
-              <p className="mb-1.5 text-xs font-semibold text-[var(--c-fg-sub)]">{t('考生类别', 'Candidate Track')}</p>
+              <p className="mb-1 text-xs font-semibold text-[var(--c-fg-sub)] sm:mb-1.5">{t('考生类别', 'Candidate Track')}</p>
               <div className="w-full sm:w-auto">
                 <Segmented<Track>
                   size="large"
@@ -532,7 +532,7 @@ export function EligibleExplorer() {
               </div>
             </div>
             <div className="min-w-0 sm:w-[122px] sm:shrink-0">
-              <p className="mb-1.5 text-xs font-semibold text-[var(--c-fg-sub)]">{t('参考年份', 'Year')}</p>
+              <p className="mb-1 text-xs font-semibold text-[var(--c-fg-sub)] sm:mb-1.5">{t('参考年份', 'Year')}</p>
               <Select
                 size="large"
                 value={String(year)}
@@ -591,9 +591,9 @@ export function EligibleExplorer() {
           {filterPanel}
         </aside>
 
-        <div className="min-w-0 space-y-5">
+        <div className="min-w-0 space-y-4 sm:space-y-5">
           {/* 诊断摘要与结果工具栏卡片 */}
-          <div className="civic-card space-y-3.5 px-4 py-4 sm:px-5">
+          <div className="civic-card space-y-3 px-3.5 py-3.5 sm:space-y-3.5 sm:px-5 sm:py-4">
             {!loading && sorted.length > 0 && (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-3">

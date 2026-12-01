@@ -278,40 +278,40 @@ export function MajorDetail({
   const hasDemandData = yearEntries.some((e) => e.applicants != null && e.applicants > 0);
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="space-y-4 sm:space-y-7">
       {/* 1. 专业基本档案与梯度摘要（扁平通栏，零卡片套娃） */}
-      <section aria-labelledby="major-profile-heading" className="space-y-5 sm:space-y-6">
+      <section aria-labelledby="major-profile-heading" className="space-y-3.5 sm:space-y-5">
         <h2 id="major-profile-heading" className="sr-only">
           {t('专业基本档案与招录指标', 'Major Profile & Admissions Metrics')}
         </h2>
 
-        <div className="flex items-start gap-3.5 sm:gap-4">
+        <div className="flex items-start gap-3 sm:gap-4">
           <MajorCategoryBadge name={entity.name} category={entity.majorCategory} size="lg" />
-          <div className="min-w-0 flex-1 space-y-1.5 sm:space-y-2">
-            <div className="tnum flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--c-fg-sub)]">
-              <span>
+          <div className="min-w-0 flex-1 space-y-1 sm:space-y-1.5">
+            <div className="tnum flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-[var(--c-fg-sub)] sm:gap-x-4 sm:text-sm">
+              <span className="whitespace-nowrap">
                 <span className="text-[var(--c-muted-fg)]">{t('专业代码：', 'Code: ')}</span>
                 <strong className="font-medium text-[var(--c-fg)]">{entity.code ?? t('未公布', 'N/A')}</strong>
               </span>
               {entity.majorCategory && (
-                <span>
+                <span className="whitespace-nowrap">
                   <span className="text-[var(--c-muted-fg)]">{t('学科门类：', 'Discipline: ')}</span>
                   <strong className="font-medium text-[var(--c-fg)]">{trCategory(entity.majorCategory)}</strong>
                 </span>
               )}
-              <span>
+              <span className="whitespace-nowrap">
                 {t(`在招 ${entity.yearCount} 年（${entity.firstYear}—${entity.lastYear}）`, `${entity.yearCount} yrs (${entity.firstYear}–${entity.lastYear})`)}
               </span>
             </div>
 
             {entity.topCourses.length > 0 && (
-              <p className="text-sm leading-relaxed text-[var(--c-fg-sub)] sm:text-base">
+              <p className="text-pretty text-xs leading-relaxed text-[var(--c-fg-sub)] sm:text-sm">
                 <span className="font-medium text-[var(--c-fg)]">{t('高频专业课：', 'Common exams: ')}</span>
                 {entity.topCourses.map((c) => trCourse(c)).join(isEn ? ', ' : '、')}
               </p>
             )}
             {entity.tuitionRange && (
-              <p className="tnum text-sm text-[var(--c-muted-fg)]">
+              <p className="tnum text-xs text-[var(--c-muted-fg)] sm:text-sm">
                 {t('已公布学费区间：', 'Published tuition: ')}
                 {isEn
                   ? `¥${fmt(entity.tuitionRange[0])}–${fmt(entity.tuitionRange[1])}/yr`
@@ -351,7 +351,7 @@ export function MajorDetail({
         {asQueryItems.length > 0 && (
           <div className="civic-card tnum grid divide-y divide-[var(--c-border)] overflow-hidden sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             {tuitionTiers.map((tier) => (
-              <div key={tier.key} className="px-4 py-3 text-sm">
+              <div key={tier.key} className="px-3.5 py-2.5 text-sm sm:px-4 sm:py-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-[var(--c-fg)]">{tier.title}</span>
                   <span className={cn('font-semibold', getRateTextClass(tier.weightedRatePct))}>

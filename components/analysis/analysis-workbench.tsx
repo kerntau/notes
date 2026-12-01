@@ -382,7 +382,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
       : null;
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="space-y-4 sm:space-y-7">
       <JuniorMajorPicker
         value={juniorMajor}
         onCommit={handleMajorCommit}
@@ -391,9 +391,9 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
         extraDict={juniorDict}
         submitLabel={t('生成分析', 'Analyze')}
         extraControls={
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-end sm:gap-3 lg:contents">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:gap-3 lg:contents">
             <div className="min-w-0">
-              <p className="mb-1.5 text-xs font-semibold text-[var(--c-fg-sub)]">{t('考生类别', 'Candidate Track')}</p>
+              <p className="mb-1 text-xs font-semibold text-[var(--c-fg-sub)] sm:mb-1.5">{t('考生类别', 'Candidate Track')}</p>
               <div className="w-full sm:w-auto">
                 <Segmented<Track>
                   size="large"
@@ -405,7 +405,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
               </div>
             </div>
             <div className="min-w-0 sm:shrink-0">
-              <p className="mb-1.5 text-xs font-semibold text-[var(--c-fg-sub)]">{t('办学导向', 'School Type')}</p>
+              <p className="mb-1 text-xs font-semibold text-[var(--c-fg-sub)] sm:mb-1.5">{t('办学导向', 'School Type')}</p>
               <div className="w-full sm:w-auto">
                 <Segmented<QueryFilters['schoolType']>
                   size="large"

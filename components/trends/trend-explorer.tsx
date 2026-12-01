@@ -307,12 +307,12 @@ export function TrendExplorer({
           <div className="soft-fade space-y-7 sm:space-y-9">
             {/* 1. 核心走势图 */}
             <section aria-labelledby="trend-main-chart-title" className="space-y-3.5 sm:space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--c-border)] pb-2.5 sm:gap-3 sm:pb-3">
-                <h2 id="trend-main-chart-title" className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold text-[var(--c-fg)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--c-border)] pb-2 sm:gap-3 sm:pb-3">
+                <h2 id="trend-main-chart-title" className="flex flex-wrap items-baseline gap-x-2 text-base font-semibold text-[var(--c-fg)] sm:text-lg">
                   <span>{t('湖北省普通专升本历年核心走势', 'Hubei Transfer Exam Historical Trends')}</span>
-                  <span className="tnum text-sm font-medium text-[var(--c-muted-fg)]">2016—2026</span>
+                  <span className="tnum text-xs font-medium text-[var(--c-muted-fg)] sm:text-sm">2016—2026</span>
                 </h2>
-                {/* 移动端 2×2 模式切换，四项完整展示不截断 */}
+                {/* 移动端 2×2 紧凑模式切换，四项完整展示不截断 */}
                 <div className="grid w-full grid-cols-2 gap-1.5 sm:hidden" role="tablist" aria-label={t('图表视图切换', 'Chart mode')}>
                   {[
                     { value: 'scale', label: t('计划 vs 报名', 'Quota vs Apps') },
@@ -329,7 +329,7 @@ export function TrendExplorer({
                         aria-selected={active}
                         onClick={() => setChartTab(opt.value)}
                         className={cn(
-                          'min-h-[36px] cursor-pointer rounded-md border px-2.5 text-xs font-medium transition-colors',
+                          'min-h-[32px] cursor-pointer rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors',
                           active
                             ? 'border-[var(--c-accent)] bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]'
                             : 'border-[var(--c-border)] bg-[var(--c-card)] text-[var(--c-fg-sub)]',
@@ -355,8 +355,8 @@ export function TrendExplorer({
                 </div>
               </div>
 
-              <div className="civic-card space-y-3.5 p-4 sm:p-5">
-                <p className="max-w-[72ch] text-sm leading-relaxed text-[var(--c-fg-sub)] sm:text-base">
+              <div className="civic-card space-y-3 p-3.5 sm:space-y-3.5 sm:p-5">
+                <p className="max-w-[72ch] text-xs leading-relaxed text-[var(--c-fg-sub)] sm:text-sm">
                   {chartTab === 'scale' && t(
                     '计划总量由 2016 年 6,790 人增至 2026 年 52,043 人；网报人数在 2023 年见顶 9.82 万后连续三年回落至 7.50 万。',
                     'Total quota grew from 6,790 (2016) to 52,043 (2026); applicants peaked at 98.2k in 2023 and eased for three consecutive years to 75.0k.',
@@ -586,11 +586,11 @@ export function TrendExplorer({
 
             {publishedMinScores.length > 0 && (
               <section aria-labelledby="trend-hbnu-scores-title" className="space-y-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--c-border)] pb-2.5">
-                  <h2 id="trend-hbnu-scores-title" className="text-lg font-semibold text-[var(--c-fg)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--c-border)] pb-2 sm:pb-2.5">
+                  <h2 id="trend-hbnu-scores-title" className="text-base font-semibold text-[var(--c-fg)] sm:text-lg">
                     {t(
-                      `2026 分专业录取分数线（湖北师范大学，共 ${publishedMinScores.length} 个专业）`,
-                      `2026 Program Score Cutoffs (Hubei Normal Univ., ${publishedMinScores.length} majors)`,
+                      `2026 分专业录取分数线（湖北师范大学 · ${publishedMinScores.length} 专业）`,
+                      `2026 Program Score Cutoffs (Hubei Normal Univ. · ${publishedMinScores.length})`,
                     )}
                   </h2>
                   {publishedMinScores[0]?.sourceUrl && (
@@ -601,7 +601,7 @@ export function TrendExplorer({
                 </div>
 
                 <div className="civic-card overflow-hidden">
-                  <div className="border-b border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-2.5">
+                  <div className="border-b border-[var(--c-border)] bg-[var(--c-bg)] px-3.5 py-2 sm:px-4 sm:py-2.5">
                     <RateLegend />
                   </div>
                   <div className="hidden md:block">
@@ -614,7 +614,7 @@ export function TrendExplorer({
                   </div>
                   <ul className="divide-y divide-[var(--c-border)] md:hidden">
                     {publishedMinScores.map((r) => (
-                      <li key={`${r.schoolId}-${r.majorId}`} className="tnum space-y-2.5 px-4 py-3.5 text-sm">
+                      <li key={`${r.schoolId}-${r.majorId}`} className="tnum space-y-2 px-3.5 py-3 text-sm">
                         <div className="flex items-center justify-between gap-2">
                           <Link
                             href={`/majors/${r.majorId}`}

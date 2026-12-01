@@ -29,9 +29,9 @@ export function PageHeader({
   const displayDesc = isEn && descriptionEn ? descriptionEn : description;
 
   return (
-    <header className={cn('border-b border-[var(--c-border)] pb-4 sm:pb-5', className)}>
+    <header className={cn('border-b border-[var(--c-border)] pb-3 sm:pb-4', className)}>
       {breadcrumb?.length ? (
-        <nav aria-label={t('当前位置', 'Breadcrumb')} className="mb-2 sm:mb-2.5">
+        <nav aria-label={t('当前位置', 'Breadcrumb')} className="mb-1.5 sm:mb-2">
           <ol className="flex flex-wrap items-center gap-1 text-xs text-[var(--c-muted-fg)]">
             <li>
               <Link href="/" className="transition-colors hover:text-[var(--c-accent)]">
@@ -59,11 +59,11 @@ export function PageHeader({
         </nav>
       ) : null}
 
-      <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-2.5 sm:gap-4">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold leading-tight text-[var(--c-fg)] sm:text-2xl">{displayTitle}</h1>
+          <h1 className="text-xl font-bold leading-snug tracking-tight text-[var(--c-fg)] sm:text-2xl">{displayTitle}</h1>
           {displayDesc && (
-            <p className="mt-1.5 text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)] sm:mt-2 sm:text-base">
+            <p className="mt-1 text-pretty text-xs leading-relaxed text-[var(--c-fg-sub)] sm:mt-1.5 sm:text-sm">
               {displayDesc}
             </p>
           )}

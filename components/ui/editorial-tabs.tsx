@@ -42,34 +42,40 @@ export function EditorialTabs({
   }, [activeKey]);
 
   return (
-    <div className={cn('flex items-center justify-between gap-4 border-b border-[var(--c-border)]', className)}>
-      <div
-        ref={listRef}
-        role="tablist"
-        aria-label={ariaLabel}
-        className="scroll-x-thin flex min-w-0 flex-1 items-center gap-5 sm:gap-6"
-      >
-        {items.map((item) => {
-          const active = item.key === activeKey;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => onChange(item.key)}
-              className={cn(
-                'relative -mb-px inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap border-b-2 font-medium transition-colors',
-                size === 'small' ? 'min-h-[40px] py-2 text-sm' : 'min-h-[44px] py-2.5 text-sm sm:text-base',
-                active
-                  ? 'border-[var(--c-navy)] font-semibold text-[var(--c-navy)] dark:border-[var(--c-accent)] dark:text-[var(--c-accent)]'
-                  : 'border-transparent text-[var(--c-fg-sub)] hover:text-[var(--c-fg)]',
-              )}
-            >
-              {item.label}
-            </button>
-          );
-        })}
+    <div className={cn('relative flex items-center justify-between gap-3 border-b border-[var(--c-border)]', className)}>
+      <div className="relative min-w-0 flex-1">
+        <div
+          ref={listRef}
+          role="tablist"
+          aria-label={ariaLabel}
+          className="scroll-x-thin flex items-center gap-4 pr-6 sm:gap-6 sm:pr-0"
+        >
+          {items.map((item) => {
+            const active = item.key === activeKey;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => onChange(item.key)}
+                className={cn(
+                  'relative -mb-px inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap border-b-2 font-medium transition-colors',
+                  size === 'small' ? 'min-h-[38px] py-2 text-xs sm:text-sm' : 'min-h-[40px] py-2 text-sm sm:min-h-[44px] sm:py-2.5 sm:text-base',
+                  active
+                    ? 'border-[var(--c-navy)] font-semibold text-[var(--c-navy)] dark:border-[var(--c-accent)] dark:text-[var(--c-accent)]'
+                    : 'border-transparent text-[var(--c-fg-sub)] hover:text-[var(--c-fg)]',
+                )}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-0 right-0 bottom-px w-7 bg-gradient-to-l from-[var(--c-bg)] to-transparent sm:hidden"
+        />
       </div>
       {extra && <div className="shrink-0">{extra}</div>}
     </div>

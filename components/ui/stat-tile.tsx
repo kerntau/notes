@@ -22,10 +22,10 @@ export function StatTile({
   return (
     <div
       className={cn(
-        '@container tnum rounded-lg px-4 py-3.5 transition-colors',
+        '@container tnum rounded-lg px-3.5 py-3 transition-colors sm:px-4 sm:py-3.5',
         variant === 'surface' && 'bg-[var(--c-surface)]/85',
         variant === 'bordered' && 'civic-card',
-        variant === 'plain' && 'rounded-none bg-transparent px-4 py-3.5 sm:px-5 sm:py-4',
+        variant === 'plain' && 'rounded-none bg-transparent px-3.5 py-3 sm:px-5 sm:py-4',
         className,
       )}
     >

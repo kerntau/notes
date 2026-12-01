@@ -156,7 +156,7 @@ export function PromoFloatingWidget() {
 
   return (
     <div
-      className="fixed right-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex flex-col items-end md:right-5 md:bottom-5"
+      className="fixed right-5 bottom-5 z-40 hidden flex-col items-end md:flex"
       onMouseEnter={() => setExpanded(true)}
       onMouseLeave={() => setExpanded(false)}
     >

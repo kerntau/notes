@@ -132,116 +132,80 @@ export function HomeContent({
   ];
 
   return (
-    <PageShell width="wide" className="space-y-5 pt-4 pb-8 sm:space-y-6 sm:pt-6 sm:pb-12">
-      {/* 1. 顶部居中政务公报头条卡（干净 1px 秩序框 + 2027 实录核心摘要 + 3 条 2026 事实快捷链接） */}
-      <section
-        aria-labelledby="civic-headline-title"
-        className="civic-card px-4 py-4 text-center sm:px-6 sm:py-5"
-      >
-        <h1
-          id="civic-headline-title"
-          className="text-lg font-bold leading-snug text-[var(--c-navy-deep)] dark:text-[var(--c-fg)] sm:text-xl"
-        >
-          <Link href="/trends" className="transition-colors hover:text-[var(--c-accent)]">
-            {t(
-              `2027 湖北专升本招考实录：${activeSchoolsCount} 所在招高校、${fmt(latest?.planTotal)} 人计划与双单科 30% 控制线基准`,
-              `2027 Hubei Transfer Exam Hub: ${activeSchoolsCount} Active Schools, ${fmt(latest?.planTotal)} Seats & Dual 30% Floor`,
-            )}
-          </Link>
-        </h1>
+    <PageShell width="wide" className="space-y-4 pt-3 pb-8 sm:space-y-5 sm:pt-5 sm:pb-12">
+      {/* 1. 顶部通栏：全省招考核心基准（移动端 2×2，桌面端四栏一字排开） */}
+      <section aria-labelledby="civic-headline-title" className="civic-card overflow-hidden">
+        <div className="civic-panel-head">
+          <div className="flex min-w-0 items-baseline gap-2.5">
+            <h1 id="civic-headline-title" className="text-sm font-bold text-[var(--c-fg)] sm:text-base">
+              {t(`${latestYear} 全省招考核心基准`, `${latestYear} Provincial Admissions Benchmarks`)}
+            </h1>
+            <span className="hidden text-xs text-[var(--c-muted-fg)] md:inline">
+              {t('2027 湖北专升本招考实录参考口径', '2027 Hubei Transfer Exam Reference')}
+            </span>
+          </div>
+          <ActionLink href="/trends" className="text-xs">
+            {t(`${firstYear}—${latestYear}（${annualCount} 年总表）`, `${annualCount}-Yr Table`)}
+          </ActionLink>
+        </div>
 
-        <div className="tnum mt-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs text-[var(--c-fg-sub)] sm:text-sm">
-          <Link href="/trends/?tab=charts" className="transition-colors hover:text-[var(--c-accent)] hover:underline">
-            {t(
-              `${latestYear} 公办普通计划 ${fmt(latest?.planRegularPublic)} 人（占比 ${latest?.publicSharePct ?? '—'}%）`,
-              `${latestYear} Public Regular ${fmt(latest?.planRegularPublic)} (${latest?.publicSharePct ?? '—'}% Share)`,
-            )}
+        <div className="tnum grid grid-cols-2 divide-x divide-y divide-[var(--c-border)] md:grid-cols-4 md:divide-y-0">
+          <Link href="/schools" className="group block min-w-0 p-3.5 transition-colors hover:bg-[var(--c-surface)]/45 sm:px-5 sm:py-4">
+            <p className="text-xs font-medium text-[var(--c-muted-fg)]">{t('在招本科高校', 'Active Schools')}</p>
+            <p className="mt-1 text-lg font-bold leading-tight text-[var(--c-fg)] group-hover:text-[var(--c-accent)] sm:text-xl">
+              {activeSchoolsCount}
+              <span className="ml-1 text-xs font-normal text-[var(--c-muted-fg)]">{t('所', '')}</span>
+            </p>
+            <p className="mt-0.5 text-xs text-[var(--c-fg-sub)]">
+              {t(
+                `公办 ${latest?.publicSchools ?? '—'} 所 / 民办 ${latest?.privateSchools ?? '—'} 所`,
+                `Pub ${latest?.publicSchools ?? '—'} / Pri ${latest?.privateSchools ?? '—'}`,
+              )}
+            </p>
           </Link>
-          <span className="hidden text-[var(--c-border-strong)] sm:inline" aria-hidden>|</span>
-          <Link href="/trends/?tab=scores2026" className="transition-colors hover:text-[var(--c-accent)] hover:underline">
-            {t(
-              `湖北师范大学 ${latestYear} 年 ${publishedMinScoreCount} 个专业总分录取线公布`,
-              `Hubei Normal Univ. ${publishedMinScoreCount} Program Cutoffs Published`,
-            )}
+
+          <Link href="/eligible" className="group block min-w-0 p-3.5 transition-colors hover:bg-[var(--c-surface)]/45 sm:px-5 sm:py-4">
+            <p className="text-xs font-medium text-[var(--c-muted-fg)]">{t('年度招生总计划', 'Total Quota')}</p>
+            <p className="mt-1 text-lg font-bold leading-tight text-[var(--c-fg)] group-hover:text-[var(--c-accent)] sm:text-xl">
+              {fmt(latest?.planTotal)}
+            </p>
+            <p className="mt-0.5 text-xs text-[var(--c-fg-sub)]">
+              {t(`网报总人数 ${fmt(latest?.applicantsTotal)}`, `${fmt(latest?.applicantsTotal)} applicants`)}
+            </p>
           </Link>
-          <span className="hidden text-[var(--c-border-strong)] sm:inline" aria-hidden>|</span>
-          <Link href="/trends/?tab=policy2026" className="transition-colors hover:text-[var(--c-accent)] hover:underline">
-            {t(
-              `${latestYear} 年首轮补录计划 ${fmt(latest?.suppPlan)} 人（民办占九成）`,
-              `${latestYear} Clearing Quota ${fmt(latest?.suppPlan)} (~90% Private)`,
-            )}
+
+          <Link href="/analysis" className="group block min-w-0 p-3.5 transition-colors hover:bg-[var(--c-surface)]/45 sm:px-5 sm:py-4">
+            <p className="text-xs font-medium text-[var(--c-muted-fg)]">{t('公办 / 民办参考率', 'Public / Private Rate')}</p>
+            <p className="mt-1 flex flex-wrap items-baseline gap-x-1 text-lg font-bold leading-tight sm:text-xl">
+              <span className="text-[var(--c-emerald)]">
+                {latest?.admitRatePublic != null ? `${latest.admitRatePublic.toFixed(1)}%` : '—'}
+              </span>
+              <span className="text-xs font-normal text-[var(--c-muted-fg)]">/</span>
+              <span className="text-[var(--c-fg)] group-hover:text-[var(--c-accent)]">
+                {latest?.admitRatePrivate != null ? `${latest.admitRatePrivate.toFixed(1)}%` : '—'}
+              </span>
+            </p>
+            <p className="mt-0.5 text-xs text-[var(--c-fg-sub)]">
+              {t(`公办普通占比 ${latest?.publicSharePct ?? '—'}%`, `Public share ${latest?.publicSharePct ?? '—'}%`)}
+            </p>
+          </Link>
+
+          <Link href="/trends/?tab=scores2026" className="group block min-w-0 p-3.5 transition-colors hover:bg-[var(--c-surface)]/45 sm:px-5 sm:py-4">
+            <p className="text-xs font-medium text-[var(--c-muted-fg)]">{t('分数线与单科控线', 'Cutoffs & Floor')}</p>
+            <p className="mt-1 text-lg font-bold leading-tight text-[var(--c-fg)] group-hover:text-[var(--c-accent)] sm:text-xl">
+              {t('双科 ≥ 30%', 'Dual ≥ 30%')}
+            </p>
+            <p className="mt-0.5 text-xs text-[var(--c-fg-sub)]">
+              {t(`${lineSchoolsCount} 校控线与湖师大录取线`, `${lineSchoolsCount} floors & HBNU cutoffs`)}
+            </p>
           </Link>
         </div>
       </section>
 
-      {/* 2. 首屏功能双栏：左「按专科查可报快捷台 + 4 格基准指标」 + 右「湖北省 17 地市高校分布地图」 */}
-      <section className="grid items-stretch gap-5 lg:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-6">
+      {/* 2. 首屏功能双栏：左「按专科查可报快捷台」 + 右「荆楚招考地理图谱」 */}
+      <section className="grid items-stretch gap-4 sm:gap-5 lg:grid-cols-12">
+        <div className="flex min-w-0 lg:col-span-6">
           <HomeSearch vocCount={vocCount} latestYear={latestYear} />
-
-          {/* 4 格基准指标（与右侧地市地图齐平对齐） */}
-          <div className="civic-card overflow-hidden">
-            <div className="civic-panel-head">
-              <span className="text-sm font-bold text-[var(--c-fg)]">
-                {t(`${latestYear} 全省招考核心基准`, `${latestYear} Provincial Benchmarks`)}
-              </span>
-              <ActionLink href="/trends" className="text-xs">
-                {t(`${firstYear}—${latestYear}（${annualCount} 年总表）`, `${annualCount}-Yr Table`)}
-              </ActionLink>
-            </div>
-
-            <div className="tnum grid grid-cols-2 divide-x divide-y divide-[var(--c-border)]">
-              <Link href="/schools" className="group block min-w-0 p-3.5 transition-colors hover:bg-[var(--c-surface)]/45 sm:p-4">
-                <p className="text-xs font-medium text-[var(--c-muted-fg)]">{t('在招本科高校', 'Active Schools')}</p>
-                <p className="mt-1 text-lg font-bold leading-tight text-[var(--c-fg)] group-hover:text-[var(--c-accent)] sm:text-xl">
-                  {activeSchoolsCount}
-                  <span className="ml-1 text-xs font-normal text-[var(--c-muted-fg)]">{t('所', '')}</span>
-                </p>
-                <p className="mt-0.5 text-xs text-[var(--c-fg-sub)]">
-                  {t(
-                    `公办 ${latest?.publicSchools ?? '—'} 所 / 民办 ${latest?.privateSchools ?? '—'} 所`,
-                    `Pub ${latest?.publicSchools ?? '—'} / Pri ${latest?.privateSchools ?? '—'}`,
-                  )}
-                </p>
-              </Link>
-
-              <Link href="/eligible" className="group block min-w-0 p-3.5 transition-colors hover:bg-[var(--c-surface)]/45 sm:p-4">
-                <p className="text-xs font-medium text-[var(--c-muted-fg)]">{t('年度招生总计划', 'Total Quota')}</p>
-                <p className="mt-1 text-lg font-bold leading-tight text-[var(--c-fg)] group-hover:text-[var(--c-accent)] sm:text-xl">
-                  {fmt(latest?.planTotal)}
-                </p>
-                <p className="mt-0.5 text-xs text-[var(--c-fg-sub)]">
-                  {t(`网报总人数 ${fmt(latest?.applicantsTotal)}`, `${fmt(latest?.applicantsTotal)} applicants`)}
-                </p>
-              </Link>
-
-              <Link href="/analysis" className="group block min-w-0 p-3.5 transition-colors hover:bg-[var(--c-surface)]/45 sm:p-4">
-                <p className="text-xs font-medium text-[var(--c-muted-fg)]">{t('公办 / 民办参考率', 'Public / Private Rate')}</p>
-                <p className="mt-1 flex flex-wrap items-baseline gap-x-1 text-lg font-bold leading-tight sm:text-xl">
-                  <span className="text-[var(--c-emerald)]">
-                    {latest?.admitRatePublic != null ? `${latest.admitRatePublic.toFixed(1)}%` : '—'}
-                  </span>
-                  <span className="text-xs font-normal text-[var(--c-muted-fg)]">/</span>
-                  <span className="text-[var(--c-fg)] group-hover:text-[var(--c-accent)]">
-                    {latest?.admitRatePrivate != null ? `${latest.admitRatePrivate.toFixed(1)}%` : '—'}
-                  </span>
-                </p>
-                <p className="mt-0.5 text-xs text-[var(--c-fg-sub)]">
-                  {t(`公办普通占比 ${latest?.publicSharePct ?? '—'}%`, `Public share ${latest?.publicSharePct ?? '—'}%`)}
-                </p>
-              </Link>
-
-              <Link href="/trends/?tab=scores2026" className="group block min-w-0 p-3.5 transition-colors hover:bg-[var(--c-surface)]/45 sm:p-4">
-                <p className="text-xs font-medium text-[var(--c-muted-fg)]">{t('分数线与单科控线', 'Cutoffs & Floor')}</p>
-                <p className="mt-1 text-lg font-bold leading-tight text-[var(--c-fg)] group-hover:text-[var(--c-accent)] sm:text-xl">
-                  {t('双科 ≥ 30%', 'Dual ≥ 30%')}
-                </p>
-                <p className="mt-0.5 text-xs text-[var(--c-fg-sub)]">
-                  {t(`${lineSchoolsCount} 校控线与湖师大录取线`, `${lineSchoolsCount} floors & HBNU cutoffs`)}
-                </p>
-              </Link>
-            </div>
-          </div>
         </div>
 
         <div className="min-w-0 lg:col-span-6">
