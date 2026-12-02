@@ -177,8 +177,25 @@ export function extractJuniorMajors(rows: PlanRow[]): { name: string; count: num
   return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'));
 }
 
-/** 合并同校同专业同年的拆行。 */
+/** 合并同校同专业同年的拆行（若输入已由构建期合并无重复键则零拷贝直接返回）。 */
 function mergeRows(rows: PlanRow[]): PlanRow[] {
+  const seen = new Set<string>();
+  let hasDup = false;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r.schoolId || !r.majorId) {
+      hasDup = true;
+      break;
+    }
+    const key = `${r.year}|${r.schoolId}|${r.majorId}`;
+    if (seen.has(key)) {
+      hasDup = true;
+      break;
+    }
+    seen.add(key);
+  }
+  if (!hasDup) return rows;
+
   const map = new Map<string, PlanRow>();
   const sum = (a?: number | null, b?: number | null) => {
     const ha = typeof a === 'number' && Number.isFinite(a);

@@ -16,7 +16,7 @@ export function PageShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn(widths[width], 'soft-reveal px-3.5 py-3.5 sm:px-7 sm:py-7 lg:px-10 xl:px-12', className)}>
+    <div className={cn(widths[width], 'px-page soft-reveal pt-4 pb-8 sm:pt-6 sm:pb-10 lg:pt-7 lg:pb-12', className)}>
       {children}
     </div>
   );

@@ -7,17 +7,25 @@ import { buildVocationalIndex, type VocationalIndex, type VocationalMajor } from
 
 export type SortMode = 'plan' | 'yoy' | 'rate' | 'score' | 'applicants' | 'tuition';
 
+export type WorkerInitMessage = {
+  type: 'init';
+  rows?: PlanRow[];
+  vocItems?: VocationalMajor[] | null;
+};
+
 export type WorkerQueryRequest = {
   id: number;
   type: 'query';
-  rows: PlanRow[];
+  rows?: PlanRow[];
   year: number;
   track: Track;
   juniorMajor: string;
-  vocItems: VocationalMajor[] | null;
+  vocItems?: VocationalMajor[] | null;
   filters: QueryFilters;
   sortMode: SortMode;
 };
+
+export type WorkerIncomingMessage = WorkerInitMessage | WorkerQueryRequest;
 
 export type WorkerQueryResponse = {
   id: number;
@@ -26,9 +34,12 @@ export type WorkerQueryResponse = {
   result: ReturnType<typeof runQuery>;
 };
 
-let cachedRowsRef: PlanRow[] | null = null;
+let cachedRows: PlanRow[] = [];
+let datasetVersion = 0;
 let cachedBuildKey = '';
 let cachedItems: QueryItem[] = [];
+let cachedFilterKey = '';
+let cachedResult: ReturnType<typeof runQuery> | null = null;
 let cachedVocCount = -1;
 let cachedVocIndex: VocationalIndex | null = null;
 
@@ -43,30 +54,60 @@ function sortList(items: QueryItem[], sort: SortMode): QueryItem[] {
   });
 }
 
-self.addEventListener('message', (event: MessageEvent<WorkerQueryRequest>) => {
+self.addEventListener('message', (event: MessageEvent<WorkerIncomingMessage>) => {
   const msg = event.data;
-  if (!msg || msg.type !== 'query') return;
+  if (!msg) return;
 
+  if (msg.type === 'init') {
+    if (Array.isArray(msg.rows)) {
+      cachedRows = msg.rows;
+      datasetVersion += 1;
+      cachedBuildKey = '';
+      cachedFilterKey = '';
+      cachedResult = null;
+    }
+    if (msg.vocItems && msg.vocItems.length !== cachedVocCount) {
+      cachedVocIndex = buildVocationalIndex(msg.vocItems);
+      cachedVocCount = msg.vocItems.length;
+      cachedBuildKey = '';
+      cachedFilterKey = '';
+      cachedResult = null;
+    }
+    return;
+  }
+
+  if (msg.type !== 'query') return;
+
+  if (Array.isArray(msg.rows) && msg.rows !== cachedRows) {
+    cachedRows = msg.rows;
+    datasetVersion += 1;
+  }
   if (msg.vocItems && msg.vocItems.length !== cachedVocCount) {
     cachedVocIndex = buildVocationalIndex(msg.vocItems);
     cachedVocCount = msg.vocItems.length;
   }
 
-  const buildKey = `${msg.year}|${msg.track}|${msg.juniorMajor}|${cachedVocCount}`;
-  if (cachedRowsRef !== msg.rows || cachedBuildKey !== buildKey) {
-    cachedItems = buildItems(msg.rows, msg.year, msg.track, msg.juniorMajor, cachedVocIndex);
-    cachedRowsRef = msg.rows;
+  const buildKey = `${datasetVersion}|${msg.year}|${msg.track}|${msg.juniorMajor}|${cachedVocCount}`;
+  if (cachedBuildKey !== buildKey) {
+    cachedItems = buildItems(cachedRows, msg.year, msg.track, msg.juniorMajor, cachedVocIndex);
     cachedBuildKey = buildKey;
+    cachedFilterKey = '';
+    cachedResult = null;
   }
 
-  const result = runQuery(cachedItems, msg.filters);
-  const sorted = sortList(result.list, msg.sortMode);
+  const filterKey = `${buildKey}|${JSON.stringify(msg.filters)}`;
+  if (!cachedResult || cachedFilterKey !== filterKey) {
+    cachedResult = runQuery(cachedItems, msg.filters);
+    cachedFilterKey = filterKey;
+  }
+
+  const sorted = sortList(cachedResult.list, msg.sortMode);
 
   const response: WorkerQueryResponse = {
     id: msg.id,
     type: 'queryResult',
     sorted,
-    result,
+    result: cachedResult,
   };
   self.postMessage(response);
 });

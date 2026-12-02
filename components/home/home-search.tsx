@@ -253,7 +253,7 @@ export function HomeSearch({ vocCount = 811, latestYear = 2026 }: { vocCount?: n
         </Link>
       </div>
 
-      <div className="flex flex-1 flex-col justify-between gap-3 p-3.5 sm:gap-4 sm:p-5">
+      <div className="flex flex-1 flex-col justify-between gap-3.5 p-4 sm:gap-4 sm:p-5">
         <div className="space-y-2.5 sm:space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Segmented<SearchMode>

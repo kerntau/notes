@@ -355,7 +355,7 @@ export function TrendExplorer({
                 </div>
               </div>
 
-              <div className="civic-card space-y-3 p-3.5 sm:space-y-3.5 sm:p-5">
+              <div className="civic-card space-y-3 p-4 sm:space-y-3.5 sm:p-5">
                 <p className="max-w-[72ch] text-xs leading-relaxed text-[var(--c-fg-sub)] sm:text-sm">
                   {chartTab === 'scale' && t(
                     '计划总量由 2016 年 6,790 人增至 2026 年 52,043 人；网报人数在 2023 年见顶 9.82 万后连续三年回落至 7.50 万。',
@@ -601,7 +601,7 @@ export function TrendExplorer({
                 </div>
 
                 <div className="civic-card overflow-hidden">
-                  <div className="border-b border-[var(--c-border)] bg-[var(--c-bg)] px-3.5 py-2 sm:px-4 sm:py-2.5">
+                  <div className="border-b border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-2.5 sm:px-5">
                     <RateLegend />
                   </div>
                   <div className="hidden md:block">
@@ -614,7 +614,7 @@ export function TrendExplorer({
                   </div>
                   <ul className="divide-y divide-[var(--c-border)] md:hidden">
                     {publishedMinScores.map((r) => (
-                      <li key={`${r.schoolId}-${r.majorId}`} className="tnum space-y-2 px-3.5 py-3 text-sm">
+                      <li key={`${r.schoolId}-${r.majorId}`} className="tnum space-y-2 px-4 py-3.5 text-sm">
                         <div className="flex items-center justify-between gap-2">
                           <Link
                             href={`/majors/${r.majorId}`}

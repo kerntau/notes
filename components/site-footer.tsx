@@ -13,8 +13,8 @@ export function SiteFooter() {
   const { t } = useI18n();
 
   return (
-    <footer className="mt-10 border-t border-[var(--c-border)] bg-[var(--c-bg)] pb-[calc(6.75rem+env(safe-area-inset-bottom))] sm:mt-14 md:pb-[env(safe-area-inset-bottom)]">
-      <div className="w-wide space-y-5 px-4 py-6 sm:px-7 sm:py-9 lg:px-10 xl:px-12">
+    <footer className="mt-8 border-t border-[var(--c-border)] bg-[var(--c-bg)] pb-[calc(4.75rem+env(safe-area-inset-bottom))] sm:mt-12 md:pb-[env(safe-area-inset-bottom)]">
+      <div className="w-wide px-page space-y-5 py-6 sm:py-8 lg:py-9">
         <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <img

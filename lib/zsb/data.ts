@@ -1,6 +1,7 @@
 // 浏览器端轻量数据加载器（fetch public/data/*.json + 内存缓存 + IndexedDB 持久化缓存）。
 
 import { withBase } from './base-path';
+import { BUILD_DATA_VERSION } from './data-version';
 import { idbGet, idbPruneExceptVersion, idbSet } from './idb-cache';
 import type { PlanRow } from './query';
 import { buildVocationalIndex, type VocationalCatalog, type VocationalIndex } from './vocational';
@@ -210,7 +211,8 @@ type Manifest = { version: string; years: number[] };
 
 const BASE = withBase('/data');
 const cache = new Map<string, Promise<unknown>>();
-let manifestP: Promise<Manifest> | null = null;
+let activeVersion: string = BUILD_DATA_VERSION;
+let manifestValidated = false;
 let prunedVersion: string | null = null;
 
 async function getJson<T>(url: string, mode: RequestCache = 'force-cache', retries = 1): Promise<T> {
@@ -230,34 +232,41 @@ async function getJson<T>(url: string, mode: RequestCache = 'force-cache', retri
   throw lastErr;
 }
 
-async function getVersion(): Promise<string> {
-  if (!manifestP) {
-    manifestP = getJson<Manifest>(`${BASE}/manifest.json`, 'no-cache')
+/** 后台非阻塞校验 manifest.json：首屏直接使用构建内联版本号实现 0 RTT 瞬时读取，同时兼容远端热更数据包。 */
+function scheduleManifestRevalidation(): void {
+  if (manifestValidated || typeof window === 'undefined') return;
+  manifestValidated = true;
+  const run = () => {
+    getJson<Manifest>(`${BASE}/manifest.json`, 'no-cache', 0)
       .then((m) => {
-        if (m.version && prunedVersion !== m.version) {
+        if (!m?.version) return;
+        activeVersion = m.version;
+        if (prunedVersion !== m.version) {
           prunedVersion = m.version;
           void idbPruneExceptVersion(m.version);
           try {
             window.localStorage.setItem('zsb_2027_last_ver', m.version);
           } catch {}
         }
-        return m;
       })
-      .catch((e) => {
-        manifestP = null;
-        // 离线时回退到上次成功记录的数据版本号，继续从 IndexedDB / SW 缓存读取
-        try {
-          const fallbackVer = window.localStorage.getItem('zsb_2027_last_ver');
-          if (fallbackVer) return { version: fallbackVer, years: [] };
-        } catch {}
-        throw e;
+      .catch(() => {
+        // 离线或弱网时保持使用构建期版本，不阻塞业务请求
       });
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(run, { timeout: 2000 });
+  } else {
+    setTimeout(run, 120);
   }
-  return (await manifestP).version;
+}
+
+function getVersionSync(): string {
+  scheduleManifestRevalidation();
+  return activeVersion;
 }
 
 async function cached<T>(rel: string): Promise<T> {
-  const v = await getVersion();
+  const v = getVersionSync();
   const key = `${v}:${rel}`;
   let p = cache.get(key);
   if (!p) {

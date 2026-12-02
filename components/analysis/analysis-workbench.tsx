@@ -19,7 +19,6 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { useI18n } from '@/lib/i18n';
 import {
   loadPlans,
-  loadVocationalCatalog,
   loadVocationalIndex,
   type AnnualRow,
 } from '@/lib/zsb/data';
@@ -105,11 +104,11 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([loadVocationalIndex(), loadVocationalCatalog()])
-      .then(([idx, cat]) => {
+    loadVocationalIndex()
+      .then((idx) => {
         if (!alive) return;
         setVocIndex(idx);
-        setVocGroups(groupVocationalCatalog(cat.items));
+        setVocGroups(groupVocationalCatalog(idx.items));
       })
       .catch(() => {});
     return () => {
@@ -598,7 +597,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                         <div
                           key={tier.level}
                           className={cn(
-                            'civic-card tnum min-w-0 px-3.5 py-3 text-sm',
+                            'civic-card tnum min-w-0 p-4 text-sm',
                             isOddLast && 'col-span-2 lg:col-span-1',
                           )}
                         >
@@ -854,13 +853,13 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
               </span>
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {[
                 { title: t('卷面总分与英语权重分层', 'Score & English Weight Tiers'), items: structureStats.scoreTiers },
                 { title: t('专业课门数分层', 'Major Exam Count'), items: structureStats.courseCountTiers },
                 { title: t('高等数学维度', 'Advanced Math Requirement'), items: structureStats.mathTiers },
-              ].map((group) => (
-                <div key={group.title} className="civic-card min-w-0 p-4 sm:p-5">
+              ].map((group, gi) => (
+                <div key={group.title} className={cn('civic-card min-w-0 p-4 sm:p-5', gi === 2 && 'md:col-span-2 lg:col-span-1')}>
                   <h3 className="border-b border-[var(--c-border)] pb-2.5 text-base font-semibold text-[var(--c-fg)]">{group.title}</h3>
                   <ul className="divide-y divide-[var(--c-border)]">
                     {group.items.map((b) => {

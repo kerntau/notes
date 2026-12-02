@@ -14,7 +14,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useI18n } from '@/lib/i18n';
-import { loadPlans, loadVocationalCatalog, loadVocationalIndex } from '@/lib/zsb/data';
+import { loadPlans, loadVocationalIndex } from '@/lib/zsb/data';
 import {
   PROVINCE_BENCHMARK_2026,
   getRateTextClass,
@@ -112,11 +112,11 @@ export function EligibleExplorer() {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([loadVocationalIndex(), loadVocationalCatalog()])
-      .then(([idx, catalog]) => {
+    loadVocationalIndex()
+      .then((idx) => {
         if (!alive) return;
         setVocIndex(idx);
-        setVocGroups(groupVocationalCatalog(catalog.items));
+        setVocGroups(groupVocationalCatalog(idx.items));
       })
       .catch(() => {});
     return () => { alive = false; };
@@ -580,7 +580,7 @@ export function EligibleExplorer() {
         {filterPanel}
       </Drawer>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[264px_minmax(0,1fr)]">
+      <div className="grid items-start gap-5 lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-6">
         <aside className="civic-card hidden p-4 lg:sticky lg:top-[68px] lg:block">
           <div className="mb-3 flex items-center justify-between border-b border-[var(--c-border)] pb-2.5">
             <h2 className="text-base font-semibold text-[var(--c-fg)]">{t('条件筛选', 'Filters')}</h2>
@@ -593,7 +593,7 @@ export function EligibleExplorer() {
 
         <div className="min-w-0 space-y-4 sm:space-y-5">
           {/* 诊断摘要与结果工具栏卡片 */}
-          <div className="civic-card space-y-3 px-3.5 py-3.5 sm:space-y-3.5 sm:px-5 sm:py-4">
+          <div className="civic-card space-y-3 p-4 sm:space-y-3.5 sm:px-5 sm:py-4">
             {!loading && sorted.length > 0 && (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-3">

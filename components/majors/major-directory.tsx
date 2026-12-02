@@ -95,7 +95,7 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* 政务筛选工具卡片 */}
-      <div className="civic-card space-y-2.5 p-3.5 sm:space-y-3.5 sm:p-5">
+      <div className="civic-card space-y-3 p-4 sm:space-y-3.5 sm:p-5">
         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           <Input
             showClear

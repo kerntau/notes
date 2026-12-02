@@ -351,7 +351,7 @@ export function MajorDetail({
         {asQueryItems.length > 0 && (
           <div className="civic-card tnum grid divide-y divide-[var(--c-border)] overflow-hidden sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             {tuitionTiers.map((tier) => (
-              <div key={tier.key} className="px-3.5 py-2.5 text-sm sm:px-4 sm:py-3">
+              <div key={tier.key} className="px-4 py-3 text-sm sm:px-5 sm:py-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-[var(--c-fg)]">{tier.title}</span>
                   <span className={cn('font-semibold', getRateTextClass(tier.weightedRatePct))}>

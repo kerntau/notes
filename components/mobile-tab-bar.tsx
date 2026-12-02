@@ -10,7 +10,7 @@ import { cn } from '@/components/ui/cn';
 
 const TABS = [
   { href: '/', zh: '首页', en: 'Home', Icon: Home },
-  { href: '/eligible', zh: '查可报', en: 'Eligibility', Icon: SearchCheck },
+  { href: '/eligible', zh: '查可报', en: 'Eligible', Icon: SearchCheck },
   { href: '/analysis', zh: '择校', en: 'Analysis', Icon: Compass },
   { href: '/schools', zh: '院校', en: 'Schools', Icon: Building2 },
   { href: '/trends', zh: '趋势', en: 'Trends', Icon: BarChart3 },
@@ -29,7 +29,7 @@ export function MobileTabBar() {
       aria-label={t('移动端底部导航', 'Mobile bottom navigation')}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--c-border-strong)] bg-[var(--c-card-glass)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
-      <div className="grid h-14 grid-cols-5">
+      <div className="grid min-h-[56px] grid-cols-5 py-1">
         {TABS.map(({ href, zh, en, Icon }) => {
           const active = isTabActive(pathname, href);
           return (

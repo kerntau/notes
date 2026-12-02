@@ -49,15 +49,17 @@ const cleanBookText = (v) => {
     .trim();
 };
 
-/** 补全极少数原始数据缺失的专业国标代码并统一后缀字母大写（如 030101k → 030101K）。 */
+/** 补全原始数据缺失的专业国标代码（同名本科专业跨校/跨年标准国标代码回填 + 兜底映射）并统一后缀字母大写。 */
 const FALLBACK_MAJOR_CODE = {
   养老服务管理: '120414T',
 };
-const normalizeMajorCode = (code, majorName) => {
-  const raw = cleanText(code) ?? FALLBACK_MAJOR_CODE[majorName] ?? null;
-  if (!raw) return null;
-  return raw.replace(/([a-z])/g, (m) => m.toUpperCase());
+const inferredCodeByMajor = new Map();
+const normalizeRawCode = (code) => {
+  const raw = cleanText(code);
+  return raw ? raw.replace(/([a-z])/g, (m) => m.toUpperCase()) : null;
 };
+const normalizeMajorCode = (code, majorName) =>
+  normalizeRawCode(code) ?? inferredCodeByMajor.get(majorName) ?? FALLBACK_MAJOR_CODE[majorName] ?? null;
 
 function parseNum(v) {
   if (v === null || v === undefined) return null;
@@ -144,6 +146,26 @@ const majorApplicantsMap = readJsonOpt('major-applicants.json', {});
 const scores2026Raw = readJsonOpt('scores-2026.json', []);
 const plansRaw = meta.majorYears.flatMap((y) => readJson(`majors/${y}.json`));
 const examsRaw = meta.examYears.flatMap((y) => readJson(`exams/${y}.json`));
+
+// 统计每个本科专业的标准国标代码（按出现频次最高者回填同年/他校未标注代码的同名专业）
+{
+  const freqByMajor = new Map();
+  for (const r of plansRaw) {
+    const mName = String(r.major ?? '').trim();
+    const c = normalizeRawCode(r.code);
+    if (!mName || !c) continue;
+    let m = freqByMajor.get(mName);
+    if (!m) {
+      m = new Map();
+      freqByMajor.set(mName, m);
+    }
+    m.set(c, (m.get(c) ?? 0) + 1);
+  }
+  for (const [mName, counts] of freqByMajor.entries()) {
+    const best = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+    if (best) inferredCodeByMajor.set(mName, best[0]);
+  }
+}
 
 const normMatchKey = (s) =>
   String(s ?? '')
@@ -252,6 +274,56 @@ for (const s of scores2026Raw) {
   }
 }
 
+const generalizeLine = (line) => {
+  const cleaned = String(line).replace(/大学英语/g, '英语').trim();
+  const parts = cleaned.split(/[，,；;]/).map((p) => p.trim()).filter(Boolean);
+  const engParts = [];
+  const profThresholds = [];
+  let volumeNote = '';
+  for (const part of parts) {
+    const volMatch = part.match(/[（(]([^）)]*分卷[^）)]*)[）)]/);
+    if (volMatch && !volumeNote) volumeNote = volMatch[1];
+    const core = part.replace(/[（(][^）)]*[）)]/g, '').trim();
+    if (/^英语/.test(core)) {
+      engParts.push(core);
+    } else {
+      const m = core.match(/≥\s*(\d+(?:\.\d+)?)/);
+      if (m) profThresholds.push(Number(m[1]));
+    }
+  }
+  if (engParts.length && profThresholds.length) {
+    const minP = Math.min(...profThresholds);
+    const maxP = Math.max(...profThresholds);
+    const profText =
+      profThresholds.length >= 2 && minP === maxP
+        ? `专业课各≥${minP}`
+        : minP === maxP
+          ? `专业课≥${minP}`
+          : `专业课≥${minP}—${maxP}`;
+    return `${engParts[0]}，${profText}${volumeNote ? `（${volumeNote}）` : ''}`;
+  }
+  return cleaned;
+};
+
+// 对 2026 年全校采用统一单科控制线规则的院校，提取校级统一控线以补齐 scores-2026.json 未逐条列出的同校在招专业
+const uniformSchoolScore2026 = new Map();
+for (const [sid, list] of scoresBySchoolId.entries()) {
+  const genLines = [...new Set(list.map((s) => s.singleCourseLine).filter(Boolean).map(generalizeLine))];
+  const coreLines = [...new Set(genLines.map((l) => l.replace(/[（(][^）)]*[）)]/g, '').trim()))];
+  const totals = [...new Set(list.map((s) => s.totalScore).filter((n) => typeof n === 'number'))];
+  if (coreLines.length === 1 && genLines.length > 0) {
+    // 优先选用附带卷面分值说明的泛化控线（如「英语≥30，专业课≥45（150分卷）」）
+    const bestLine = [...genLines].sort((a, b) => b.length - a.length)[0];
+    uniformSchoolScore2026.set(sid, {
+      singleCourseLine: bestLine,
+      totalScore: totals.length === 1 ? totals[0] : null,
+      sourceUrl: list.find((s) => s.sourceUrl)?.sourceUrl ?? null,
+    });
+  }
+}
+const isPlaceholderExamLine = (line) =>
+  !line || /^正式录取前公布单科最低录取控制线|^普通考生总分=英语100分\+专业课/.test(String(line).trim());
+
 // 合并同校同专业同年的计划拆行，完整挂载科目、教材、单科线、题型限制、报名/录取与备注
 const addNum = (a, b) => {
   const ha = typeof a === 'number';
@@ -285,6 +357,7 @@ for (const r of plansRaw) {
       ? 'third_party'
       : null;
   const sc = scoreByKey.get(`${year}|${normMatchKey(school)}|${normMatchKey(major)}`) ?? null;
+  const uniSc = !sc && year === 2026 ? (uniformSchoolScore2026.get(schoolId) ?? null) : null;
   const admittedNum = parseNum(r.admitted) ?? sc?.regularAdmitted ?? null;
   const minScoreNum = parseNum(r.minScore) ?? sc?.regularMinScore ?? null;
 
@@ -292,6 +365,9 @@ for (const r of plansRaw) {
     const ex = examByKey.get(`${year}|${schoolId}|${major}`);
     const badgeFile = badgeManifest[schoolId] ?? null;
     const normCode = normalizeMajorCode(r.code, major);
+    const resolvedExamLine =
+      sc?.singleCourseLine ??
+      (uniSc && isPlaceholderExamLine(ex?.line) ? uniSc.singleCourseLine : (ex?.line ?? null));
     mergedPlanMap.set(key, {
       year,
       school,
@@ -328,11 +404,11 @@ for (const r of plansRaw) {
       examCourse1: cleanBookText(ex?.course1),
       examCourse2: cleanBookText(ex?.course2),
       examBooks: cleanBookText(ex?.books) ?? cleanBookText(r.books),
-      examTotalScoreNum: ex?.totalScoreNum ?? sc?.totalScore ?? null,
+      examTotalScoreNum: ex?.totalScoreNum ?? sc?.totalScore ?? uniSc?.totalScore ?? null,
       examQuestionLimit: ex?.questionLimit ?? null,
-      examLine: sc?.singleCourseLine ?? ex?.line ?? null,
+      examLine: resolvedExamLine,
       scoreNote: sc?.note ?? null,
-      scoreSourceUrl: sc?.sourceUrl ?? null,
+      scoreSourceUrl: sc?.sourceUrl ?? uniSc?.sourceUrl ?? null,
     });
   } else {
     prev.planTotalNum = addNum(prev.planTotalNum, total);
@@ -592,36 +668,6 @@ const schools = [...schoolAgg.values()].map((e) => {
   const schoolMinScores = schoolScoreList.map((s) => s.regularMinScore).filter((n) => typeof n === 'number');
   const scoreMinRange2026 = schoolMinScores.length ? [Math.min(...schoolMinScores), Math.max(...schoolMinScores)] : null;
   const uniqueScoreLines = [...new Set(schoolScoreList.map((s) => s.singleCourseLine).filter(Boolean))];
-  const generalizeLine = (line) => {
-    const cleaned = String(line).replace(/大学英语/g, '英语').trim();
-    const parts = cleaned.split(/[，,；;]/).map((p) => p.trim()).filter(Boolean);
-    const engParts = [];
-    const profThresholds = [];
-    let volumeNote = '';
-    for (const part of parts) {
-      const volMatch = part.match(/[（(]([^）)]*分卷[^）)]*)[）)]/);
-      if (volMatch && !volumeNote) volumeNote = volMatch[1];
-      const core = part.replace(/[（(][^）)]*[）)]/g, '').trim();
-      if (/^英语/.test(core)) {
-        engParts.push(core);
-      } else {
-        const m = core.match(/≥\s*(\d+(?:\.\d+)?)/);
-        if (m) profThresholds.push(Number(m[1]));
-      }
-    }
-    if (engParts.length && profThresholds.length) {
-      const minP = Math.min(...profThresholds);
-      const maxP = Math.max(...profThresholds);
-      const profText =
-        profThresholds.length >= 2 && minP === maxP
-          ? `专业课各≥${minP}`
-          : minP === maxP
-            ? `专业课≥${minP}`
-            : `专业课≥${minP}—${maxP}`;
-      return `${engParts[0]}，${profText}${volumeNote ? `（${volumeNote}）` : ''}`;
-    }
-    return cleaned;
-  };
   let scoreLine2026 = null;
   if (uniqueScoreLines.length === 1) {
     scoreLine2026 = uniqueScoreLines[0];
@@ -1089,6 +1135,11 @@ for (const y of meta.majorYears) {
 }
 
 const version = hash.digest('hex').slice(0, 10);
+fs.writeFileSync(
+  path.join(ROOT, 'lib/zsb/data-version.ts'),
+  `// 由 scripts/build-site-data.mjs 自动生成，请勿手改。\nexport const BUILD_DATA_VERSION = '${version}';\n`,
+  'utf8',
+);
 write('manifest.json', {
   version,
   generatedAt: meta.generatedAt ?? null,

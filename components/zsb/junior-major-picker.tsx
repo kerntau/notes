@@ -195,8 +195,8 @@ export function JuniorMajorPicker({
   );
 
   return (
-    <div className="civic-card p-3.5 sm:p-5">
-      <div className="space-y-2.5 sm:space-y-3.5">
+    <div className="civic-card p-4 sm:p-5">
+      <div className="space-y-3 sm:space-y-3.5">
         <form
           className="flex flex-col gap-2 sm:gap-3 lg:flex-row lg:items-end"
           onSubmit={(e) => {

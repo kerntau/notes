@@ -113,8 +113,16 @@ export function DataTable<T extends Record<string, any>>({
     };
   }, [sortedRows, columns]);
 
-  const cellPad = size === 'small' ? 'px-3.5 py-2.5' : 'px-4 py-3';
-  const headPad = size === 'small' ? 'px-3.5 py-2.5' : 'px-4 py-3';
+  const vPad = size === 'small' ? 'py-2.5 sm:py-3' : 'py-3 sm:py-3.5';
+  const getHPad = (ci: number) => {
+    const isFirst = ci === 0;
+    const isLast = ci === columns.length - 1;
+    if (!flush) return size === 'small' ? 'px-3.5' : 'px-4';
+    if (isFirst && isLast) return 'px-4 sm:px-5';
+    if (isFirst) return 'pl-4 pr-3 sm:pl-5 sm:pr-3.5';
+    if (isLast) return 'pl-3 pr-4 sm:pl-3.5 sm:pr-5';
+    return 'px-3 sm:px-3.5';
+  };
 
   return (
     <div className={cn('w-full', className)}>
@@ -160,7 +168,8 @@ export function DataTable<T extends Record<string, any>>({
                       }
                       className={cn(
                         'whitespace-nowrap text-xs font-semibold text-[var(--c-muted-fg)]',
-                        headPad,
+                        vPad,
+                        getHPad(ci),
                         alignCls,
                         stickyCls,
                       )}
@@ -228,7 +237,8 @@ export function DataTable<T extends Record<string, any>>({
                             key={colKey}
                             className={cn(
                               'align-middle text-sm text-[var(--c-fg)]',
-                              cellPad,
+                              vPad,
+                              getHPad(ci),
                               alignCls,
                               stickyCls,
                             )}
@@ -240,7 +250,7 @@ export function DataTable<T extends Record<string, any>>({
                     </tr>
                     {isExpanded && expandedRowRender && (
                       <tr className={cn((!flush || !isLast) && 'border-b border-[var(--c-border)]', 'bg-[var(--c-bg)]')}>
-                        <td colSpan={columns.length} className="p-3 sm:p-4">
+                        <td colSpan={columns.length} className="p-4 sm:p-5">
                           {expandedRowRender(row, ri)}
                         </td>
                       </tr>
@@ -256,7 +266,7 @@ export function DataTable<T extends Record<string, any>>({
       {scrollState.overflow && (
         <div
           aria-hidden
-          className="flex items-center justify-end gap-1.5 border-t border-[var(--c-border)] bg-[var(--c-surface)]/55 px-3.5 py-1.5 text-xs text-[var(--c-muted-fg)]"
+          className="flex items-center justify-end gap-1.5 border-t border-[var(--c-border)] bg-[var(--c-surface)]/55 px-4 py-1.5 text-xs text-[var(--c-muted-fg)] sm:px-5"
         >
           <span>
             {scrollState.right

@@ -48,7 +48,7 @@ export function EditorialTabs({
           ref={listRef}
           role="tablist"
           aria-label={ariaLabel}
-          className="scroll-x-thin flex items-center gap-4 pr-6 sm:gap-6 sm:pr-0"
+          className="scroll-x-thin flex items-center gap-4 pr-5 [mask-image:linear-gradient(to_right,#000_calc(100%-22px),transparent)] sm:gap-6 sm:pr-0 sm:[mask-image:none]"
         >
           {items.map((item) => {
             const active = item.key === activeKey;
@@ -72,10 +72,6 @@ export function EditorialTabs({
             );
           })}
         </div>
-        <span
-          aria-hidden
-          className="pointer-events-none absolute top-0 right-0 bottom-px w-7 bg-gradient-to-l from-[var(--c-bg)] to-transparent sm:hidden"
-        />
       </div>
       {extra && <div className="shrink-0">{extra}</div>}
     </div>

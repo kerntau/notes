@@ -872,7 +872,7 @@ export function HubeiSchoolMap({ schools }: { schools: HomeSchoolItem[] }) {
       <div
         role="tablist"
         aria-label={t('按地市切换招生高校', 'Select city')}
-        className="scroll-x-thin flex flex-nowrap items-center gap-1.5 border-t border-[var(--c-border)] bg-[var(--c-card)] px-3 py-2 sm:hidden"
+        className="scroll-x-thin flex flex-nowrap items-center gap-1.5 border-t border-[var(--c-border)] bg-[var(--c-card)] px-4 py-2 sm:hidden"
       >
         {activeRegions.map(({ region, stat }) => {
           const isSelected = region.schoolCity === activeRegion.schoolCity;
@@ -900,7 +900,7 @@ export function HubeiSchoolMap({ schools }: { schools: HomeSchoolItem[] }) {
 
       <div
         key={`mobile-${activeRegion.schoolCity}`}
-        className="soft-fade border-t border-[var(--c-border)] bg-[var(--c-surface)]/45 px-3.5 py-3 sm:hidden"
+        className="soft-fade border-t border-[var(--c-border)] bg-[var(--c-surface)]/45 px-4 py-3 sm:hidden"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="tnum min-w-0 flex-1">

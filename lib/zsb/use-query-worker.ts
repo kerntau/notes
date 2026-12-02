@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildItems, runQuery, type PlanRow, type QueryFilters, type QueryItem, type Track } from './query';
 import type { VocationalIndex } from './vocational';
-import type { SortMode, WorkerQueryRequest, WorkerQueryResponse } from './query.worker';
+import type { SortMode, WorkerInitMessage, WorkerQueryRequest, WorkerQueryResponse } from './query.worker';
 
 function sortListSync(items: QueryItem[], sort: SortMode): QueryItem[] {
   return [...items].sort((a, b) => {
@@ -53,6 +53,8 @@ export function useQueryWorker({
   sortMode: SortMode;
 }) {
   const workerRef = useRef<Worker | null>(null);
+  const syncedRowsRef = useRef<PlanRow[] | null>(null);
+  const syncedVocRef = useRef<VocationalIndex | null>(null);
   const reqIdRef = useRef(0);
   const [useFallback, setUseFallback] = useState(false);
   const [workerState, setWorkerState] = useState<{
@@ -103,16 +105,25 @@ export function useQueryWorker({
 
     const worker = workerRef.current;
     if (worker) {
+      if (syncedRowsRef.current !== rows || syncedVocRef.current !== vocIndex) {
+        const initMsg: WorkerInitMessage = {
+          type: 'init',
+          rows: syncedRowsRef.current !== rows ? rows : undefined,
+          vocItems: syncedVocRef.current !== vocIndex && vocIndex ? vocIndex.items : undefined,
+        };
+        worker.postMessage(initMsg);
+        syncedRowsRef.current = rows;
+        syncedVocRef.current = vocIndex;
+      }
+
       const id = ++reqIdRef.current;
       setWorkerState((prev) => ({ ...prev, computing: true }));
       const payload: WorkerQueryRequest = {
         id,
         type: 'query',
-        rows,
         year,
         track,
         juniorMajor,
-        vocItems: vocIndex ? vocIndex.items : null,
         filters,
         sortMode,
       };

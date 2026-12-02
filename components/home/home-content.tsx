@@ -150,7 +150,7 @@ export function HomeContent({
         </div>
 
         <div className="tnum grid grid-cols-2 divide-x divide-y divide-[var(--c-border)] md:grid-cols-4 md:divide-y-0">
-          <Link href="/schools" className="group block min-w-0 p-3.5 transition-colors hover:bg-[var(--c-surface)]/45 sm:px-5 sm:py-4">
+          <Link href="/schools" className="group block min-w-0 p-4 transition-colors hover:bg-[var(--c-surface)]/45 sm:px-5 sm:py-4">
             <p className="text-xs font-medium text-[var(--c-muted-fg)]">{t('在招本科高校', 'Active Schools')}</p>
             <p className="mt-1 text-lg font-bold leading-tight text-[var(--c-fg)] group-hover:text-[var(--c-accent)] sm:text-xl">
               {activeSchoolsCount}
@@ -164,7 +164,7 @@ export function HomeContent({
             </p>
           </Link>
 
-          <Link href="/eligible" className="group block min-w-0 p-3.5 transition-colors hover:bg-[var(--c-surface)]/45 sm:px-5 sm:py-4">
+          <Link href="/eligible" className="group block min-w-0 p-4 transition-colors hover:bg-[var(--c-surface)]/45 sm:px-5 sm:py-4">
             <p className="text-xs font-medium text-[var(--c-muted-fg)]">{t('年度招生总计划', 'Total Quota')}</p>
             <p className="mt-1 text-lg font-bold leading-tight text-[var(--c-fg)] group-hover:text-[var(--c-accent)] sm:text-xl">
               {fmt(latest?.planTotal)}
@@ -174,7 +174,7 @@ export function HomeContent({
             </p>
           </Link>
 
-          <Link href="/analysis" className="group block min-w-0 p-3.5 transition-colors hover:bg-[var(--c-surface)]/45 sm:px-5 sm:py-4">
+          <Link href="/analysis" className="group block min-w-0 p-4 transition-colors hover:bg-[var(--c-surface)]/45 sm:px-5 sm:py-4">
             <p className="text-xs font-medium text-[var(--c-muted-fg)]">{t('公办 / 民办参考率', 'Public / Private Rate')}</p>
             <p className="mt-1 flex flex-wrap items-baseline gap-x-1 text-lg font-bold leading-tight sm:text-xl">
               <span className="text-[var(--c-emerald)]">
@@ -190,7 +190,7 @@ export function HomeContent({
             </p>
           </Link>
 
-          <Link href="/trends/?tab=scores2026" className="group block min-w-0 p-3.5 transition-colors hover:bg-[var(--c-surface)]/45 sm:px-5 sm:py-4">
+          <Link href="/trends/?tab=scores2026" className="group block min-w-0 p-4 transition-colors hover:bg-[var(--c-surface)]/45 sm:px-5 sm:py-4">
             <p className="text-xs font-medium text-[var(--c-muted-fg)]">{t('分数线与单科控线', 'Cutoffs & Floor')}</p>
             <p className="mt-1 text-lg font-bold leading-tight text-[var(--c-fg)] group-hover:text-[var(--c-accent)] sm:text-xl">
               {t('双科 ≥ 30%', 'Dual ≥ 30%')}
@@ -235,13 +235,13 @@ export function HomeContent({
                 return (
                   <li
                     key={node.step}
-                    className="rounded-md bg-[var(--c-bg)] p-3.5 transition-colors hover:bg-[var(--c-surface)]/75"
+                    className="rounded-md bg-[var(--c-bg)] p-3.5 transition-colors hover:bg-[var(--c-surface)]/75 sm:p-4"
                   >
                     <div className="tnum flex items-center justify-between gap-2 text-xs">
                       <span className="rounded-sm bg-[var(--c-accent-soft)] px-2 py-0.5 font-semibold text-[var(--c-accent)]">
                         {localized.window}
                       </span>
-                      <span className="font-mono font-medium text-[var(--c-muted-fg)]">0{Number(node.step)}</span>
+                      <span className="font-mono font-medium text-[var(--c-muted-fg)]">{String(node.step).padStart(2, '0')}</span>
                     </div>
                     <h3 className="mt-2.5 text-sm font-semibold leading-snug text-[var(--c-fg)] sm:text-base">{localized.title}</h3>
                     <p className="mt-1 text-pretty text-xs leading-relaxed text-[var(--c-fg-sub)] sm:text-sm">{localized.detail}</p>

@@ -201,7 +201,7 @@ export function SiteHeader() {
     <>
       {/* 1. 顶部浅灰政务实用信息条 */}
       <div className="border-b border-[var(--c-border)] bg-[var(--c-surface)] text-xs text-[var(--c-fg-sub)]">
-        <div className="w-wide flex min-h-[34px] items-center justify-between gap-2 px-3.5 py-1 sm:px-7 lg:px-10 xl:px-12">
+        <div className="w-wide px-page flex min-h-[34px] items-center justify-between gap-2 py-1">
           <Countdown />
 
           {/* 桌面端工具条 */}
@@ -342,7 +342,7 @@ export function SiteHeader() {
           </svg>
         </div>
 
-        <div className="w-wide relative z-10 flex items-center justify-between gap-2.5 px-3.5 py-2.5 sm:px-7 md:py-4 lg:px-10 lg:py-5 xl:px-12">
+        <div className="w-wide px-page relative z-10 flex items-center justify-between gap-2.5 py-2.5 md:py-4 lg:py-5">
           <Link href="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <span className="md:hidden">
               <BrandLogo size="sm" />
@@ -490,7 +490,7 @@ export function SiteHeader() {
         <nav
           ref={navRef}
           aria-label={t('主导航', 'Primary navigation')}
-          className="w-wide grid min-h-[var(--header-h)] grid-cols-6 items-stretch px-4 sm:px-7 lg:px-10 xl:px-12"
+          className="w-wide px-page flex min-h-[var(--header-h)] items-stretch justify-between"
         >
           {NAV.map(({ href, zh, en, Icon }) => {
             const active = isActive(pathname, href);
@@ -500,7 +500,7 @@ export function SiteHeader() {
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative inline-flex min-w-0 items-center justify-center gap-1.5 px-1.5 py-2 text-xs font-medium whitespace-nowrap text-white/90 transition-colors duration-150 lg:gap-2 lg:px-2 lg:text-sm',
+                  'relative inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 px-2 py-2 text-xs font-medium whitespace-nowrap text-white/90 transition-colors duration-150 lg:gap-2 lg:px-3 lg:text-sm',
                   active ? 'civic-nav-active' : 'hover:bg-[var(--c-navy-hover)] hover:text-white',
                 )}
               >

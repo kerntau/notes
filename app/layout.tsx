@@ -35,11 +35,12 @@ const geist = Geist({
   display: 'swap',
 });
 
-/** 中文字体：思源黑体 Variable 可变字体 */
+/** 中文字体：思源黑体 Variable 可变字体（优先走系统原生苹方/微软雅黑，按需异步回退，不抢占首屏预加载带宽） */
 const notoSansSC = Noto_Sans_SC({
   subsets: ['latin'],
   variable: '--font-noto-sc',
   display: 'swap',
+  preload: false,
 });
 
 const ogImage = getDefaultOgImage();
@@ -127,6 +128,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="zh-Hans" data-theme="light" data-elder="false" translate="no" className={`notranslate ${geist.variable} ${notoSansSC.variable}`} suppressHydrationWarning>
       <head>
         <meta name="google" content="notranslate" />
+        <link rel="dns-prefetch" href="https://www.clarity.ms" />
+        <link rel="preconnect" href="https://www.clarity.ms" crossOrigin="" />
         <script dangerouslySetInnerHTML={{ __html: UI_INIT_SCRIPT }} />
         <JsonLd data={[buildWebSiteJsonLd(), buildOrganizationJsonLd()]} />
       </head>
@@ -145,7 +148,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </Providers>
         <Script id="ms-clarity" strategy="afterInteractive">
-          {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "zlpk3cne4f");`}
+          {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "zmsi0atbu4");`}
         </Script>
       </body>
     </html>

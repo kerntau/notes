@@ -282,7 +282,7 @@ export function SchoolDetail({
     <div>
       {/* 现代数据编辑页头：与全站统一画布背景融合 */}
       <section>
-        <div className="w-wide soft-fade px-3.5 pt-3.5 pb-2 sm:px-7 sm:pt-7 sm:pb-4 lg:px-10 xl:px-12">
+        <div className="w-wide px-page soft-fade pt-4 pb-2 sm:pt-6 sm:pb-4 lg:pt-7">
           <nav aria-label={t('当前位置', 'Breadcrumb')} className="mb-2 sm:mb-3">
             <ol className="flex flex-wrap items-center gap-1 text-xs text-[var(--c-muted-fg)]">
               <li>

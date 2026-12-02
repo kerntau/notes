@@ -149,7 +149,7 @@ export function HomeSchoolBoard({
           activeKey={tab}
           onChange={(k) => setTab(k as BoardTab)}
           ariaLabel={t('院校榜单切换', 'University Board Tabs')}
-          className="px-3 sm:px-4"
+          className="px-4 sm:px-5"
           items={[
             { key: 'public', label: t(`公办本科 (${publicCount})`, `Public (${publicCount})`) },
             { key: 'private', label: t(`热门民办 (${privateCount})`, `Private (${privateCount})`) },
@@ -165,7 +165,7 @@ export function HomeSchoolBoard({
               <li key={s.id}>
                 <Link
                   href={`/schools/${s.id}`}
-                  className="flex min-h-[60px] items-center justify-between gap-3 px-3.5 py-3 transition-colors active:bg-[var(--c-surface)]"
+                  className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-3 transition-colors active:bg-[var(--c-surface)]"
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-2.5">
                     <SchoolEmblem schoolId={s.id} badge={s.badge} name={s.name} type={s.type} size="sm" />
