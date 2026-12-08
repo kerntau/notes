@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ActionLink } from '@/components/ui/action-link';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CollapsibleItem } from '@/components/ui/collapsible';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
@@ -527,6 +528,16 @@ export function MajorDetail({
 
           <div key={viewMode} className="soft-fade">
             {viewMode === 'matrix' ? (
+              matrixRows.length === 0 ? (
+                <div className="flex flex-col items-center gap-2.5 px-4 py-10 text-center text-sm text-[var(--c-muted-fg)]">
+                  <p>{t('当前办学性质筛选下暂无历年招生院校', 'No universities match the current school type filter')}</p>
+                  {typeFilter !== 'all' && (
+                    <Button variant="secondary" size="small" onClick={() => setTypeFilter('all')}>
+                      {t('查看全部院校', 'Show All Schools')}
+                    </Button>
+                  )}
+                </div>
+              ) : (
               <>
                 <div className="hidden md:block">
                   <DataTable<MajorMatrixRow>
@@ -583,6 +594,7 @@ export function MajorDetail({
                   ))}
                 </ul>
               </>
+              )
             ) : viewMode === 'courses' ? (
               courseClusters.length === 0 ? (
                 <div className="p-8 text-center text-sm text-[var(--c-muted-fg)]">
@@ -630,6 +642,22 @@ export function MajorDetail({
                   })}
                 </div>
               )
+            ) : visible.length === 0 ? (
+              <div className="flex flex-col items-center gap-2.5 px-4 py-10 text-center text-sm text-[var(--c-muted-fg)]">
+                <p>{t('当前筛选条件下暂无匹配的招生院校', 'No universities match the current filters')}</p>
+                {(typeFilter !== 'all' || onlyEligible) && (
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    onClick={() => {
+                      setTypeFilter('all');
+                      setOnlyEligible(false);
+                    }}
+                  >
+                    {t('重置筛选条件', 'Reset Filters')}
+                  </Button>
+                )}
+              </div>
             ) : (
               <ul className="divide-y divide-[var(--c-border)]">
                 {visible.map(({ row, history, level, reason, courses }) => (

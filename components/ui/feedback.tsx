@@ -48,12 +48,8 @@ export function ErrorState({
     <Banner
       type="danger"
       title={title ?? t('数据加载失败', 'Failed to load data')}
-      description={
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span>{message}</span>
-          {action}
-        </div>
-      }
+      description={message}
+      action={action}
       className={className}
     />
   );

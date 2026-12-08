@@ -13,7 +13,7 @@ const DARK_PALETTE = ['#5b97ff', '#2dd4bf', 'rgba(238, 242, 248, 0.28)', '#eba73
 const LIGHT_COLOR_MAP: Record<string, string> = {
   '#0064fa': '#1b457d',
   '#1c5bd6': '#1b457d',
-  '#2b4eff': '#1a56b8',
+  '#2b4eff': '#1b457d',
   '#00897b': '#0f766e',
   '#0f8564': '#0f766e',
   '#0f7a5a': '#0f766e',
@@ -103,6 +103,7 @@ export function SimpleChart({
   const chartRef = useRef<ECharts | null>(null);
   const [inView, setInView] = useState(false);
   const [ready, setReady] = useState(false);
+  const [layoutTier, setLayoutTier] = useState(0);
 
   const palette = isDark ? DARK_PALETTE : LIGHT_PALETTE;
   const resolveColor = (c?: string, idx = 0) => {
@@ -143,7 +144,14 @@ export function SimpleChart({
       }
       setReady(true);
       if (typeof ResizeObserver !== 'undefined') {
-        ro = new ResizeObserver(() => chartRef.current?.resize());
+        ro = new ResizeObserver(() => {
+          chartRef.current?.resize();
+          const w = canvasRef.current?.clientWidth ?? 0;
+          if (w > 0) {
+            const nextTier = w < 480 ? 1 : w < 720 ? 2 : 3;
+            setLayoutTier((prev) => (prev === nextTier ? prev : nextTier));
+          }
+        });
         ro.observe(canvasRef.current);
       }
     }).catch(() => {});
@@ -210,24 +218,50 @@ export function SimpleChart({
         ? getComputedStyle(document.body).fontFamily
         : 'ui-sans-serif, system-ui, sans-serif';
     const hasRightAxis = Boolean(rightUnit) || series.some((s) => s.yAxisIndex === 1);
+    const hasBar = series.some((s) => s.type === 'bar');
     const isNarrow = el.clientWidth > 0 && el.clientWidth < 480;
 
     const xStrings = xData.map((v) => String(v));
     const activeMarks = (markLines ?? []).filter((m) => xStrings.includes(String(m.x)));
     const markNoteByX = new Map(activeMarks.map((m) => [String(m.x), m.label]));
 
-    const plotWidth = Math.max(240, (el.clientWidth || 640) - (hasRightAxis ? 96 : 58));
-    const stepPx = xStrings.length > 1 ? plotWidth / (xStrings.length - 1) : plotWidth;
+    const estimateLabelWidth = (text: string): number => {
+      let units = 0;
+      for (const ch of text) {
+        units += ch.charCodeAt(0) > 255 ? 1 : 0.62;
+      }
+      return Math.ceil(units * chartFontSize + 18);
+    };
+
+    const plotWidth = Math.max(240, (el.clientWidth || 640) - (hasRightAxis ? 84 : 46));
+    const n = xStrings.length;
+    const getCenterPx = (xIdx: number): number => {
+      if (n <= 1) return plotWidth / 2;
+      return hasBar ? ((xIdx + 0.5) / n) * plotWidth : (xIdx / (n - 1)) * plotWidth;
+    };
+
     const markMeta = activeMarks.map((m) => {
       const xIdx = xStrings.indexOf(String(m.x));
-      return { m, xIdx, px: xIdx * stepPx, tier: 0 };
+      const align: 'left' | 'center' | 'right' =
+        xIdx >= n - 1 ? 'right' : xIdx === 0 ? 'left' : 'center';
+      const cx = getCenterPx(xIdx);
+      const w = estimateLabelWidth(m.label);
+      const leftEdge = align === 'left' ? cx : align === 'right' ? cx - w : cx - w / 2;
+      const rightEdge = align === 'left' ? cx + w : align === 'right' ? cx : cx + w / 2;
+      return { m, xIdx, align, leftEdge, rightEdge, tier: 0 };
     });
     markMeta.sort((a, b) => a.xIdx - b.xIdx);
     let hasStaggeredMarks = false;
-    for (let i = 1; i < markMeta.length; i++) {
-      if (markMeta[i].px - markMeta[i - 1].px < 146 && markMeta[i - 1].tier === 0) {
-        markMeta[i].tier = 1;
+    const tierRightEdge: [number, number] = [-Infinity, -Infinity];
+    for (let i = 0; i < markMeta.length; i++) {
+      const cur = markMeta[i];
+      if (cur.leftEdge - tierRightEdge[0] < 16) {
+        cur.tier = 1;
+        tierRightEdge[1] = Math.max(tierRightEdge[1], cur.rightEdge);
         hasStaggeredMarks = true;
+      } else {
+        cur.tier = 0;
+        tierRightEdge[0] = Math.max(tierRightEdge[0], cur.rightEdge);
       }
     }
 
@@ -267,14 +301,8 @@ export function SimpleChart({
               borderRadius: 4,
               padding: [3, 6],
             },
-            data: markMeta.map(({ m, xIdx, tier }) => {
+            data: markMeta.map(({ m, align, tier }) => {
               const mc = m.color ? resolveColor(m.color) : colors.fgSub;
-              const align =
-                xIdx >= xStrings.length - 1
-                  ? ('right' as const)
-                  : xIdx === 0
-                    ? ('left' as const)
-                    : ('center' as const);
               return {
                 xAxis: String(m.x),
                 lineStyle: m.color ? { color: mc, type: 'dashed' as const, width: 1 } : undefined,
@@ -309,10 +337,10 @@ export function SimpleChart({
           fontFamily: computedFont,
         },
         grid: {
-          left: isNarrow ? 4 : 8,
-          right: hasRightAxis ? (isNarrow ? 6 : 12) : (isNarrow ? 8 : 14),
-          top: activeMarks.length > 0 && !isNarrow ? (hasStaggeredMarks ? 68 : 44) : 18,
-          bottom: 4,
+          left: 2,
+          right: hasRightAxis ? 4 : 8,
+          top: activeMarks.length > 0 && !isNarrow ? (hasStaggeredMarks ? 68 : 42) : 16,
+          bottom: 12,
           containLabel: true,
         },
         legend: { show: false },
@@ -387,12 +415,13 @@ export function SimpleChart({
         xAxis: {
           type: 'category',
           data: xStrings,
-          boundaryGap: series.some((s) => s.type === 'bar'),
+          boundaryGap: hasBar,
           axisTick: { show: false },
           axisLine: { lineStyle: { color: colors.axisLine, width: 1 } },
           axisLabel: {
             color: colors.muted,
             fontSize: chartFontSize,
+            margin: 10,
             interval: isNarrow && xStrings.length > 6 ? 1 : 'auto',
           },
         },
@@ -418,8 +447,6 @@ export function SimpleChart({
         series: series.map((s, idx) => {
           const color = resolveColor(s.color, idx);
           const attachMarkLine = idx === 0 && markLineOption ? { markLine: markLineOption } : {};
-          const lastValidIdx = s.data.reduce<number>((acc, v, i) => (typeof v === 'number' && Number.isFinite(v) ? i : acc), -1);
-          const u = s.unit ?? (s.yAxisIndex === 1 ? (rightUnit ?? '%') : unit);
 
           if (s.type === 'bar') {
             return {
@@ -440,26 +467,7 @@ export function SimpleChart({
             name: s.name,
             type: 'line',
             yAxisIndex: s.yAxisIndex ?? 0,
-            data: s.data.map((val, di) =>
-              di === lastValidIdx && val !== null && !isNarrow && series.length <= 2
-                ? {
-                    value: val,
-                  label: {
-                    show: true,
-                    position: 'left' as const,
-                    distance: 8,
-                    offset: [0, -10],
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color,
-                    backgroundColor: colors.tooltipBg,
-                    padding: [1, 4],
-                    borderRadius: 2,
-                    formatter: () => formatY(val, u),
-                  },
-                  }
-                : val,
-            ),
+            data: s.data,
             smooth: 0.25,
             showSymbol: xData.length <= 16,
             symbol: 'circle',
@@ -473,7 +481,7 @@ export function SimpleChart({
       },
       true,
     );
-  }, [ready, xData, series, unit, rightUnit, markLines, showYoY, isDark, isEn, chartFontSize]);
+  }, [ready, layoutTier, xData, series, unit, rightUnit, markLines, showYoY, isDark, isEn, chartFontSize]);
 
   return (
     <div ref={containerRef} className="w-full space-y-2">
@@ -494,9 +502,15 @@ export function SimpleChart({
               <span key={s.name} className="inline-flex items-center gap-2">
                 <span
                   aria-hidden
-                  className={s.type === 'bar' ? 'inline-block h-2.5 w-2.5 rounded-[1px]' : 'inline-block h-[2.5px] w-3.5'}
+                  className={
+                    s.type === 'bar'
+                      ? 'inline-block h-2.5 w-2.5 rounded-[1px]'
+                      : s.dashed
+                        ? 'inline-block h-0 w-3.5'
+                        : 'inline-block h-[2.5px] w-3.5'
+                  }
                   style={{
-                    backgroundColor: swatchColor,
+                    backgroundColor: s.dashed ? 'transparent' : swatchColor,
                     borderBottom: s.dashed ? `2px dashed ${swatchColor}` : undefined,
                   }}
                 />

@@ -134,7 +134,7 @@ export function DataTable<T extends Record<string, any>>({
         <div ref={scrollerRef} className="w-full overflow-x-auto">
           <table className="w-full min-w-full border-collapse text-left">
             <thead>
-              <tr className="border-b border-[var(--c-border)] bg-[var(--c-surface)]/75">
+              <tr className="border-b border-[var(--c-border)] bg-[var(--c-surface)]">
                 {columns.map((col, ci) => {
                   const colKey = col.key ?? String(col.dataIndex ?? ci);
                   const isSortable = typeof col.sorter === 'function';
@@ -148,7 +148,9 @@ export function DataTable<T extends Record<string, any>>({
                   const stickyCls =
                     col.fixed === 'left'
                       ? 'sticky left-0 z-[4] bg-[var(--c-surface)] shadow-[2px_0_6px_-2px_rgba(20,38,72,0.08)] dark:shadow-[2px_0_8px_-2px_rgba(0,0,0,0.45)]'
-                      : '';
+                      : col.fixed === 'right'
+                        ? 'sticky right-0 z-[4] bg-[var(--c-surface)] shadow-[-2px_0_6px_-2px_rgba(20,38,72,0.08)] dark:shadow-[-2px_0_8px_-2px_rgba(0,0,0,0.45)]'
+                        : '';
                   const widthStyle =
                     col.width !== undefined
                       ? { minWidth: typeof col.width === 'number' ? `${col.width}px` : col.width }
@@ -230,7 +232,9 @@ export function DataTable<T extends Record<string, any>>({
                         const stickyCls =
                           col.fixed === 'left'
                             ? 'sticky left-0 z-[3] bg-[var(--c-card)] group-hover:bg-[var(--c-surface)] shadow-[2px_0_6px_-2px_rgba(20,38,72,0.08)] dark:shadow-[2px_0_8px_-2px_rgba(0,0,0,0.45)]'
-                            : '';
+                            : col.fixed === 'right'
+                              ? 'sticky right-0 z-[3] bg-[var(--c-card)] group-hover:bg-[var(--c-surface)] shadow-[-2px_0_6px_-2px_rgba(20,38,72,0.08)] dark:shadow-[-2px_0_8px_-2px_rgba(0,0,0,0.45)]'
+                              : '';
 
                         return (
                           <td

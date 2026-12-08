@@ -7,8 +7,8 @@ import { RefreshCw, WifiOff, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import { withBase } from '@/lib/zsb/base-path';
-
-const DATA_VERSION_KEY = 'zsb_2027_data_ver';
+import { recoverFromChunkError } from '@/lib/chunk-recovery';
+import { DATA_VERSION_UPDATED_EVENT, revalidateDataManifest } from '@/lib/zsb/data';
 
 export function PwaManager() {
   const { t } = useI18n();
@@ -22,19 +22,26 @@ export function PwaManager() {
     setOffline(!navigator.onLine);
     const onOnline = () => setOffline(false);
     const onOffline = () => setOffline(true);
+    const onDataUpdated = () => {
+      setDismissed(false);
+      setUpdateReady(true);
+    };
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
+    window.addEventListener(DATA_VERSION_UPDATED_EVENT, onDataUpdated);
 
-    // 生产静态站点注册 Service Worker（避免 dev 热更新冲突）
+    // 生产静态站点注册 Service Worker（强制绕过 HTTP 缓存检查更新，杜绝移动端 WebView 长期滞留旧版 SW）
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
       navigator.serviceWorker
-        .register(withBase('/sw.js'), { scope: withBase('/') })
+        .register(withBase('/sw.js'), { scope: withBase('/'), updateViaCache: 'none' })
         .then((reg) => {
+          void reg.update().catch(() => {});
           reg.addEventListener('updatefound', () => {
             const installing = reg.installing;
             if (!installing) return;
             installing.addEventListener('statechange', () => {
               if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                setDismissed(false);
                 setUpdateReady(true);
               }
             });
@@ -43,32 +50,15 @@ export function PwaManager() {
         .catch(() => {});
     }
 
-    // 检查 manifest.json 数据版本是否变化
-    const checkVersion = () => {
-      if (!navigator.onLine) return;
-      fetch(withBase('/data/manifest.json'), { cache: 'no-cache' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((m: { version?: string } | null) => {
-          if (!m?.version) return;
-          try {
-            const prev = window.localStorage.getItem(DATA_VERSION_KEY);
-            if (prev && prev !== m.version) {
-              setUpdateReady(true);
-            }
-            window.localStorage.setItem(DATA_VERSION_KEY, m.version);
-          } catch {}
-        })
-        .catch(() => {});
-    };
-
-    const timer = window.setTimeout(checkVersion, 3000);
-    window.addEventListener('focus', checkVersion);
+    const timer = window.setTimeout(() => revalidateDataManifest(), 3200);
+    window.addEventListener('focus', revalidateDataManifest);
 
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
-      window.removeEventListener('focus', checkVersion);
+      window.removeEventListener(DATA_VERSION_UPDATED_EVENT, onDataUpdated);
+      window.removeEventListener('focus', revalidateDataManifest);
     };
   }, []);
 
@@ -86,7 +76,13 @@ export function PwaManager() {
           <span className="text-[var(--c-fg)]">
             {t('招考数据已更新，刷新获取最新内容', 'Admissions data updated. Refresh to load.')}
           </span>
-          <Button variant="navy" size="small" onClick={() => window.location.reload()}>
+          <Button
+            variant="navy"
+            size="small"
+            onClick={() => {
+              void recoverFromChunkError({ force: true });
+            }}
+          >
             {t('刷新', 'Reload')}
           </Button>
         </>

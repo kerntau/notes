@@ -1,16 +1,25 @@
 'use client';
 
-// 捕获未被 React 错误边界接住的 chunk / 模块加载失败，执行与错误页一致的自愈重载。
+// 捕获未被 React 错误边界接住的 chunk 下载 404 或模块导出错配，执行与错误页一致的自愈重载。
 
 import { useEffect } from 'react';
-import { clearRecoveryParam, isRecoverableChunkError, recoverFromChunkError } from '@/lib/chunk-recovery';
+import {
+  clearRecoveryParam,
+  isNextStaticAssetElement,
+  isRecoverableChunkError,
+  recoverFromChunkError,
+} from '@/lib/chunk-recovery';
 
 export function ChunkRecovery() {
   useEffect(() => {
     clearRecoveryParam();
 
-    const handleError = (event: ErrorEvent) => {
-      if (isRecoverableChunkError(event.error ?? event.message)) {
+    const handleError = (event: Event) => {
+      if (isNextStaticAssetElement(event.target)) {
+        void recoverFromChunkError();
+        return;
+      }
+      if (event instanceof ErrorEvent && isRecoverableChunkError(event.error ?? event.message)) {
         void recoverFromChunkError();
       }
     };
@@ -20,10 +29,10 @@ export function ChunkRecovery() {
       }
     };
 
-    window.addEventListener('error', handleError);
+    window.addEventListener('error', handleError, true);
     window.addEventListener('unhandledrejection', handleRejection);
     return () => {
-      window.removeEventListener('error', handleError);
+      window.removeEventListener('error', handleError, true);
       window.removeEventListener('unhandledrejection', handleRejection);
     };
   }, []);

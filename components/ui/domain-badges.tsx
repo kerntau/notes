@@ -39,12 +39,13 @@ export function SchoolEmblem({
   transitionName?: string;
 }) {
   const { t, trSchool } = useI18n();
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src = badge
     ? withBase(badge)
     : schoolId
       ? withBase(`/badges/${schoolId}.jpg`)
       : null;
+  const failed = Boolean(src && failedSrc === src);
   const webpSrc = toWebpSrc(src);
 
   const box =
@@ -78,7 +79,7 @@ export function SchoolEmblem({
             alt={t(`${name}校徽`, `${trSchool(name)} emblem`)}
             loading="lazy"
             decoding="async"
-            onError={() => setFailed(true)}
+            onError={() => setFailedSrc(src)}
             className="h-full w-full rounded-full object-contain"
           />
         </picture>

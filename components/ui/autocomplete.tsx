@@ -53,6 +53,7 @@ export function AutoComplete<T extends { value: string }>({
   const [activeIdx, setActiveIdx] = useState(-1);
 
   const visible = open && data.length > 0;
+  const hasClear = showClear && Boolean(value);
 
   useEffect(() => {
     setActiveIdx(-1);
@@ -125,11 +126,11 @@ export function AutoComplete<T extends { value: string }>({
           className={cn(
             'civic-input-field min-w-0 flex-1 bg-transparent py-1 text-[var(--c-fg)] outline-none placeholder:text-[var(--c-muted-fg)]',
             !prefix && 'pl-3',
-            !showClear && 'pr-3',
+            !hasClear && 'pr-3',
             inputClassName,
           )}
         />
-        {showClear && Boolean(value) && (
+        {hasClear && (
           <button
             type="button"
             tabIndex={-1}

@@ -25,6 +25,7 @@ type VirtualEntry =
       kind: 'header';
       key: string;
       title: string;
+      rawMajor?: string;
       sub: string;
       href: string;
       category?: string | null;
@@ -63,6 +64,7 @@ export function VirtualPlanList({
           kind: 'header',
           key: `hdr:${g.key}`,
           title: g.title,
+          rawMajor: g.items[0]?.row.major,
           sub: g.sub,
           href: g.href,
           category: g.items[0]?.row.majorCategory,
@@ -84,13 +86,22 @@ export function VirtualPlanList({
 
   useEffect(() => {
     const updateOffset = () => {
-      if (listRef.current) {
-        setScrollMargin(listRef.current.offsetTop);
-      }
+      const el = listRef.current;
+      if (!el) return;
+      const next = Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY));
+      setScrollMargin((prev) => (Math.abs(prev - next) <= 1 ? prev : next));
     };
     updateOffset();
     window.addEventListener('resize', updateOffset);
-    return () => window.removeEventListener('resize', updateOffset);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && listRef.current?.parentElement) {
+      ro = new ResizeObserver(updateOffset);
+      ro.observe(listRef.current.parentElement);
+    }
+    return () => {
+      window.removeEventListener('resize', updateOffset);
+      ro?.disconnect();
+    };
   }, [entries.length]);
 
   const virtualizer = useWindowVirtualizer({
@@ -126,7 +137,7 @@ export function VirtualPlanList({
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-lg border border-b-0 border-[var(--c-border)] bg-[var(--c-surface)]/80 px-4 py-2.5 sm:px-5">
                   <h2 className="inline-flex min-w-0 items-center gap-2 text-base font-semibold text-[var(--c-fg)]">
                     {groupMode === 'major' && (
-                      <MajorCategoryBadge name={entry.title} category={entry.category} size="xs" />
+                      <MajorCategoryBadge name={entry.rawMajor ?? entry.title} category={entry.category} size="xs" />
                     )}
                     {entry.href ? (
                       <Link
@@ -146,11 +157,11 @@ export function VirtualPlanList({
               <ul
                 className={
                   entry.isFirstInFlat && entry.isLastInGroup
-                    ? 'rounded-lg border border-[var(--c-border)] bg-[var(--c-card)]'
+                    ? 'overflow-hidden rounded-lg border border-[var(--c-border)] bg-[var(--c-card)]'
                     : entry.isFirstInFlat
-                      ? 'rounded-t-lg border border-b-0 border-[var(--c-border)] bg-[var(--c-card)]'
+                      ? 'overflow-hidden rounded-t-lg border border-b-0 border-[var(--c-border)] bg-[var(--c-card)]'
                       : entry.isLastInGroup
-                        ? 'rounded-b-lg border border-[var(--c-border)] bg-[var(--c-card)]'
+                        ? 'overflow-hidden rounded-b-lg border border-[var(--c-border)] bg-[var(--c-card)]'
                         : 'border-x border-t border-[var(--c-border)] bg-[var(--c-card)]'
                 }
               >

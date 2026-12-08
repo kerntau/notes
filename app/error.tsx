@@ -15,6 +15,7 @@ import {
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/components/ui/cn';
 import { isRecoverableChunkError, recoverFromChunkError } from '@/lib/chunk-recovery';
+import { withBase } from '@/lib/zsb/base-path';
 
 const QUICK_LINKS = [
   { href: '/eligible', zh: '查可报', en: 'Eligibility' },
@@ -26,18 +27,20 @@ const QUICK_LINKS = [
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const { t, isEn } = useI18n();
+  const recoverable = isRecoverableChunkError(error);
   const [reloading, setReloading] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     console.error(error);
 
-    // 发版切换或瞬时断网引发的 chunk / 模块加载失败：自动整页刷新恢复，15 秒内不重复触发以防循环
-    if (typeof window === 'undefined' || !isRecoverableChunkError(error)) return;
+    // 发版切换或瞬时断网引发的 chunk / 模块导出错配：立即进入恢复态并整页清缓存重载，15 秒内不重复触发以防循环
+    if (typeof window === 'undefined' || !recoverable) return;
+    setReloading(true);
     void recoverFromChunkError().then((triggered) => {
-      if (triggered) setReloading(true);
+      if (!triggered) setReloading(false);
     });
-  }, [error]);
+  }, [error, recoverable]);
 
   const detailText = [error?.name, error?.message, error?.digest ? `digest: ${error.digest}` : '']
     .filter(Boolean)
@@ -134,21 +137,41 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
               size="large"
               loading={reloading}
               icon={<RotateCcw size={15} strokeWidth={1.9} aria-hidden />}
-              onClick={reset}
+              onClick={() => {
+                if (recoverable) {
+                  setReloading(true);
+                  void recoverFromChunkError({ force: true });
+                } else {
+                  reset();
+                }
+              }}
               className="w-full sm:w-auto"
             >
               {t('原地重试', 'Retry')}
             </Button>
-            <Link href="/" className="w-full sm:w-auto">
-              <Button
-                variant="secondary"
-                size="large"
-                icon={<Home size={15} strokeWidth={1.9} aria-hidden />}
-                className="w-full sm:w-auto"
-              >
-                {t('回到首页', 'Home')}
-              </Button>
-            </Link>
+            {recoverable ? (
+              <a href={withBase('/')} className="w-full sm:w-auto">
+                <Button
+                  variant="secondary"
+                  size="large"
+                  icon={<Home size={15} strokeWidth={1.9} aria-hidden />}
+                  className="w-full sm:w-auto"
+                >
+                  {t('回到首页', 'Home')}
+                </Button>
+              </a>
+            ) : (
+              <Link href="/" className="w-full sm:w-auto">
+                <Button
+                  variant="secondary"
+                  size="large"
+                  icon={<Home size={15} strokeWidth={1.9} aria-hidden />}
+                  className="w-full sm:w-auto"
+                >
+                  {t('回到首页', 'Home')}
+                </Button>
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -156,15 +179,25 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       {/* 底部轻量化导航条 + 折叠诊断区 */}
       <div className="mx-auto mt-10 max-w-[600px] space-y-5 sm:mt-14">
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-[var(--c-border)] pt-5 text-sm">
-          {QUICK_LINKS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="inline-flex min-h-[36px] items-center text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]"
-            >
-              {isEn ? item.en : item.zh}
-            </Link>
-          ))}
+          {QUICK_LINKS.map((item) =>
+            recoverable ? (
+              <a
+                key={item.href}
+                href={withBase(`${item.href}/`)}
+                className="inline-flex min-h-[36px] items-center text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]"
+              >
+                {isEn ? item.en : item.zh}
+              </a>
+            ) : (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="inline-flex min-h-[36px] items-center text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]"
+              >
+                {isEn ? item.en : item.zh}
+              </Link>
+            ),
+          )}
         </div>
 
         {detailText && (

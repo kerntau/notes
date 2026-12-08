@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ChevronRight, ExternalLink } from 'lucide-react';
 import { cn } from './cn';
 
-/** 站内跳转行动链接：统一使用细锐 ChevronRight 与微位移反馈。 */
+/** 站内跳转行动链接：统一使用细锐 ChevronRight 与微位移反馈，自然贴合所在标题栏或段落基线。 */
 export function ActionLink({
   href,
   children,
@@ -18,7 +18,7 @@ export function ActionLink({
     <Link
       href={href}
       className={cn(
-        'group inline-flex min-h-[36px] items-center gap-0.5 py-1 text-sm font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]',
+        'group inline-flex items-center gap-0.5 py-0.5 text-sm font-medium leading-normal text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]',
         className,
       )}
     >
@@ -47,9 +47,9 @@ export function ExternalActionLink({
     <a
       href={href}
       target="_blank"
-      rel="noreferrer"
+      rel="noopener noreferrer"
       className={cn(
-        'inline-flex min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap py-1 text-sm font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]',
+        'inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-0.5 text-sm font-medium leading-normal text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]',
         className,
       )}
     >

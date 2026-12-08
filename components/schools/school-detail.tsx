@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ChevronRight, Search } from 'lucide-react';
 import { ActionLink, ExternalActionLink } from '@/components/ui/action-link';
 import { Banner } from '@/components/ui/banner';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CollapsibleItem } from '@/components/ui/collapsible';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
@@ -305,16 +306,14 @@ export function SchoolDetail({
 
           <div className="space-y-4 sm:space-y-6">
             <div className="flex items-start gap-3 sm:gap-4">
-              <div className="shrink-0 rounded-full border border-[var(--c-border)] bg-white p-1">
-                <SchoolEmblem
-                  schoolId={entity.id}
-                  badge={entity.badge}
-                  name={entity.name}
-                  type={entity.type}
-                  size="lg"
-                  className="h-12 w-12 sm:h-16 sm:w-16"
-                />
-              </div>
+              <SchoolEmblem
+                schoolId={entity.id}
+                badge={entity.badge}
+                name={entity.name}
+                type={entity.type}
+                size="xl"
+                className="h-12 w-12 p-1 sm:h-16 sm:w-16"
+              />
               <div className="min-w-0 flex-1 space-y-1.5 sm:space-y-2">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-2.5">
                   <h1 className="text-lg font-bold leading-snug tracking-tight text-[var(--c-fg)] sm:text-2xl">
@@ -502,23 +501,27 @@ export function SchoolDetail({
                 <Banner
                   type="warning"
                   description={
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span>
-                        <strong className="font-semibold">{t(`${latestYear} 单科控线：`, `${latestYear} Subject Cutoff: `)}</strong>
+                        <strong className="font-semibold text-[var(--c-fg)]">{t(`${latestYear} 单科控线：`, `${latestYear} Subject Cutoff: `)}</strong>
                         {trSingleCourseLine(entity.latestLine)}
-                        {entity.scoreMinRange2026 && (
-                          <span className="tnum ml-2 inline-flex items-center rounded-sm bg-[var(--c-emerald-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--c-emerald)]">
-                            {t(
-                              `${latestYear} 最低录取分 ${entity.scoreMinRange2026[0]}—${entity.scoreMinRange2026[1]} 分`,
-                              `${latestYear} Min Score ${entity.scoreMinRange2026[0]}–${entity.scoreMinRange2026[1]}`,
-                            )}
-                          </span>
-                        )}
                       </span>
-                      {entity.scoreSourceUrl2026 && (
-                        <ExternalActionLink href={entity.scoreSourceUrl2026}>{t('分数线/控线公告', 'Cutoff Notice')}</ExternalActionLink>
+                      {entity.scoreMinRange2026 && (
+                        <span className="tnum inline-flex items-center rounded-sm bg-[var(--c-emerald-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--c-emerald)]">
+                          {t(
+                            `${latestYear} 最低录取分 ${entity.scoreMinRange2026[0]}—${entity.scoreMinRange2026[1]} 分`,
+                            `${latestYear} Min Score ${entity.scoreMinRange2026[0]}–${entity.scoreMinRange2026[1]}`,
+                          )}
+                        </span>
                       )}
-                    </div>
+                    </span>
+                  }
+                  action={
+                    entity.scoreSourceUrl2026 ? (
+                      <ExternalActionLink href={entity.scoreSourceUrl2026}>
+                        {t('分数线/控线公告', 'Cutoff Notice')}
+                      </ExternalActionLink>
+                    ) : undefined
                   }
                 />
               )}
@@ -704,6 +707,16 @@ export function SchoolDetail({
 
             <div key={viewMode} className="soft-fade">
               {viewMode === 'matrix' ? (
+                matrixRows.length === 0 ? (
+                  <div className="flex flex-col items-center gap-2.5 px-4 py-10 text-center text-sm text-[var(--c-muted-fg)]">
+                    <p>{t('没有匹配当前关键词的招生专业', 'No majors match the current keyword')}</p>
+                    {keyword && (
+                      <Button variant="secondary" size="small" onClick={() => setKeyword('')}>
+                        {t('清空搜索词', 'Clear Filter')}
+                      </Button>
+                    )}
+                  </div>
+                ) : (
                 <>
                   <div className="hidden md:block">
                     <DataTable<SchoolMatrixRow>
@@ -759,6 +772,23 @@ export function SchoolDetail({
                     ))}
                   </ul>
                 </>
+                )
+              ) : visible.length === 0 ? (
+                <div className="flex flex-col items-center gap-2.5 px-4 py-10 text-center text-sm text-[var(--c-muted-fg)]">
+                  <p>{t('当前筛选条件下暂无匹配的招生专业', 'No majors match the current filters')}</p>
+                  {(keyword || onlyEligible) && (
+                    <Button
+                      variant="secondary"
+                      size="small"
+                      onClick={() => {
+                        setKeyword('');
+                        setOnlyEligible(false);
+                      }}
+                    >
+                      {t('重置筛选条件', 'Reset Filters')}
+                    </Button>
+                  )}
+                </div>
               ) : (
                 <ul className="divide-y divide-[var(--c-border)]">
                   {visible.map(({ row, history, level, reason, courses }) => (

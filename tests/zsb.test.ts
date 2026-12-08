@@ -114,6 +114,14 @@ describe('zsb query engine', () => {
 
     const midEng = runQuery(items, { ...INITIAL_FILTERS, englishWeight: 'mid' });
     expect(midEng.list.map((i) => i.row.schoolId)).toEqual(['sch_b']);
+
+    // 专业课与关键词过滤兼容空白差异与专业代码检索
+    const rowsWithSpacedCourse: PlanRow[] = [
+      { ...ROWS[3], code: '080902', examCourse1: '《C 语言程序设计》' },
+    ];
+    const spacedItems = buildItems(rowsWithSpacedCourse, 2026, 'regular', '', VOC_INDEX);
+    expect(runQuery(spacedItems, { ...INITIAL_FILTERS, courseQuery: 'c语言' }).list).toHaveLength(1);
+    expect(runQuery(spacedItems, { ...INITIAL_FILTERS, keyword: '080902' }).list).toHaveLength(1);
   });
 });
 

@@ -3,8 +3,8 @@
 // 极简全站检索结果列表组件：被页头实时下拉与 Ctrl/⌘+K 面板共同复用。
 // 取消逐行蓝色标签与冗余图标，以微分组标题 + 单行紧凑条目 + 命中词高亮实现高扫读效率。
 
-import type { ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { ChevronRight, Loader2 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import {
   HOT_SEARCH_CHIPS,
@@ -69,6 +69,8 @@ export function SearchResultsPanel({
   onDirectEligible,
   recent,
   onClearRecent,
+  loading = false,
+  listboxId,
   maxHeightClass = 'max-h-[360px]',
   footer,
 }: {
@@ -84,11 +86,19 @@ export function SearchResultsPanel({
   onDirectEligible: (q: string) => void;
   recent: string[];
   onClearRecent: () => void;
+  loading?: boolean;
+  listboxId?: string;
   maxHeightClass?: string;
   footer?: ReactNode;
 }) {
   const { t, isEn } = useI18n();
   const hasQuery = query.trim().length > 0;
+  const listRef = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    const activeEl = listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    activeEl?.scrollIntoView({ block: 'nearest' });
+  }, [activeIdx]);
 
   // 仅展示有命中的范围筛选项，避免无意义零计数标签
   const visibleScopes = SCOPE_TABS.filter((s) => s.key === 'all' || counts[s.key] > 0);
@@ -174,7 +184,7 @@ export function SearchResultsPanel({
             </div>
           </div>
         ) : hits.length > 0 ? (
-          <ul role="listbox" className="space-y-0.5">
+          <ul ref={listRef} id={listboxId} role="listbox" className="space-y-0.5">
             {hits.map((hit, idx) => {
               const active = idx === activeIdx;
               const prevGroup = idx > 0 ? hits[idx - 1].group : null;
@@ -226,6 +236,11 @@ export function SearchResultsPanel({
               );
             })}
           </ul>
+        ) : loading ? (
+          <div className="flex items-center justify-center gap-2 px-3 py-5 text-xs text-[var(--c-muted-fg)]">
+            <Loader2 size={14} className="animate-spin text-[var(--c-accent)]" aria-hidden />
+            <span>{t('正在载入检索目录…', 'Loading search catalog…')}</span>
+          </div>
         ) : (
           <div className="flex items-center justify-between gap-2 px-3 py-4">
             <span className="truncate text-xs text-[var(--c-muted-fg)]">

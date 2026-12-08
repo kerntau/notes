@@ -35,7 +35,7 @@ export function SponsorTrigger({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs text-[var(--c-fg-sub)] transition-colors hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]"
+          className="inline-flex min-h-[24px] cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs leading-none text-[var(--c-fg-sub)] transition-colors hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]"
         >
           <Coffee size={12} strokeWidth={1.9} className="shrink-0" aria-hidden />
           <span>{displayLabel}</span>

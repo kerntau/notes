@@ -38,11 +38,13 @@ export function Banner({
   type = 'info',
   title,
   description,
+  action,
   className,
 }: {
   type?: BannerType;
   title?: ReactNode;
   description?: ReactNode;
+  action?: ReactNode;
   className?: string;
 }) {
   const { wrap, iconCls, Icon } = STYLE_MAP[type];
@@ -51,18 +53,22 @@ export function Banner({
     <div
       role={type === 'danger' || type === 'warning' ? 'alert' : 'status'}
       className={cn(
-        'flex items-start gap-2 rounded-lg border px-3.5 py-2.5 text-sm leading-normal text-[var(--c-fg)]',
+        'flex flex-wrap justify-between gap-x-4 gap-y-2 rounded-lg border px-3.5 py-2.5 text-sm leading-normal text-[var(--c-fg)]',
+        !title && action ? 'items-center' : 'items-start',
         wrap,
         className,
       )}
     >
-      <span className="inline-flex h-[1.5em] shrink-0 items-center justify-center" aria-hidden>
-        <Icon size={16} strokeWidth={2} className={iconCls} />
-      </span>
-      <div className={cn('min-w-0 flex-1', title && 'space-y-1')}>
-        {title && <p className="font-semibold text-[var(--c-fg)]">{title}</p>}
-        {description && <div className="leading-normal text-[var(--c-fg-sub)]">{description}</div>}
+      <div className="flex min-w-0 flex-1 items-start gap-2">
+        <span className="inline-flex h-[1.5em] shrink-0 items-center justify-center" aria-hidden>
+          <Icon size={16} strokeWidth={2} className={iconCls} />
+        </span>
+        <div className={cn('min-w-0 flex-1', title && 'space-y-1')}>
+          {title && <p className="font-semibold leading-normal text-[var(--c-fg)]">{title}</p>}
+          {description && <div className="leading-normal text-[var(--c-fg-sub)]">{description}</div>}
+        </div>
       </div>
+      {action && <div className="flex shrink-0 items-center">{action}</div>}
     </div>
   );
 }

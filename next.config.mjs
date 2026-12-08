@@ -11,6 +11,8 @@ const config = {
   experimental: {
     agentUpgrade: 'security',
     optimizePackageImports: ['@base-ui/react', 'lucide-react'],
+    // 禁用跨 chunk 单字母导出名混淆，防止滚动发版或 WebView 混用新旧分块时触发 (0, T.s) is not a function
+    turbopackMangleExportNames: false,
   },
 };
 

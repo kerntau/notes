@@ -7,7 +7,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Building2,
@@ -87,7 +87,9 @@ export function SiteHeader() {
   const [searchScope, setSearchScope] = useState<SearchScope>('all');
   const [searchIdx, setSearchIdx] = useState(0);
   const [searchIndex, setSearchIndex] = useState<GlobalSearchIndex | null>(null);
+  const [searchLoading, setSearchLoading] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const searchListboxId = useId();
   const navRef = useRef<HTMLElement>(null);
   const searchWrapRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -101,12 +103,15 @@ export function SiteHeader() {
 
   const ensureSearchReady = useCallback(() => {
     setRecentSearches(getRecentSearches());
+    if (searchIndex) return;
+    setSearchLoading(true);
     loadGlobalSearchIndex()
       .then((idx) => setSearchIndex(idx))
       .catch(() => {
         // 静默降级
-      });
-  }, []);
+      })
+      .finally(() => setSearchLoading(false));
+  }, [searchIndex]);
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -211,7 +216,7 @@ export function SiteHeader() {
               onClick={toggleElderMode}
               aria-pressed={elderMode}
               className={cn(
-                'inline-flex cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs transition-colors',
+                'inline-flex min-h-[24px] cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs leading-none transition-colors',
                 elderMode
                   ? 'bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]'
                   : 'text-[var(--c-fg-sub)] hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]',
@@ -228,7 +233,7 @@ export function SiteHeader() {
                 type="button"
                 onClick={toggleLocale}
                 aria-label={localeAriaLabel}
-                className="inline-flex cursor-pointer items-center gap-0.5 rounded-sm px-1.5 py-0.5 text-xs transition-colors hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]"
+                className="inline-flex min-h-[24px] cursor-pointer items-center gap-0.5 rounded-sm px-1.5 py-0.5 text-xs leading-none transition-colors hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]"
               >
                 <span className={cn(!isEn ? 'font-semibold text-[var(--c-fg)]' : 'text-[var(--c-muted-fg)]')}>中</span>
                 <span className="text-[var(--c-border-strong)]" aria-hidden>/</span>
@@ -243,7 +248,7 @@ export function SiteHeader() {
                 type="button"
                 onClick={handleThemeToggle}
                 aria-label={themeAriaLabel}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs transition-colors hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]"
+                className="inline-flex min-h-[24px] cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs leading-none transition-colors hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]"
               >
                 {isDark ? (
                   <>
@@ -260,14 +265,10 @@ export function SiteHeader() {
             </Tooltip>
 
             <span className="h-3 w-px bg-[var(--c-border-strong)]" aria-hidden />
-            <span className="inline-flex">
-              <SponsorTrigger label={t('赞赏支持', 'Support')} variant="utility" />
-            </span>
+            <SponsorTrigger label={t('赞赏支持', 'Support')} variant="utility" />
 
             <span className="h-3 w-px bg-[var(--c-border-strong)]" aria-hidden />
-            <span className="inline-flex">
-              <PromoHeaderTrigger variant="utility" />
-            </span>
+            <PromoHeaderTrigger variant="utility" />
           </div>
 
           {/* 移动端顶部紧凑快捷控制（确保暗色与双语按钮首屏立即可见可点） */}
@@ -380,6 +381,7 @@ export function SiteHeader() {
                 type="text"
                 role="combobox"
                 aria-expanded={searchOpen}
+                aria-controls={searchOpen && searchHits.length > 0 ? searchListboxId : undefined}
                 aria-autocomplete="list"
                 value={searchInput}
                 onFocus={() => {
@@ -457,6 +459,8 @@ export function SiteHeader() {
                     clearRecentSearches();
                     setRecentSearches([]);
                   }}
+                  loading={searchLoading}
+                  listboxId={searchListboxId}
                   maxHeightClass="max-h-[340px]"
                 />
               </div>

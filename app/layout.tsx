@@ -13,6 +13,7 @@ import { CommandPaletteHost } from '@/components/ui/command-palette';
 import { SkipLink } from '@/components/ui/skip-link';
 import { JsonLd } from '@/components/seo/json-ld';
 import { withBase } from '@/lib/zsb/base-path';
+import { CHUNK_RECOVERY_BOOT_SCRIPT } from '@/lib/chunk-recovery';
 import { UI_INIT_SCRIPT } from '@/lib/ui-settings-script';
 import {
   absoluteUrl,
@@ -131,9 +132,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <link rel="dns-prefetch" href="https://www.clarity.ms" />
         <link rel="preconnect" href="https://www.clarity.ms" crossOrigin="" />
         <script dangerouslySetInnerHTML={{ __html: UI_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: CHUNK_RECOVERY_BOOT_SCRIPT }} />
         <JsonLd data={[buildWebSiteJsonLd(), buildOrganizationJsonLd()]} />
       </head>
-      <body className="flex min-h-dvh flex-col">
+      <body className="min-h-dvh">
         <Providers>
           <div className="flex min-h-dvh flex-col">
             <SkipLink />

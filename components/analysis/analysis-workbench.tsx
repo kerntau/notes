@@ -84,7 +84,7 @@ function buildEligibleUrl(
 
 export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
   const { t, fmt, locale, isEn, trTrack, trSchool, trMajor, trCourse, trJuniorMajor, trTuition } = useI18n();
-  const { params, update, ready: urlReady } = useUrlParams(URL_DEFAULTS);
+  const { params, update, ready: urlReady, externalSeq } = useUrlParams(URL_DEFAULTS);
   const { ready: prefsReady, prefs, setPrefs } = useZsbPrefs();
 
   const [raw, setRaw] = useState<PlanRow[]>([]);
@@ -127,9 +127,9 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
     setJuniorMajor(m);
     setTrack(t);
     setSchoolType(st);
-    // 仅在首次就绪时同步 URL 与本地偏好
+    // 在首次就绪、浏览器前进后退或站内路由带参跳转时同步 URL 与本地偏好
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlReady, prefsReady]);
+  }, [urlReady, prefsReady, externalSeq]);
 
   useEffect(() => {
     let alive = true;

@@ -20,9 +20,9 @@ const HEIGHT_CLASS = {
 } as const;
 
 const ITEM_SIZE_CLASS = {
-  small: 'px-2.5 py-1 text-xs',
-  middle: 'px-3 py-1 text-xs sm:text-sm',
-  large: 'px-3.5 py-1.5 text-sm',
+  small: 'px-2.5 py-0.5 text-xs',
+  middle: 'px-3 py-0.5 text-xs sm:text-sm',
+  large: 'px-3.5 py-1 text-sm',
 } as const;
 
 export function Segmented<T extends string | number>({
@@ -52,12 +52,12 @@ export function Segmented<T extends string | number>({
         const hit = options.find((o) => String(o.value) === String(next));
         if (hit) onChange(hit.value);
       }}
-      className={cn(block ? 'block w-full' : mobileBlock ? 'block w-full sm:inline-block sm:w-auto' : 'inline-block', className)}
+      className={cn(block ? 'flex w-full' : mobileBlock ? 'flex w-full sm:inline-flex sm:w-auto' : 'inline-flex', className)}
     >
       <BaseTabs.List
         aria-label={ariaLabel}
         className={cn(
-          'items-stretch gap-0.5 rounded-md border border-[var(--c-border)] bg-[var(--c-surface)] p-[3px] max-w-full',
+          'max-w-full items-stretch gap-0.5 rounded-md border border-[var(--c-border)] bg-[var(--c-surface)] p-0.5',
           HEIGHT_CLASS[size],
           block
             ? 'grid w-full grid-flow-col auto-cols-fr'
@@ -72,7 +72,7 @@ export function Segmented<T extends string | number>({
             value={String(opt.value)}
             disabled={opt.disabled}
             className={cn(
-              'inline-flex h-full min-w-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-sm font-medium text-[var(--c-fg-sub)] outline-none select-none transition-all duration-150',
+              'inline-flex min-w-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-sm font-medium text-[var(--c-fg-sub)] outline-none select-none transition-all duration-150',
               'hover:text-[var(--c-fg)]',
               'data-[active]:bg-[var(--c-card)] data-[active]:font-semibold data-[active]:text-[var(--c-navy)] data-[active]:shadow-[var(--shadow-xs)]',
               'dark:data-[active]:text-[var(--c-accent)]',

@@ -46,12 +46,12 @@ export function EditorialFaq({
               className="civic-card space-y-2 p-4 sm:p-5"
             >
               <dt className="flex items-start gap-2 text-base font-semibold leading-snug text-[var(--c-fg)]">
-                <span className="tnum mt-0.5 shrink-0 text-xs font-semibold text-[var(--c-accent)]">
+                <span className="tnum mt-0.5 w-7 shrink-0 text-xs font-semibold text-[var(--c-accent)]">
                   Q{String(idx + 1).padStart(2, '0')}
                 </span>
-                <span>{q}</span>
+                <span className="min-w-0 flex-1">{q}</span>
               </dt>
-              <dd className="m-0 pl-7 text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)]">
+              <dd className="m-0 pl-9 text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)]">
                 {a}
               </dd>
             </div>

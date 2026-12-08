@@ -94,7 +94,7 @@ export function Cascader({
   const canClear = showClear && Boolean(value?.length);
 
   return (
-    <div className={cn('relative inline-flex items-center', className)}>
+    <div className={cn('relative inline-flex w-full items-center', className)}>
       <BasePopover.Root
         open={open}
         onOpenChange={(next) => {
@@ -110,6 +110,7 @@ export function Cascader({
           className={cn(
             'inline-flex min-h-[36px] w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-[var(--c-border-strong)] bg-[var(--c-card)] px-3 py-1.5 text-left text-sm text-[var(--c-fg)] shadow-[var(--shadow-xs)] transition-all duration-150',
             'hover:border-[var(--c-navy)]/45 dark:hover:border-[var(--c-accent)]/60 focus-visible:border-[var(--c-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-accent-soft)]',
+            'data-[popup-open]:border-[var(--c-accent)] data-[popup-open]:ring-2 data-[popup-open]:ring-[var(--c-accent-soft)]',
             canClear && 'pr-8',
           )}
         >
@@ -186,7 +187,7 @@ export function Cascader({
                   )}
                 </div>
               ) : (
-                <div className="grid h-[310px] grid-cols-3 divide-x divide-[var(--c-border)]">
+                <div className="grid h-[310px] grid-cols-[1fr_1fr_1.25fr] divide-x divide-[var(--c-border)]">
                   {/* 第一列：19 专业大类 */}
                   <ul className="overflow-y-auto p-1.5 space-y-0.5">
                     {treeData.map((c1) => {

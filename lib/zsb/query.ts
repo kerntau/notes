@@ -313,13 +313,22 @@ function testFilter(item: QueryItem, f: QueryFilters, skip?: keyof QueryFilters)
   if (skip !== 'excludeMath' && f.excludeMath && item.hasMath) return false;
   if (skip !== 'onlyPositive' && f.onlyPositive && (item.plan === null || item.plan <= 0)) return false;
   if (skip !== 'courseQuery' && f.courseQuery.trim()) {
-    const q = f.courseQuery.trim().toLowerCase();
-    const txt = [item.row.examPublicCourse, item.row.examCourse1, item.row.examCourse2].filter(Boolean).join(' ').toLowerCase();
+    const q = f.courseQuery.trim().toLowerCase().replace(/[\s\u3000]+/g, '');
+    const txt = [item.row.examPublicCourse, item.row.examCourse1, item.row.examCourse2, ...item.courses]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+      .replace(/[\s\u3000]+/g, '');
     if (!txt.includes(q)) return false;
   }
   if (skip !== 'keyword' && f.keyword.trim()) {
-    const q = f.keyword.trim().toLowerCase();
-    if (!item.row.school.toLowerCase().includes(q) && !item.row.major.toLowerCase().includes(q)) return false;
+    const q = f.keyword.trim().toLowerCase().replace(/[\s\u3000]+/g, '');
+    const hay = [item.row.school, item.row.major, item.row.code]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+      .replace(/[\s\u3000]+/g, '');
+    if (!hay.includes(q)) return false;
   }
   return true;
 }

@@ -39,17 +39,21 @@ export function CommandPaletteHost() {
   const [scope, setScope] = useState<SearchScope>('all');
   const [activeIdx, setActiveIdx] = useState(0);
   const [index, setIndex] = useState<GlobalSearchIndex | null>(null);
+  const [indexLoading, setIndexLoading] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const ensureLoaded = useCallback(() => {
     setRecent(getRecentSearches());
+    if (index) return;
+    setIndexLoading(true);
     loadGlobalSearchIndex()
       .then((idx) => setIndex(idx))
       .catch(() => {
         // 静默降级，用户仍可直接回车查可报
-      });
-  }, []);
+      })
+      .finally(() => setIndexLoading(false));
+  }, [index]);
 
   useEffect(() => {
     const onOpenEvent = (e: Event) => {
@@ -145,8 +149,9 @@ export function CommandPaletteHost() {
                     setActiveIdx((i) => (i <= 0 ? hits.length - 1 : i - 1));
                   } else if (e.key === 'Enter') {
                     e.preventDefault();
-                    if (hits[activeIdx]) {
-                      navigate(hits[activeIdx]);
+                    const picked = hits[activeIdx] ?? hits[0];
+                    if (picked) {
+                      navigate(picked);
                     } else if (query.trim()) {
                       directEligible(query);
                     }
@@ -198,6 +203,7 @@ export function CommandPaletteHost() {
                 clearRecentSearches();
                 setRecent([]);
               }}
+              loading={indexLoading}
               footer={
                 <div className="flex items-center justify-between border-t border-[var(--c-border)] bg-[var(--c-bg)] px-3.5 py-1.5 text-xs text-[var(--c-muted-fg)]">
                   <span>{t('↑↓ 选择 · Enter 直达', '↑↓ Navigate · Enter Open')}</span>

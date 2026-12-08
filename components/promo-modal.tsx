@@ -13,7 +13,7 @@ import { useI18n } from '@/lib/i18n';
 import { withBase } from '@/lib/zsb/base-path';
 
 export const AUTHOR_WECHAT = 'ouoinaa';
-export const SHOP_URL = 'https://wzyp.cn/shop/all';
+export const SHOP_URL = 'https://wzyp.cn/item/wstzio';
 
 export type PromoTab = 'preview' | 'cover' | 'wechat';
 
@@ -84,7 +84,7 @@ export function PromoHeaderTrigger({ variant = 'utility' }: { variant?: 'utility
     <button
       type="button"
       onClick={() => openPromoModal('preview')}
-      className="inline-flex cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium text-[var(--c-navy)] transition-colors hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)] dark:text-[var(--c-accent)]"
+      className="inline-flex min-h-[24px] cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium leading-none text-[var(--c-navy)] transition-colors hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)] dark:text-[var(--c-accent)]"
     >
       <BookOpen size={12} strokeWidth={2} className="shrink-0" aria-hidden />
       <span>{t('C语言资料', 'C Notes')}</span>
@@ -539,7 +539,7 @@ export function WechatContactButton({
       type="button"
       onClick={() => openPromoModal(defaultTab)}
       className={cn(
-        'inline-flex min-h-[36px] cursor-pointer items-center gap-1 font-medium text-[var(--c-fg)] underline decoration-[var(--c-border-strong)] underline-offset-4 transition-colors hover:text-[var(--c-accent)] hover:decoration-[var(--c-accent)]',
+        'inline-flex cursor-pointer items-center gap-1 py-0.5 font-medium leading-normal text-[var(--c-fg)] underline decoration-[var(--c-border-strong)] underline-offset-4 transition-colors hover:text-[var(--c-accent)] hover:decoration-[var(--c-accent)]',
         className,
       )}
     >

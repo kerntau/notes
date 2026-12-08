@@ -210,9 +210,13 @@ export type SiteInsights = {
 type Manifest = { version: string; years: number[] };
 
 const BASE = withBase('/data');
+export const DATA_VERSION_STORAGE_KEY = 'zsb_2027_data_ver';
+export const DATA_VERSION_UPDATED_EVENT = 'zsb:data-version-updated';
+
 const cache = new Map<string, Promise<unknown>>();
 let activeVersion: string = BUILD_DATA_VERSION;
 let manifestValidated = false;
+let manifestCheckInflight = false;
 let prunedVersion: string | null = null;
 
 async function getJson<T>(url: string, mode: RequestCache = 'force-cache', retries = 1): Promise<T> {
@@ -232,31 +236,56 @@ async function getJson<T>(url: string, mode: RequestCache = 'force-cache', retri
   throw lastErr;
 }
 
+/** 校验远端 manifest.json 版本号：同步更新 IndexedDB 缓存空间，并在检测到新数据包时广播更新事件。 */
+export function revalidateDataManifest(): void {
+  if (typeof window === 'undefined' || manifestCheckInflight) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  manifestCheckInflight = true;
+
+  getJson<Manifest>(`${BASE}/manifest.json`, 'no-cache', 0)
+    .then((m) => {
+      if (!m?.version) return;
+      const prevStored = (() => {
+        try {
+          return window.localStorage.getItem(DATA_VERSION_STORAGE_KEY);
+        } catch {
+          return null;
+        }
+      })();
+
+      const hasRemoteUpdate =
+        (prevStored !== null && prevStored !== m.version) ||
+        (prevStored === null && m.version !== BUILD_DATA_VERSION);
+
+      activeVersion = m.version;
+      if (prunedVersion !== m.version) {
+        prunedVersion = m.version;
+        void idbPruneExceptVersion(m.version);
+      }
+      try {
+        window.localStorage.setItem(DATA_VERSION_STORAGE_KEY, m.version);
+      } catch {}
+
+      if (hasRemoteUpdate) {
+        window.dispatchEvent(new CustomEvent<string>(DATA_VERSION_UPDATED_EVENT, { detail: m.version }));
+      }
+    })
+    .catch(() => {
+      // 离线或弱网时保持使用构建期版本，不阻塞业务请求
+    })
+    .finally(() => {
+      manifestCheckInflight = false;
+    });
+}
+
 /** 后台非阻塞校验 manifest.json：首屏直接使用构建内联版本号实现 0 RTT 瞬时读取，同时兼容远端热更数据包。 */
 function scheduleManifestRevalidation(): void {
   if (manifestValidated || typeof window === 'undefined') return;
   manifestValidated = true;
-  const run = () => {
-    getJson<Manifest>(`${BASE}/manifest.json`, 'no-cache', 0)
-      .then((m) => {
-        if (!m?.version) return;
-        activeVersion = m.version;
-        if (prunedVersion !== m.version) {
-          prunedVersion = m.version;
-          void idbPruneExceptVersion(m.version);
-          try {
-            window.localStorage.setItem('zsb_2027_last_ver', m.version);
-          } catch {}
-        }
-      })
-      .catch(() => {
-        // 离线或弱网时保持使用构建期版本，不阻塞业务请求
-      });
-  };
   if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(run, { timeout: 2000 });
+    window.requestIdleCallback(() => revalidateDataManifest(), { timeout: 2500 });
   } else {
-    setTimeout(run, 120);
+    setTimeout(() => revalidateDataManifest(), 300);
   }
 }
 

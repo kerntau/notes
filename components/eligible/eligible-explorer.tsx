@@ -65,7 +65,7 @@ const URL_DEFAULTS = {
 
 export function EligibleExplorer() {
   const { t, fmt, isEn, trTrack, trCategory, trCity, trSchool, trMajor, trCourse } = useI18n();
-  const { params, update, ready: urlReady } = useUrlParams(URL_DEFAULTS);
+  const { params, update, ready: urlReady, externalSeq } = useUrlParams(URL_DEFAULTS);
   const { ready: prefsReady, prefs, setPrefs } = useZsbPrefs();
 
   const yearOptions = useMemo(
@@ -141,6 +141,8 @@ export function EligibleExplorer() {
     const maxTuition = params.maxTuition ? Number(params.maxTuition) : null;
     if (params.sort && ['plan', 'yoy', 'rate', 'score', 'applicants', 'tuition'].includes(params.sort)) {
       setSortMode(params.sort as SortMode);
+    } else {
+      setSortMode('plan');
     }
     if (params.major && params.major !== prefs.juniorMajor) {
       setPrefs({ juniorMajor: params.major });
@@ -159,9 +161,9 @@ export function EligibleExplorer() {
       excludeMath,
       maxTuition: Number.isFinite(maxTuition) ? maxTuition : null,
     }));
-    // 仅在首次挂载且 URL 与偏好都就绪时水合筛选态
+    // 在首次水合、浏览器前进后退或外部路由带参跳转时同步筛选态
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlReady, prefsReady]);
+  }, [urlReady, prefsReady, externalSeq]);
 
   const year = Number(params.year) || prefs.year || 2026;
   const track = (params.track as Track) || filters.track || 'regular';
@@ -237,7 +239,7 @@ export function EligibleExplorer() {
         if (b.key === '专业课未公布' || b.key === 'Exam Subject N/A') return -1;
         return b.items.length - a.items.length || b.totalSeats - a.totalSeats;
       });
-  }, [sorted, groupMode, t, fmt]);
+  }, [sorted, groupMode, t, fmt, trMajor, trCourse]);
 
   const applyMajor = (val: string) => {
     const cleaned = val.trim();

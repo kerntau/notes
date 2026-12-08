@@ -25,6 +25,7 @@ import {
 } from '@/lib/zsb/data';
 import { buildTrackHistorySeries } from '@/lib/zsb/analysis';
 import { POLICY_2026_EN, useI18n } from '@/lib/i18n';
+import { useUrlParams } from '@/lib/use-url-params';
 import { getPolicyMarkLines, buildGuidanceMetrics, getRateTextClass } from '@/lib/zsb/metrics';
 import { buildItems, type PlanRow } from '@/lib/zsb/query';
 import { useZsbPrefs } from '@/lib/zsb/store';
@@ -60,7 +61,12 @@ export function TrendExplorer({
     trPolicyNode,
   } = useI18n();
   const { ready: prefsReady, prefs } = useZsbPrefs();
-  const [sectionTab, setSectionTab] = useState('charts');
+  const { params: urlParams, update: updateUrl } = useUrlParams({ tab: 'charts' });
+  const VALID_TABS = ['charts', 'scores2026', 'policy2026', 'transitions', 'archive'] as const;
+  const sectionTab = VALID_TABS.includes(urlParams.tab as (typeof VALID_TABS)[number]) ? urlParams.tab : 'charts';
+  const setSectionTab = (next: string) => {
+    updateUrl({ tab: next === 'charts' ? '' : next });
+  };
   const [chartTab, setChartTab] = useState('scale');
   const [trackTrendMode, setTrackTrendMode] = useState<'cs' | 'mine'>('cs');
   const [eventFilter, setEventFilter] = useState('all');
@@ -70,14 +76,6 @@ export function TrendExplorer({
   const [plans26, setPlans26] = useState<PlanRow[] | null>(null);
   const [vocIndex, setVocIndex] = useState<VocationalIndex | null>(null);
   const [loadingMine, setLoadingMine] = useState(false);
-
-  useEffect(() => {
-    const sp = new URLSearchParams(window.location.search);
-    const tParam = sp.get('tab');
-    if (tParam && ['charts', 'scores2026', 'policy2026', 'transitions', 'archive'].includes(tParam)) {
-      setSectionTab(tParam);
-    }
-  }, []);
 
   const juniorMajor = prefs.juniorMajor.trim();
 
