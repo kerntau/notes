@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Search } from 'lucide-react';
 import { ActionLink, ExternalActionLink } from '@/components/ui/action-link';
@@ -13,12 +13,13 @@ import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
-import { StatTile } from '@/components/ui/stat-tile';
 import { Tooltip } from '@/components/ui/tooltip';
 import { useI18n } from '@/lib/i18n';
+import { withBase } from '@/lib/zsb/base-path';
 import { loadVocationalIndex, type SchoolEntity } from '@/lib/zsb/data';
 import { getPolicyMarkLines, getRateTextClass } from '@/lib/zsb/metrics';
 import { cleanCourse, type PlanRow } from '@/lib/zsb/query';
+import { getSchoolTheme, type SchoolMotif } from '@/lib/zsb/school-themes';
 import { matchScopeDetail, parseScope } from '@/lib/zsb/scope';
 import { resolveJuniorMajor, type VocationalIndex } from '@/lib/zsb/vocational';
 import { useZsbPrefs } from '@/lib/zsb/store';
@@ -53,6 +54,85 @@ export type RelatedSchoolLink = {
   latestPlan: number | null;
   latestPlanRate: number | null;
 };
+
+/** 高校专属气质 SVG 底纹 + 右侧极淡真实校徽水印（纯视觉装饰，零交互干扰）。 */
+function SchoolHeroBackdrop({
+  schoolId,
+  badge,
+  motif,
+}: {
+  schoolId: string;
+  badge?: string | null;
+  motif: SchoolMotif;
+}) {
+  const badgeSrc = badge ? withBase(badge) : withBase(`/badges/${schoolId}.jpg`);
+  const patternId = `school-motif-${schoolId}`;
+
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden select-none">
+      {/* 书香校园图书馆实景肌理，与该校专属深彩主题色自然叠加融合 */}
+      <picture className="block h-full w-full">
+        <source srcSet={withBase('/images/school-header-bg.webp')} type="image/webp" />
+        <img
+          src={withBase('/images/school-header-bg.jpg')}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover object-center opacity-25 mix-blend-luminosity"
+        />
+      </picture>
+
+      {/* 按院校基因定制的极轻白色几何底纹 */}
+      <svg className="absolute inset-0 h-full w-full text-white opacity-[0.065]">
+        <defs>
+          {motif === 'waves' && (
+            <pattern id={patternId} width="120" height="36" patternUnits="userSpaceOnUse">
+              <path
+                d="M0 18 Q 30 6, 60 18 T 120 18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.25"
+              />
+            </pattern>
+          )}
+          {motif === 'grid' && (
+            <pattern id={patternId} width="32" height="32" patternUnits="userSpaceOnUse">
+              <path
+                d="M 32 0 L 0 0 0 32"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="0.9"
+              />
+            </pattern>
+          )}
+          {motif === 'diagonal' && (
+            <pattern id={patternId} width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+              <line x1="0" y1="0" x2="0" y2="24" stroke="currentColor" strokeWidth="1" />
+            </pattern>
+          )}
+          {motif === 'dots' && (
+            <pattern id={patternId} width="22" height="22" patternUnits="userSpaceOnUse">
+              <circle cx="3" cy="3" r="1.4" fill="currentColor" />
+            </pattern>
+          )}
+        </defs>
+        <rect width="100%" height="100%" fill={`url(#${patternId})`} />
+      </svg>
+
+      {/* 右侧放大极淡校徽艺术水印（桌面端可见） */}
+      <img
+        src={badgeSrc}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onError={(e) => {
+          e.currentTarget.style.display = 'none';
+        }}
+        className="absolute -top-6 right-10 hidden h-64 w-64 rounded-full object-contain opacity-[0.11] mix-blend-luminosity md:block lg:right-20"
+      />
+    </div>
+  );
+}
 
 export function SchoolDetail({
   entity,
@@ -266,130 +346,166 @@ export function SchoolDetail({
   );
   const hasApplicantsSeries = yearEntries.some((e) => e.applicants != null);
 
+  const theme = useMemo(() => getSchoolTheme(entity.id, entity.type), [entity.id, entity.type]);
+  const schoolThemeStyle = useMemo(
+    () =>
+      ({
+        '--hero-primary': theme.primary,
+        '--hero-secondary': theme.secondary,
+        '--school-primary': theme.primary,
+        '--school-secondary': theme.secondary,
+      }) as CSSProperties,
+    [theme.primary, theme.secondary],
+  );
+
   const trackParts = useMemo(() => {
     const list = [
-      { label: t('普通', 'Regular'), value: entity.latestPlanRegular, stroke: 'var(--c-navy)' },
-      { label: t('专项', 'Special'), value: entity.latestPlanSpecial, stroke: 'var(--c-accent)' },
+      { label: t('普通', 'Regular'), value: entity.latestPlanRegular, stroke: theme.primary },
+      { label: t('专项', 'Special'), value: entity.latestPlanSpecial, stroke: theme.secondary },
       { label: t('退役', 'Veterans'), value: entity.latestPlanVeteran, stroke: 'var(--c-fg-sub)' },
       { label: t('技能', 'Skills'), value: entity.latestPlanSkill, stroke: 'var(--c-muted-fg)' },
     ].filter((x) => typeof x.value === 'number' && x.value > 0) as { label: string; value: number; stroke: string }[];
     const sum = list.reduce((s, x) => s + x.value, 0);
     return { list, sum };
-  }, [entity, t]);
+  }, [entity, t, theme.primary, theme.secondary]);
 
   const changes = entity.latestChanges ?? null;
 
   return (
-    <div>
-      {/* 现代数据编辑页头：与全站统一画布背景融合 */}
-      <section>
-        <div className="w-wide px-page soft-fade pt-4 pb-2 sm:pt-6 sm:pb-4 lg:pt-7">
-          <nav aria-label={t('当前位置', 'Breadcrumb')} className="mb-2 sm:mb-3">
-            <ol className="flex flex-wrap items-center gap-1 text-xs text-[var(--c-muted-fg)]">
-              <li>
-                <Link href="/" className="transition-colors hover:text-[var(--c-accent)]">
-                  {t('首页', 'Home')}
-                </Link>
-              </li>
-              <li className="inline-flex items-center gap-1">
-                <ChevronRight size={12} strokeWidth={2} className="opacity-55" aria-hidden />
-                <Link href="/schools" className="transition-colors hover:text-[var(--c-accent)]">
-                  {t('院校库', 'Schools')}
-                </Link>
-              </li>
-              <li className="inline-flex items-center gap-1">
-                <ChevronRight size={12} strokeWidth={2} className="opacity-55" aria-hidden />
-                <span className="font-medium text-[var(--c-fg)]" aria-current="page">{trSchool(entity.name)}</span>
-              </li>
-            </ol>
-          </nav>
+    <div style={schoolThemeStyle}>
+      {/* 一校一色深彩沉浸主题横幅：书香实景肌理 + 校色优雅染色 + 校徽水印 */}
+      <section className="entity-hero-band">
+        <SchoolHeroBackdrop schoolId={entity.id} badge={entity.badge} motif={theme.motif} />
+        <div className="w-wide px-page soft-fade relative z-10 pt-5 pb-12 sm:pt-7 sm:pb-14 lg:pt-8">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <nav aria-label={t('当前位置', 'Breadcrumb')}>
+              <ol className="flex flex-wrap items-center gap-1 text-xs text-white/75">
+                <li>
+                  <Link href="/" className="transition-colors hover:text-white">
+                    {t('首页', 'Home')}
+                  </Link>
+                </li>
+                <li className="inline-flex items-center gap-1">
+                  <ChevronRight size={12} strokeWidth={2} className="opacity-55" aria-hidden />
+                  <Link href="/schools" className="transition-colors hover:text-white">
+                    {t('院校库', 'Schools')}
+                  </Link>
+                </li>
+                <li className="inline-flex items-center gap-1">
+                  <ChevronRight size={12} strokeWidth={2} className="opacity-55" aria-hidden />
+                  <span className="font-semibold text-white" aria-current="page">{trSchool(entity.name)}</span>
+                </li>
+              </ol>
+            </nav>
 
-          <div className="space-y-4 sm:space-y-6">
-            <div className="flex items-start gap-3 sm:gap-4">
+            <span className="glass-pill hidden items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs text-white/90 sm:inline-flex">
+              <span className="inline-block h-2 w-2 rounded-full ring-1 ring-white/50" style={{ backgroundColor: theme.secondary }} aria-hidden />
+              <span>{t(theme.toneName, 'Campus Palette')}</span>
+            </span>
+          </div>
+
+          <div className="flex items-start gap-4">
+            <div className="shrink-0 rounded-full bg-white p-1 shadow-[var(--shadow-md)] ring-2 ring-white/30">
               <SchoolEmblem
                 schoolId={entity.id}
                 badge={entity.badge}
                 name={entity.name}
                 type={entity.type}
                 size="xl"
-                className="h-12 w-12 p-1 sm:h-16 sm:w-16"
+                className="h-14 w-14 border-0 p-0.5 sm:h-16 sm:w-16"
               />
-              <div className="min-w-0 flex-1 space-y-1.5 sm:space-y-2">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-2.5">
-                  <h1 className="text-lg font-bold leading-snug tracking-tight text-[var(--c-fg)] sm:text-2xl">
-                    {trSchool(entity.name)}
-                  </h1>
-                  <span className="inline-flex shrink-0 items-center gap-1.5">
-                    <SchoolTypeTag type={entity.type} />
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border px-2 py-0.5 text-xs font-medium leading-4',
-                        entity.isActive2026
-                          ? 'border-[var(--c-accent)]/50 text-[var(--c-accent)]'
-                          : 'border-[var(--c-danger)]/50 text-[var(--c-danger)]',
-                      )}
-                    >
-                      <span
-                        aria-hidden
-                        className={cn(
-                          'inline-block h-1.5 w-1.5 rounded-full',
-                          entity.isActive2026 ? 'bg-[var(--c-accent)]' : 'bg-[var(--c-danger)]',
-                        )}
-                      />
-                      {isEn ? (entity.isActive2026 ? '2026 Active' : 'Discontinued') : entity.status}
-                    </span>
-                  </span>
-                </div>
-
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-relaxed text-[var(--c-fg-sub)] sm:text-sm">
-                  <span className="whitespace-nowrap">{trCity(entity.location)}</span>
-                  <span className="text-[var(--c-border-strong)]" aria-hidden>/</span>
-                  <span className="whitespace-nowrap">{t('主管部门：', 'Authority: ')}{trAuthority(entity.authority)}</span>
-                  <span className="text-[var(--c-border-strong)]" aria-hidden>/</span>
-                  <span className="tnum whitespace-nowrap">
-                    {t(
-                      `在招 ${entity.years.length} 年（${entity.firstYear ?? '—'}—${entity.lastYear ?? '—'}）`,
-                      `${entity.years.length} yrs (${entity.firstYear ?? '—'}–${entity.lastYear ?? '—'})`,
-                    )}
-                  </span>
-                  {entity.aliases.length > 0 && (
-                    <>
-                      <span className="text-[var(--c-border-strong)]" aria-hidden>/</span>
-                      <span>
-                        {t(`曾用名：${entity.aliases.join('、')}`, `Formerly: ${entity.aliases.map((a) => trSchool(a)).join(', ')}`)}
-                      </span>
-                    </>
-                  )}
-                </p>
-
-                {entity.latestTuitionText && (
-                  <p className="max-w-[70ch] text-pretty text-xs leading-relaxed text-[var(--c-fg-sub)] sm:text-sm">
-                    <span className="font-medium text-[var(--c-fg)]">{t('学费说明：', 'Tuition: ')}</span>
-                    {trTuition(entity.latestTuitionText)}
-                  </p>
-                )}
-              </div>
             </div>
 
-            {/* 4 格统计卡片（中性细线分隔，零左彩条） */}
-            <div className="civic-card grid grid-cols-2 divide-x divide-y divide-[var(--c-border)] overflow-hidden sm:grid-cols-4 sm:divide-y-0">
-              <StatTile variant="plain" label={t(`${latestYear} 总计划`, `${latestYear} Total Quota`)} value={t(`${fmt(entity.latestPlan)} 人`, fmt(entity.latestPlan))} />
-              <StatTile
-                variant="plain"
-                label={t(`${latestYear} 报名人数`, `${latestYear} Applicants`)}
-                value={entity.latestApplicants != null ? t(`${fmt(entity.latestApplicants)} 人`, fmt(entity.latestApplicants)) : t('未公布', 'N/A')}
-              />
-              <StatTile
-                variant="plain"
-                label={t('计划/报名比', 'Quota/App Ratio')}
-                value={entity.latestPlanRate != null ? `${entity.latestPlanRate}%` : '—'}
-                valueClassName={getRateTextClass(entity.latestPlanRate)}
-              />
-              <StatTile variant="plain" label={t(`${latestYear} 招生专业`, `${latestYear} Majors`)} value={t(`${entity.latestMajorCount} 个`, String(entity.latestMajorCount))} />
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                <h1 className="text-xl font-bold leading-snug tracking-tight text-white sm:text-2xl lg:text-3xl">
+                  {trSchool(entity.name)}
+                </h1>
+                <span className="glass-pill inline-flex shrink-0 items-center rounded-sm px-2 py-0.5 text-xs font-medium text-white">
+                  {entity.type === '公办' ? t('公办本科', 'Public') : t('民办本科', 'Private')}
+                </span>
+                <span className="glass-pill inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-0.5 text-xs font-medium text-white">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'inline-block h-1.5 w-1.5 rounded-full',
+                      entity.isActive2026 ? 'bg-emerald-300' : 'bg-rose-300',
+                    )}
+                  />
+                  {isEn ? (entity.isActive2026 ? '2026 Active' : 'Discontinued') : entity.status}
+                </span>
+              </div>
+
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-relaxed text-white/85 sm:text-sm">
+                <span className="whitespace-nowrap">{trCity(entity.location)}</span>
+                <span className="opacity-45" aria-hidden>·</span>
+                <span className="whitespace-nowrap">{t('主管部门：', 'Authority: ')}{trAuthority(entity.authority)}</span>
+                <span className="opacity-45" aria-hidden>·</span>
+                <span className="tnum whitespace-nowrap">
+                  {t(
+                    `在招 ${entity.years.length} 年（${entity.firstYear ?? '—'}—${entity.lastYear ?? '—'}）`,
+                    `${entity.years.length} yrs (${entity.firstYear ?? '—'}–${entity.lastYear ?? '—'})`,
+                  )}
+                </span>
+                {entity.aliases.length > 0 && (
+                  <>
+                    <span className="opacity-45" aria-hidden>·</span>
+                    <span>
+                      {t(`曾用名：${entity.aliases.join('、')}`, `Formerly: ${entity.aliases.map((a) => trSchool(a)).join(', ')}`)}
+                    </span>
+                  </>
+                )}
+              </p>
+
+              {entity.latestTuitionText && (
+                <p className="max-w-[70ch] text-pretty text-xs leading-relaxed text-white/80 sm:text-sm">
+                  <span className="font-medium text-white">{t('学费说明：', 'Tuition: ')}</span>
+                  {trTuition(entity.latestTuitionText)}
+                </p>
+              )}
             </div>
           </div>
         </div>
       </section>
+
+      {/* 叠层浮于横幅下沿的纯白 4 格核心数据卡（清澈锐利，零脏灰玻璃） */}
+      <div className="w-wide px-page relative z-20 -mt-7">
+        <div className="civic-card tnum grid grid-cols-2 divide-x divide-y divide-[var(--c-border)] overflow-hidden shadow-[var(--shadow-sm)] sm:grid-cols-4 sm:divide-y-0">
+          <div className="px-4 py-3.5 sm:px-5">
+            <p className="text-xs text-[var(--c-muted-fg)]">{t(`${latestYear} 总计划`, `${latestYear} Total Quota`)}</p>
+            <p className="mt-1 text-xl font-bold leading-tight text-[var(--c-fg)] sm:text-2xl">
+              {fmt(entity.latestPlan)}
+              {!isEn && <span className="ml-1 text-xs font-normal text-[var(--c-muted-fg)]">人</span>}
+            </p>
+          </div>
+          <div className="px-4 py-3.5 sm:px-5">
+            <p className="text-xs text-[var(--c-muted-fg)]">{t(`${latestYear} 报名人数`, `${latestYear} Applicants`)}</p>
+            <p className="mt-1 text-xl font-bold leading-tight text-[var(--c-fg)] sm:text-2xl">
+              {entity.latestApplicants != null ? (
+                <>
+                  {fmt(entity.latestApplicants)}
+                  {!isEn && <span className="ml-1 text-xs font-normal text-[var(--c-muted-fg)]">人</span>}
+                </>
+              ) : (
+                t('未公布', 'N/A')
+              )}
+            </p>
+          </div>
+          <div className="px-4 py-3.5 sm:px-5">
+            <p className="text-xs text-[var(--c-muted-fg)]">{t('计划/报名比', 'Quota/App Ratio')}</p>
+            <p className={cn('mt-1 text-xl font-bold leading-tight sm:text-2xl', getRateTextClass(entity.latestPlanRate))}>
+              {entity.latestPlanRate != null ? `${entity.latestPlanRate}%` : '—'}
+            </p>
+          </div>
+          <div className="px-4 py-3.5 sm:px-5">
+            <p className="text-xs text-[var(--c-muted-fg)]">{t(`${latestYear} 招生专业`, `${latestYear} Majors`)}</p>
+            <p className="mt-1 text-xl font-bold leading-tight text-[var(--c-fg)] sm:text-2xl">
+              {entity.latestMajorCount}
+              {!isEn && <span className="ml-1 text-xs font-normal text-[var(--c-muted-fg)]">个</span>}
+            </p>
+          </div>
+        </div>
+      </div>
 
       <PageShell width="wide" className="space-y-6 pt-4 pb-8 sm:space-y-8 sm:pt-6 sm:pb-10">
         {(trackParts.sum > 0 || entity.latestLine || changes) && (
@@ -555,10 +671,10 @@ export function SchoolDetail({
                     series={
                       hasApplicantsSeries
                         ? [
-                            { name: t('全校招生计划', 'Total Quota'), data: yearEntries.map((e) => e.plan), type: 'bar', color: '#2b4eff' },
-                            { name: t('全校报名人数', 'Applicants'), data: yearEntries.map((e) => e.applicants), type: 'line', color: '#0e0f11' },
+                            { name: t('全校招生计划', 'Total Quota'), data: yearEntries.map((e) => e.plan), type: 'bar', color: theme.primary },
+                            { name: t('全校报名人数', 'Applicants'), data: yearEntries.map((e) => e.applicants), type: 'line', color: '#cc7e0d' },
                           ]
-                        : [{ name: t('全校招生计划', 'Total Quota'), data: yearEntries.map((e) => e.plan), type: 'line', color: '#2b4eff' }]
+                        : [{ name: t('全校招生计划', 'Total Quota'), data: yearEntries.map((e) => e.plan), type: 'line', color: theme.primary }]
                     }
                   />
                 </div>

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <!-- 2027 湖北专升本招考实录 · 透明底精装实录档案夹（沉稳深藏青版） -->
-  <rect x="11" y="8" width="9" height="48" rx="3" fill="#5A83B8" />
-  <path d="M24 8H49C51.8 8 54 10.2 54 13V51C54 53.8 51.8 56 49 56H24V8Z" fill="#1B457D" />
-  <rect x="30" y="19" width="16" height="4.5" rx="2.2" fill="#FFFFFF" fill-opacity="0.92" />
-  <rect x="30" y="28" width="11" height="4.5" rx="2.2" fill="#FFFFFF" fill-opacity="0.68" />
+  <!-- 湖北专升本招考实录 · 极简跃升实录标 -->
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#1B457D" />
+  <rect x="16" y="34" width="8" height="14" rx="2.5" fill="#93B8E8" />
+  <rect x="28" y="25" width="8" height="23" rx="2.5" fill="#D5E4F7" />
+  <rect x="40" y="16" width="8" height="32" rx="2.5" fill="#FFFFFF" />
 </svg>

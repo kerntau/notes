@@ -1,8 +1,6 @@
 import { notFound } from 'next/navigation';
-import { PageShell } from '@/components/page-shell';
 import { MajorDetail } from '@/components/majors/major-detail';
 import { JsonLd } from '@/components/seo/json-ld';
-import { trMajorName } from '@/lib/i18n-data';
 import {
   buildBreadcrumbJsonLd,
   buildMajorDescription,
@@ -20,13 +18,13 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const entity = findMajor(id);
-  if (!entity) return { title: '专业详情' };
+  if (!entity) return { title: '专业详情', robots: { index: false, follow: false } };
 
   const latestYear = entity.lastYear ?? 2026;
   const description = buildMajorDescription(entity);
   return buildPageMetadata({
     path: `/majors/${entity.id}/`,
-    title: entity.name,
+    title: `${entity.name}专升本`,
     ogTitle: `${entity.name}专升本（${latestYear} 招生院校、计划人数与考试科目）`,
     description,
     keywords: [
@@ -70,8 +68,6 @@ export default async function MajorDetailPage({ params }: { params: Promise<{ id
       latestPlanRate: m.latestPlanRate,
     }));
 
-  const nameEn = trMajorName(entity.name, 'en');
-
   return (
     <>
       <JsonLd
@@ -84,19 +80,12 @@ export default async function MajorDetailPage({ params }: { params: Promise<{ id
           buildMajorJsonLd(entity, { latestPlans, dateModified: dataMeta.generatedAt }),
         ]}
       />
-      <PageShell
-        fluid
-        title={entity.name}
-        titleEn={nameEn}
-        breadcrumb={[{ href: '/majors', label: '专业库', labelEn: 'Majors' }, { label: entity.name, labelEn: nameEn }]}
-      >
-        <MajorDetail
-          entity={entity}
-          latestYear={latestYear}
-          plansByYear={plansByYear}
-          relatedMajors={relatedMajors}
-        />
-      </PageShell>
+      <MajorDetail
+        entity={entity}
+        latestYear={latestYear}
+        plansByYear={plansByYear}
+        relatedMajors={relatedMajors}
+      />
     </>
   );
 }

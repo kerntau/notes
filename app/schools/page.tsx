@@ -2,7 +2,7 @@ import { PageShell } from '@/components/page-shell';
 import { SchoolDirectory } from '@/components/schools/school-directory';
 import { JsonLd } from '@/components/seo/json-ld';
 import { absoluteUrl, buildBreadcrumbJsonLd, buildPageMetadata } from '@/lib/seo';
-import { readSchools } from '@/lib/zsb/server';
+import { readDataMeta, readSchools } from '@/lib/zsb/server';
 
 export const metadata = buildPageMetadata({
   path: '/schools/',
@@ -15,6 +15,7 @@ export const metadata = buildPageMetadata({
 
 export default function SchoolsPage() {
   const schools = readSchools();
+  const dataMeta = readDataMeta();
   const activeSchools = schools.filter((s) => s.isActive2026);
 
   return (
@@ -29,7 +30,11 @@ export default function SchoolsPage() {
             '@context': 'https://schema.org',
             '@type': 'CollectionPage',
             name: '湖北专升本招生院校库',
+            description: '收录 2016—2026 年湖北省普通专升本 53 所历年招生高校（2026 在招 48 所）招生计划、网报人数、计划报名比、学费与分数线档案。',
             url: absoluteUrl('/schools/'),
+            inLanguage: 'zh-Hans',
+            isPartOf: { '@id': `${absoluteUrl('/')}#website` },
+            dateModified: dataMeta.generatedAt,
             mainEntity: {
               '@type': 'ItemList',
               numberOfItems: activeSchools.length,

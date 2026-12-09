@@ -17,7 +17,7 @@ import { useUrlParams } from '@/lib/use-url-params';
 import { ActionLink } from '@/components/ui/action-link';
 import { CategoryGlyph, MajorCategoryBadge } from '@/components/ui/domain-badges';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
-import { RateLegend } from '@/components/ui/rate-legend';
+import { RateLegendTip } from '@/components/ui/rate-legend';
 import { Segmented } from '@/components/ui/segmented';
 import { cn } from '@/components/ui/cn';
 
@@ -204,7 +204,7 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
               </>
             )}
           </div>
-          <RateLegend />
+          <RateLegendTip label={t('计划/报名比色阶', 'Ratio Scale')} />
         </div>
       </div>
 
@@ -231,6 +231,8 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((major) => {
               const eligibleHit = hasJunior && readySummary ? byMajor.get(major.id) : undefined;
+              const totalSch = Math.max(1, major.latestPublicSchools + major.latestPrivateSchools);
+              const pubPct = Math.round((major.latestPublicSchools / totalSch) * 100);
 
               return (
                 <Link
@@ -259,7 +261,7 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
                     </div>
                   </div>
 
-                  <div className="min-w-0 space-y-2 rounded-md bg-[var(--c-surface)]/70 p-3 text-sm">
+                  <div className="min-w-0 space-y-2 border-y border-[var(--c-border)] py-2.5 text-sm">
                     <div className="tnum flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                       <span className="text-[var(--c-muted-fg)]">
                         {isEn ? (
@@ -277,6 +279,12 @@ export function MajorDirectory({ initialRows }: { initialRows?: MajorEntity[] })
                       <span className="shrink-0 font-semibold text-[var(--c-fg)]">
                         {isEn ? `${major.lastYear ?? 2026}: ${fmt(major.latestPlan)}` : `${major.lastYear ?? 2026}年 ${fmt(major.latestPlan)} 人`}
                       </span>
+                    </div>
+                    <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--c-surface)]">
+                      <div
+                        className="h-full rounded-full bg-[var(--c-emerald)]"
+                        style={{ width: `${pubPct}%` }}
+                      />
                     </div>
                     {major.topCourses.length > 0 && (
                       <p className="truncate text-xs text-[var(--c-muted-fg)]">

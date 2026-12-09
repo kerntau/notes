@@ -18,13 +18,13 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const entity = findSchool(id);
-  if (!entity) return { title: '院校详情' };
+  if (!entity) return { title: '院校详情', robots: { index: false, follow: false } };
 
   const latestYear = entity.lastYear ?? 2026;
   const description = buildSchoolDescription(entity);
   return buildPageMetadata({
     path: `/schools/${entity.id}/`,
-    title: entity.name,
+    title: `${entity.name}专升本`,
     ogTitle: `${entity.name}专升本（${latestYear} 招生计划、分数线与专业科目）`,
     description,
     keywords: [

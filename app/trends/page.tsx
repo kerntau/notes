@@ -1,9 +1,10 @@
-import { readAnnual, readInsights, readTransitions } from '@/lib/zsb/server';
+import { readAnnual, readDataMeta, readInsights, readTransitions } from '@/lib/zsb/server';
 import { PageShell } from '@/components/page-shell';
 import { TrendExplorer } from '@/components/trends/trend-explorer';
 import { EditorialFaq } from '@/components/seo/editorial-faq';
 import { JsonLd } from '@/components/seo/json-ld';
 import {
+  buildArticleJsonLd,
   buildBreadcrumbJsonLd,
   buildFaqJsonLd,
   buildPageMetadata,
@@ -13,6 +14,7 @@ import {
 export const metadata = buildPageMetadata({
   path: '/trends/',
   title: '政策与趋势',
+  type: 'article',
   ogTitle: '2016—2026 历年招生趋势与 2027 政策指南 · 2027 湖北专升本招考实录',
   description:
     '2016—2026 年湖北省普通专升本历年招生人数与报录比趋势、公办民办录取分化、补录走势、2026 分数线与双单科控线政策细则、停招与新设院校变迁及 2027 备考研判。',
@@ -58,6 +60,7 @@ export default function TrendsPage() {
   const annual = readAnnual();
   const transitions = readTransitions();
   const insights = readInsights();
+  const dataMeta = readDataMeta();
   return (
     <>
       <JsonLd
@@ -66,6 +69,13 @@ export default function TrendsPage() {
             { name: '首页', path: '/' },
             { name: '政策与趋势', path: '/trends/' },
           ]),
+          buildArticleJsonLd({
+            headline: '2016—2026 湖北省普通专升本历年招录趋势与 2027 政策研判',
+            path: '/trends/',
+            description:
+              '完整汇总 2016—2026 湖北专升本招生人数、网报规模、公办与民办录取率分化、2026 分数线与双单科 30% 控线、39 条院校变迁档案及 2027 备考研判。',
+            dateModified: dataMeta.generatedAt,
+          }),
           buildFaqJsonLd(TRENDS_FAQS),
         ]}
       />

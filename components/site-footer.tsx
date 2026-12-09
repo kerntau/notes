@@ -1,6 +1,6 @@
 'use client';
 
-// 统一画布底色政务页脚：顶部 2px 深藏青细线 + 开源协议与数据口径说明。
+// 极简现代通栏页脚：清爽纯白底收口，与整站通透轻盈质感一致。
 
 import Link from 'next/link';
 import { MessageCircle } from 'lucide-react';
@@ -13,60 +13,47 @@ export function SiteFooter() {
   const { t } = useI18n();
 
   return (
-    <footer className="mt-8 border-t border-[var(--c-border)] bg-[var(--c-bg)] pb-[calc(4.75rem+env(safe-area-inset-bottom))] sm:mt-12 md:pb-[env(safe-area-inset-bottom)]">
-      <div className="w-wide px-page space-y-5 py-6 sm:py-8 lg:py-9">
-        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+    <footer className="modern-footer mt-10 pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-[env(safe-area-inset-bottom)]">
+      <div className="w-wide px-page space-y-4 py-6 sm:py-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <img
-              src={withBase('/logo.svg?v=6')}
+              src={withBase('/logo.svg?v=7')}
               alt=""
-              width={22}
-              height={22}
-              className="h-[22px] w-[22px] shrink-0"
+              width={20}
+              height={20}
+              className="h-5 w-5 shrink-0"
             />
-            <span className="text-base font-semibold text-[var(--c-fg)]">
+            <span className="text-sm font-semibold text-[var(--c-fg)]">
               {t('2027 湖北专升本招考实录', '2027 Hubei ZSB Archive')}
             </span>
-            <span className="rounded-sm border border-[var(--c-border-strong)] bg-[var(--c-card)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--c-fg-sub)]">
+            <span className="rounded-sm border border-[var(--c-border)] px-1.5 py-0.5 font-mono text-xs text-[var(--c-muted-fg)]">
               CC BY-NC-SA 4.0
             </span>
-            <span className="hidden text-sm text-[var(--c-muted-fg)] md:inline">
-              {t('湖北省普通专升本 2016—2026 公开招考数据整理', 'Public admissions dataset for Hubei Transfer Exam (2016–2026)')}
-            </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm sm:gap-x-5">
-            <Link href="/eligible" className="inline-flex min-h-[36px] items-center text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]">{t('专业查可报', 'Eligibility')}</Link>
-            <Link href="/analysis" className="inline-flex min-h-[36px] items-center text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]">{t('择校分析', 'Analysis')}</Link>
-            <Link href="/schools" className="inline-flex min-h-[36px] items-center text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]">{t('招生院校库', 'Schools')}</Link>
-            <Link href="/majors" className="inline-flex min-h-[36px] items-center text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]">{t('本科专业库', 'Majors')}</Link>
-            <Link href="/trends" className="inline-flex min-h-[36px] items-center text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]">{t('政策与趋势', 'Trends & Policy')}</Link>
+          <nav aria-label={t('页脚导航', 'Footer navigation')} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:gap-x-5 sm:text-sm">
+            <Link href="/eligible" className="text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]">{t('查可报', 'Eligibility')}</Link>
+            <Link href="/analysis" className="text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]">{t('择校分析', 'Analysis')}</Link>
+            <Link href="/schools" className="text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]">{t('院校库', 'Schools')}</Link>
+            <Link href="/majors" className="text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]">{t('专业库', 'Majors')}</Link>
+            <Link href="/trends" className="text-[var(--c-fg-sub)] transition-colors hover:text-[var(--c-accent)]">{t('政策趋势', 'Trends')}</Link>
             <SponsorTrigger label={t('赞赏支持', 'Support')} size="small" variant="header" />
-          </div>
+          </nav>
         </div>
 
-        <div className="space-y-2 border-t border-[var(--c-border)] pt-4 text-sm leading-relaxed text-[var(--c-muted-fg)]">
-          <p className="max-w-[76ch] text-pretty">
-            <strong className="font-medium text-[var(--c-fg-sub)]">{t('开源协议：', 'License: ')}</strong>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-[var(--c-border)] pt-3.5 text-xs leading-relaxed text-[var(--c-muted-fg)]">
+          <p className="max-w-[78ch] text-pretty">
             {t(
-              '本项目源码与整理数据基于 CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享）公益开放，仅限非商业学习与备考检索，禁止第三方搬运或二次贩卖；转载及二次开发请保留署名并沿用相同协议。',
-              'Code and curated data are released under CC BY-NC-SA 4.0 for non-commercial public use. Unauthorized third-party resale is prohibited; derivatives must keep attribution and share alike.',
+              '整理自湖北省教育厅及各招生高校 2016—2026 公开简章，基于 CC BY-NC-SA 4.0 公益开放，仅供非商业备考检索，禁止二次贩卖；最终以当年官方公告为准。',
+              'Compiled from official 2016–2026 notices under CC BY-NC-SA 4.0 for non-commercial reference only; always verify with official university charters.',
             )}
           </p>
-          <p className="max-w-[76ch] text-pretty">
-            <strong className="font-medium text-[var(--c-fg-sub)]">{t('数据口径：', 'Data Notice: ')}</strong>
-            {t(
-              '整理自湖北省教育厅及各招生高校公开简章，仅供公益备考检索参考，最终请以当年官方公布为准。',
-              'Compiled from official charters of the Hubei Department of Education and participating universities for reference only; always verify with the latest official announcements.',
-            )}
-          </p>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-[var(--c-fg-sub)]">
-            <span className="inline-flex items-center gap-1.5">
-              <MessageCircle size={14} strokeWidth={1.85} className="shrink-0 text-[var(--c-muted-fg)]" aria-hidden />
-              <span>{t('数据纠错与联系：', 'Corrections & contact: ')}</span>
-              <WechatContactButton defaultTab="wechat" />
-            </span>
-          </div>
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-[var(--c-fg-sub)]">
+            <MessageCircle size={13} strokeWidth={1.85} className="shrink-0 text-[var(--c-muted-fg)]" aria-hidden />
+            <span>{t('纠错与联系：', 'Contact: ')}</span>
+            <WechatContactButton defaultTab="wechat" />
+          </span>
         </div>
       </div>
     </footer>

@@ -67,11 +67,11 @@ export function Button({
       type={htmlType}
       disabled={isDisabled}
       className={cn(
-        'inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-md font-medium transition-colors duration-150 select-none',
+        'inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-md font-medium transition-colors duration-150 select-none',
         'disabled:pointer-events-none disabled:opacity-50',
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
-        block && 'w-full',
+        block ? 'w-full min-w-0' : 'shrink-0',
         className,
       )}
       {...rest}

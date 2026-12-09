@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { Geist, Noto_Sans_SC } from 'next/font/google';
 import './global.css';
@@ -53,6 +53,16 @@ if (process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION) {
   verificationOther['msvalidate.01'] = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION;
 }
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f4f6f9' },
+    { media: '(prefers-color-scheme: dark)', color: '#0d1522' },
+  ],
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteOrigin()),
   title: {
@@ -99,19 +109,21 @@ export const metadata: Metadata = {
   manifest: withBase('/site.webmanifest'),
   icons: {
     icon: [
-      { url: withBase('/logo.svg?v=6'), type: 'image/svg+xml' },
-      { url: withBase('/favicon-48x48.png?v=6'), sizes: '48x48', type: 'image/png' },
-      { url: withBase('/favicon-32x32.png?v=6'), sizes: '32x32', type: 'image/png' },
-      { url: withBase('/favicon-192x192.png?v=6'), sizes: '192x192', type: 'image/png' },
-      { url: withBase('/favicon.ico?v=6') },
+      { url: withBase('/logo.svg?v=7'), type: 'image/svg+xml' },
+      { url: withBase('/favicon-48x48.png?v=7'), sizes: '48x48', type: 'image/png' },
+      { url: withBase('/favicon-32x32.png?v=7'), sizes: '32x32', type: 'image/png' },
+      { url: withBase('/favicon-192x192.png?v=7'), sizes: '192x192', type: 'image/png' },
+      { url: withBase('/favicon.ico?v=7') },
     ],
-    shortcut: withBase('/favicon.ico?v=6'),
-    apple: withBase('/apple-touch-icon.png?v=6'),
+    shortcut: withBase('/favicon.ico?v=7'),
+    apple: withBase('/apple-touch-icon.png?v=7'),
   },
   openGraph: {
     type: 'website',
     locale: 'zh_CN',
+    alternateLocale: ['en_US'],
     siteName: SITE_NAME,
+    url: absoluteUrl('/'),
     title: DEFAULT_OG_IMAGE_ALT,
     description: '收录 48 所在招高校（公办 17 · 民办 31）、203 个本科专业、811 专科目录与 2016—2026 历年计划、网报、报录比及分数线。',
     images: [ogImage],
@@ -120,7 +132,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: DEFAULT_OG_IMAGE_ALT,
     description: '48 所在招高校 · 203 个本科专业 · 2016—2026 历年计划、网报、报录比与分数线查询。',
-    images: [ogImage.url],
+    images: [{ url: ogImage.url, alt: ogImage.alt }],
   },
 };
 

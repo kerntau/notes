@@ -2,7 +2,7 @@ import { PageShell } from '@/components/page-shell';
 import { MajorDirectory } from '@/components/majors/major-directory';
 import { JsonLd } from '@/components/seo/json-ld';
 import { absoluteUrl, buildBreadcrumbJsonLd, buildPageMetadata } from '@/lib/seo';
-import { readMajors } from '@/lib/zsb/server';
+import { readDataMeta, readMajors } from '@/lib/zsb/server';
 
 export const metadata = buildPageMetadata({
   path: '/majors/',
@@ -15,6 +15,7 @@ export const metadata = buildPageMetadata({
 
 export default function MajorsPage() {
   const majors = readMajors();
+  const dataMeta = readDataMeta();
   const topActiveMajors = majors
     .filter((m) => m.isActive2026)
     .sort((a, b) => (b.latestPlan ?? 0) - (a.latestPlan ?? 0))
@@ -32,7 +33,11 @@ export default function MajorsPage() {
             '@context': 'https://schema.org',
             '@type': 'CollectionPage',
             name: '湖北专升本本科招生专业库',
+            description: '按 14 学科门类收录湖北省普通专升本 203 个本科招生专业历年计划规模、公办与民办校数及常见考试科目。',
             url: absoluteUrl('/majors/'),
+            inLanguage: 'zh-Hans',
+            isPartOf: { '@id': `${absoluteUrl('/')}#website` },
+            dateModified: dataMeta.generatedAt,
             mainEntity: {
               '@type': 'ItemList',
               numberOfItems: majors.length,

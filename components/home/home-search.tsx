@@ -1,22 +1,21 @@
 'use client';
 
-// 首页「按专科专业一键查可报」政务快捷工作台：
-// 复用真实专科/高校/本科专业模糊检索索引、考生类别偏好与高频直达标签。
+// 首页唯一主查询工作台：
+// 去掉冗余面板头与底部灰框，聚焦“选维度 → 输专科/院校/专业 → 立即查询”主路径。
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { loadMajors, loadSchools, loadVocationalIndex } from '@/lib/zsb/data';
 import { scoreFuzzyMatch } from '@/lib/zsb/fuzzy-match';
 import { TRACKS, type Track } from '@/lib/zsb/query';
 import { useZsbPrefs } from '@/lib/zsb/store';
 import { AutoComplete } from '@/components/ui/autocomplete';
+import { ActionLink } from '@/components/ui/action-link';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/components/ui/cn';
 import { MajorCategoryBadge, SchoolEmblem } from '@/components/ui/domain-badges';
-import { Segmented } from '@/components/ui/segmented';
 
 type SearchMode = 'eligible' | 'school' | 'major';
 type JuniorHit = { name: string; meta: string; py?: string; pyInit?: string; aliases?: string[] };
@@ -49,7 +48,7 @@ const HOT_BY_MODE: Record<SearchMode, string[]> = {
   major: ['计算机科学与技术', '护理学', '会计学', '汉语言文学', '财务管理'],
 };
 
-export function HomeSearch({ vocCount = 811, latestYear = 2026 }: { vocCount?: number; latestYear?: number }) {
+export function HomeSearch({ vocCount = 811 }: { vocCount?: number; latestYear?: number }) {
   const router = useRouter();
   const { t, isEn, trTrack, trSchool, trMajor, trJuniorMajor, trSchoolType, trCity } = useI18n();
   const { ready, prefs, setPrefs } = useZsbPrefs();
@@ -64,22 +63,22 @@ export function HomeSearch({ vocCount = 811, latestYear = 2026 }: { vocCount?: n
   const modes: Record<SearchMode, { label: string; placeholder: string; btn: string }> = useMemo(
     () => ({
       eligible: {
-        label: t('查可报专业', 'Eligibility'),
-        placeholder: t('搜专科专业、代码或首字母（如 jsj）', 'Associate major, code, or pinyin (jsj)'),
-        btn: t('立即查询', 'Search'),
+        label: t('按专科查可报', 'By Associate Major'),
+        placeholder: t(`输入专科专业、代码或简拼（覆盖 ${vocCount} 个目录，如 jsj）`, `Associate major, code, or pinyin (${vocCount} catalog)`),
+        btn: t('查可报', 'Check'),
       },
       school: {
-        label: t('查招生院校', 'Schools'),
-        placeholder: t('搜高校名称或简拼（如 hbsf）', 'University name or pinyin (hbsf)'),
-        btn: t('搜院校', 'Schools'),
+        label: t('查招生院校', 'Universities'),
+        placeholder: t('输入高校名称或简拼（如 hbsf）', 'University name or pinyin (hbsf)'),
+        btn: t('搜院校', 'Search'),
       },
       major: {
-        label: t('查本科专业', 'Majors'),
-        placeholder: t('搜本科专业或简拼（如 cwgl）', 'Bachelor major or pinyin (cwgl)'),
-        btn: t('搜专业', 'Majors'),
+        label: t('查本科专业', 'Bachelor Majors'),
+        placeholder: t('输入本科专业或简拼（如 cwgl）', 'Bachelor major or pinyin (cwgl)'),
+        btn: t('搜专业', 'Search'),
       },
     }),
-    [t],
+    [t, vocCount],
   );
 
   useEffect(() => {
@@ -194,7 +193,7 @@ export function HomeSearch({ vocCount = 811, latestYear = 2026 }: { vocCount?: n
         list.push({
           value: item.name,
           displayValue: trJuniorMajor(item.name),
-          tag: isEn ? 'Associate' : '专科查可报',
+          tag: isEn ? 'Associate' : '专科',
           sub: item.meta,
           isJunior: true,
         });
@@ -223,7 +222,7 @@ export function HomeSearch({ vocCount = 811, latestYear = 2026 }: { vocCount?: n
       list.push({
         value: `${e.kind}:${e.id}`,
         displayValue: e.kind === 'school' ? trSchool(e.name) : trMajor(e.name),
-        tag: e.kind === 'school' ? (isEn ? 'School' : '院校') : (isEn ? 'Major' : '本科专业'),
+        tag: e.kind === 'school' ? (isEn ? 'School' : '院校') : (isEn ? 'Major' : '本科'),
         sub:
           isEn && e.kind === 'school'
             ? [trSchoolType(e.type), e.sub.includes('·') ? trCity(e.sub.split('·')[1]?.trim()) : null].filter(Boolean).join(' · ')
@@ -239,175 +238,174 @@ export function HomeSearch({ vocCount = 811, latestYear = 2026 }: { vocCount?: n
   const current = modes[mode];
 
   return (
-    <div className="civic-card flex w-full min-w-0 flex-1 flex-col">
-      <div className="civic-panel-head">
-        <h2 className="text-base font-bold text-[var(--c-fg)]">
-          {t('按专科专业一键查可报', 'Associate Major Eligibility Workbench')}
-        </h2>
-        <Link
-          href="/eligible"
-          className="tnum inline-flex items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] transition-colors hover:underline"
+    <div className="civic-card p-4 sm:p-5">
+      {/* 顶部极简维度切页 + 考生类别轻切换（移动端上下清晰分层，防止 Tab 底线穿模） */}
+      <div className="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:border-b sm:border-[var(--c-border)] sm:pb-2.5">
+        <div
+          role="tablist"
+          aria-label={t('检索维度切换', 'Search mode')}
+          className="flex items-center gap-4 border-b border-[var(--c-border)] pb-2 sm:border-b-0 sm:pb-0"
         >
-          <span>{t(`${vocCount} 个教育部高职目录`, `${vocCount} MOE Voc Catalog`)}</span>
-          <ChevronRight size={13} aria-hidden />
-        </Link>
-      </div>
-
-      <div className="flex flex-1 flex-col justify-between gap-3.5 p-4 sm:gap-4 sm:p-5">
-        <div className="space-y-2.5 sm:space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Segmented<SearchMode>
-              size="small"
-              value={mode}
-              onChange={(v) => { setMode(v); setText(''); ensureIndexLoaded(); }}
-              mobileBlock
-              ariaLabel={t('检索维度切换', 'Search mode')}
-              options={[
-                { value: 'eligible', label: modes.eligible.label },
-                { value: 'school', label: modes.school.label },
-                { value: 'major', label: modes.major.label },
-              ]}
-            />
-            <span className="tnum hidden text-xs text-[var(--c-muted-fg)] sm:inline">
-              {t(`参考基准：${latestYear} 招考简章`, `Baseline: ${latestYear} Charters`)}
-            </span>
-          </div>
-
-          <form
-            role="search"
-            className="flex items-center gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              submit();
-            }}
-          >
-            <AutoComplete<SuggestItem>
-              data={suggestions}
-              value={text}
-              size="large"
-              showClear
-              prefix={<Search size={16} strokeWidth={1.85} aria-hidden />}
-              placeholder={current.placeholder}
-              ariaLabel={current.placeholder}
-              className="min-w-0 flex-1"
-              onFocus={ensureIndexLoaded}
-              onChange={(v) => {
-                ensureIndexLoaded();
-                setText(v);
-              }}
-              onSelect={(o) => {
-                if (o.route) {
-                  router.push(o.route);
-                  return;
-                }
-                if (o.isJunior) {
-                  goEligible(o.value);
-                  return;
-                }
-                submit(o.value);
-              }}
-              renderItem={(item) => {
-                const e = item.entity;
-                return (
-                  <div className="flex w-full items-center justify-between gap-3 py-0.5">
-                    <span className="inline-flex min-w-0 items-center gap-2">
-                      {e ? (
-                        e.kind === 'school' ? (
-                          <SchoolEmblem schoolId={e.id} badge={e.badge} name={e.name} type={e.type} size="xs" />
-                        ) : (
-                          <MajorCategoryBadge name={e.name} category={e.category} size="xs" />
-                        )
-                      ) : null}
-                      <span className="truncate font-medium text-[var(--c-fg)]">{item.displayValue}</span>
-                    </span>
-                    <span className="tnum hidden shrink-0 items-center gap-2 text-xs text-[var(--c-muted-fg)] sm:inline-flex">
-                      {item.sub && <span className="max-w-[200px] truncate">{item.sub}</span>}
-                      <span className="rounded-sm bg-[var(--c-accent-soft)] px-1.5 py-0.5 text-xs font-medium text-[var(--c-accent)]">
-                        {item.tag}
-                      </span>
-                    </span>
-                  </div>
-                );
-              }}
-            />
-            <Button
-              variant="navy"
-              size="large"
-              htmlType="submit"
-              className="shrink-0 px-3.5 font-semibold sm:px-5"
-            >
-              {current.btn}
-            </Button>
-          </form>
-
-          {mode === 'eligible' && (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex w-full items-center gap-2 sm:w-auto">
-                <span className="hidden shrink-0 text-xs font-medium text-[var(--c-muted-fg)] sm:inline">
-                  {t('考生类别：', 'Track:')}
-                </span>
-                <Segmented<Track>
-                  size="small"
-                  value={track}
-                  onChange={(next) => setPrefs({ track: next })}
-                  mobileBlock
-                  ariaLabel={t('考生类别', 'Candidate track')}
-                  options={TRACKS.map((tr) => ({ value: tr.value, label: isEn ? trTrack(tr.value) : tr.short }))}
-                />
-              </div>
-              <Link
-                href="/analysis"
-                className="hidden text-xs font-medium text-[var(--c-accent)] hover:underline sm:inline"
+          {(['eligible', 'school', 'major'] as const).map((m) => {
+            const active = mode === m;
+            return (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setMode(m);
+                  setText('');
+                  ensureIndexLoaded();
+                }}
+                className={cn(
+                  'relative -mb-[9px] cursor-pointer whitespace-nowrap pb-2 text-sm transition-colors sm:-mb-[11px] sm:pb-2.5',
+                  active
+                    ? 'font-semibold text-[var(--c-fg)]'
+                    : 'font-medium text-[var(--c-muted-fg)] hover:text-[var(--c-fg)]',
+                )}
               >
-                {t('进入同考科目择校诊断 ›', 'Strategy Analysis ›')}
-              </Link>
-            </div>
-          )}
+                {modes[m].label}
+                {active && (
+                  <span
+                    aria-hidden
+                    className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[var(--c-navy)] dark:bg-[var(--c-accent)]"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
 
-          <div className="scroll-x-thin -mx-1 flex flex-nowrap items-center gap-1.5 px-1 sm:mx-0 sm:flex-wrap sm:px-0">
-            <span className="shrink-0 text-xs font-medium text-[var(--c-muted-fg)]">{t('常用：', 'Quick:')}</span>
-            {HOT_BY_MODE[mode].map((item) => {
-              const isSelected = mode === 'eligible' && text.trim() === item;
+        {mode === 'eligible' && (
+          <div
+            role="radiogroup"
+            aria-label={t('考生类别', 'Candidate track')}
+            className="scroll-x-thin flex items-center gap-1"
+          >
+            {TRACKS.map((tr) => {
+              const active = track === tr.value;
               return (
                 <button
-                  key={item}
+                  key={tr.value}
                   type="button"
-                  onClick={() => runHot(item)}
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setPrefs({ track: tr.value })}
                   className={cn(
-                    'inline-flex min-h-[28px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-sm border px-2.5 py-0.5 text-xs font-medium transition-colors',
-                    isSelected
-                      ? 'border-[var(--c-navy)] bg-[var(--c-accent-soft)] font-semibold text-[var(--c-navy)] dark:border-[var(--c-accent)] dark:text-[var(--c-accent)]'
-                      : 'border-[var(--c-border)] bg-[var(--c-bg)] text-[var(--c-fg-sub)] hover:border-[var(--c-navy)] hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-navy)] dark:hover:border-[var(--c-accent)] dark:hover:text-[var(--c-accent)]',
+                    'min-h-[32px] shrink-0 cursor-pointer whitespace-nowrap rounded-sm px-2.5 py-1 text-xs transition-colors sm:min-h-[28px] sm:px-2 sm:py-0.5',
+                    active
+                      ? 'bg-[var(--c-accent-soft)] font-semibold text-[var(--c-accent)]'
+                      : 'text-[var(--c-muted-fg)] hover:bg-[var(--c-surface)] hover:text-[var(--c-fg)]',
                   )}
                 >
-                  {mode === 'school' ? trSchool(item) : mode === 'major' ? trMajor(item) : trJuniorMajor(item)}
+                  {isEn ? trTrack(tr.value) : tr.short}
                 </button>
               );
             })}
           </div>
+        )}
+      </div>
+
+      {/* 主检索输入表单 */}
+      <form
+        role="search"
+        className="flex items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <AutoComplete<SuggestItem>
+          data={suggestions}
+          value={text}
+          size="large"
+          showClear
+          prefix={<Search size={16} strokeWidth={1.85} aria-hidden />}
+          placeholder={current.placeholder}
+          ariaLabel={current.placeholder}
+          className="min-w-0 flex-1"
+          onFocus={ensureIndexLoaded}
+          onChange={(v) => {
+            ensureIndexLoaded();
+            setText(v);
+          }}
+          onSelect={(o) => {
+            if (o.route) {
+              router.push(o.route);
+              return;
+            }
+            if (o.isJunior) {
+              goEligible(o.value);
+              return;
+            }
+            submit(o.value);
+          }}
+          renderItem={(item) => {
+            const e = item.entity;
+            return (
+              <div className="flex w-full items-center justify-between gap-3 py-0.5">
+                <span className="inline-flex min-w-0 items-center gap-2">
+                  {e ? (
+                    e.kind === 'school' ? (
+                      <SchoolEmblem schoolId={e.id} badge={e.badge} name={e.name} type={e.type} size="xs" />
+                    ) : (
+                      <MajorCategoryBadge name={e.name} category={e.category} size="xs" />
+                    )
+                  ) : null}
+                  <span className="truncate font-medium text-[var(--c-fg)]">{item.displayValue}</span>
+                </span>
+                <span className="tnum hidden shrink-0 items-center gap-2 text-xs text-[var(--c-muted-fg)] sm:inline-flex">
+                  {item.sub && <span className="max-w-[200px] truncate">{item.sub}</span>}
+                  <span className="rounded-sm bg-[var(--c-surface)] px-1.5 py-0.5 text-xs font-medium text-[var(--c-fg-sub)]">
+                    {item.tag}
+                  </span>
+                </span>
+              </div>
+            );
+          }}
+        />
+        <Button
+          variant="navy"
+          size="large"
+          htmlType="submit"
+          className="shrink-0 px-4 font-semibold sm:px-6"
+        >
+          {current.btn}
+        </Button>
+      </form>
+
+      {/* 底部极轻常用直达行（移动端自然换行，不裁切热门专业且保留择校诊断入口） */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="shrink-0 text-[var(--c-muted-fg)]">{t('常用：', 'Popular:')}</span>
+          {HOT_BY_MODE[mode].map((item) => {
+            const isSelected = mode === 'eligible' && text.trim() === item;
+            return (
+              <button
+                key={item}
+                type="button"
+                onClick={() => runHot(item)}
+                className={cn(
+                  'shrink-0 cursor-pointer whitespace-nowrap transition-colors',
+                  isSelected
+                    ? 'font-semibold text-[var(--c-accent)]'
+                    : 'text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]',
+                )}
+              >
+                {mode === 'school' ? trSchool(item) : mode === 'major' ? trMajor(item) : trJuniorMajor(item)}
+              </button>
+            );
+          })}
         </div>
 
-        {/* 底部实时口径与直达引导条（干净细框，无粗彩条、无孤字折行） */}
-        <div className="tnum flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] px-3.5 py-2.5 text-xs sm:flex-nowrap">
-          <span className="min-w-0 text-pretty text-[var(--c-fg-sub)]">
-            {text.trim() && mode === 'eligible'
-              ? t(
-                  `已选「${text.trim()}」，区分明确可报、大类覆盖与不限专业计划。`,
-                  `Selected "${trJuniorMajor(text.trim())}" — matches direct, category & open plans.`,
-                )
-              : t(
-                  '区分明确可报、大类覆盖与不限专业，附历年报录比与教材。',
-                  'Separates Direct, Category & Open-Major plans with ratios and textbooks.',
-                )}
-          </span>
-          <Link
-            href={text.trim() && mode === 'eligible' ? `/eligible/?major=${encodeURIComponent(text.trim())}` : '/eligible'}
-            className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap font-semibold text-[var(--c-accent)] hover:underline"
-          >
-            <span>{t('查看完整清单', 'Open Full List')}</span>
-            <ChevronRight size={13} aria-hidden />
-          </Link>
-        </div>
+        <ActionLink
+          href={text.trim() && mode === 'eligible' ? `/analysis/?major=${encodeURIComponent(text.trim())}` : '/analysis'}
+          className="shrink-0 text-xs"
+        >
+          {t('同考科目择校诊断', 'Strategy Analysis')}
+        </ActionLink>
       </div>
     </div>
   );

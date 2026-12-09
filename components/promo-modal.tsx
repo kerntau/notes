@@ -539,7 +539,7 @@ export function WechatContactButton({
       type="button"
       onClick={() => openPromoModal(defaultTab)}
       className={cn(
-        'inline-flex cursor-pointer items-center gap-1 py-0.5 font-medium leading-normal text-[var(--c-fg)] underline decoration-[var(--c-border-strong)] underline-offset-4 transition-colors hover:text-[var(--c-accent)] hover:decoration-[var(--c-accent)]',
+        'inline-flex cursor-pointer items-center gap-1 py-0.5 font-medium leading-normal text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]',
         className,
       )}
     >

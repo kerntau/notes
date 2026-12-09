@@ -36,8 +36,12 @@ ok(indexHtml.includes('2027 湖北专升本招考实录'), '首页缺少站点�
 ok(indexHtml.includes('<main '), '首页缺少语义化 <main> 地标');
 ok(!indexHtml.includes('localhost:'), '首页含 localhost 引用');
 ok(indexHtml.includes('rel="canonical"'), '首页缺少 canonical 链接');
+ok(indexHtml.includes('name="theme-color"'), '首页缺少 theme-color 元标签');
+ok(indexHtml.includes('property="og:image"'), '首页缺少 og:image 社交卡片标签');
 ok(indexHtml.includes('application/ld+json'), '首页缺少 JSON-LD 结构化数据');
 ok(indexHtml.includes('2027 湖北专升本常见问题'), '首页缺少与 FAQPage 一致的可见 FAQ 内容');
+const notFoundHtml = fs.readFileSync(routeFile('404'), 'utf8');
+ok(notFoundHtml.includes('noindex'), '404 页面缺少 noindex 元标签');
 
 ok(fs.existsSync(path.join(OUT, 'robots.txt')), '缺少 out/robots.txt');
 ok(fs.existsSync(path.join(OUT, 'sitemap.xml')), '缺少 out/sitemap.xml');

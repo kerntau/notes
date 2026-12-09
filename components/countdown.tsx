@@ -1,8 +1,9 @@
 'use client';
 
-// 政务顶栏实时日期与 2027 统考倒计时：水合前展示占位符 `--`，水合后输出精确天数。
+// 2027 统考实时日期与倒计时：支持首页风景图 Hero 玻璃胶囊模式与默认抽屉内联模式。
 
 import { useEffect, useState } from 'react';
+import { Calendar } from 'lucide-react';
 import { Tooltip } from '@/components/ui/tooltip';
 import examDates from '@/content/data/exam-dates.json';
 import { useI18n } from '@/lib/i18n';
@@ -40,8 +41,14 @@ function formatToday(nowMs: number, isEn: boolean): string {
   return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${WEEKDAYS_ZH[d.getDay()]}`;
 }
 
-/** 顶部实用信息条内联日期与 2027 考期倒计时（全站唯一 role="timer"）。 */
-export function Countdown({ compact = false }: { compact?: boolean }) {
+/** 2027 考期倒计时（支持默认浅底模式与首页风景图 Hero 玻璃胶囊模式）。 */
+export function Countdown({
+  compact = false,
+  variant = 'default',
+}: {
+  compact?: boolean;
+  variant?: 'default' | 'hero';
+}) {
   const { t, isEn } = useI18n();
   const [now, setNow] = useState<number | null>(null);
 
@@ -74,6 +81,34 @@ export function Countdown({ compact = false }: { compact?: boolean }) {
     </div>
   );
 
+  if (variant === 'hero') {
+    return (
+      <div
+        role="timer"
+        aria-label={t('距离 2027 年湖北专升本预计考试日天数', 'Days remaining until the estimated 2027 Hubei ZSB exam')}
+        className="tnum inline-flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-white/80 sm:text-sm"
+      >
+        <Calendar size={14} strokeWidth={1.75} className="shrink-0 text-white/65" aria-hidden />
+        {!compact && dateLabel && (
+          <>
+            <span className="hidden truncate text-white/75 sm:inline">{dateLabel}</span>
+            <span className="hidden h-3 w-px bg-white/25 sm:inline-block" aria-hidden />
+          </>
+        )}
+        <Tooltip side="bottom" content={tipContent}>
+          <span
+            tabIndex={0}
+            className="cursor-help truncate text-white/85 outline-none transition-colors hover:text-white focus-visible:text-white"
+          >
+            {t('距 2027 统考预计 ', '2027 Exam in ')}
+            <strong className="font-semibold text-white">{days}</strong>
+            {t(' 天', 'd')}
+          </span>
+        </Tooltip>
+      </div>
+    );
+  }
+
   return (
     <div
       role="timer"
@@ -89,7 +124,7 @@ export function Countdown({ compact = false }: { compact?: boolean }) {
       <Tooltip side="bottom" content={tipContent}>
         <span
           tabIndex={0}
-          className="cursor-help truncate underline decoration-[var(--c-border-strong)] decoration-dotted underline-offset-4 outline-none focus-visible:text-[var(--c-accent)]"
+          className="cursor-help truncate outline-none focus-visible:text-[var(--c-accent)]"
         >
           {t('距 2027 统考预计 ', '2027 Exam in ')}
           <strong className="font-bold text-[var(--c-navy)] dark:text-[var(--c-gold)]">{days}</strong>

@@ -17,7 +17,7 @@ import { useUrlParams } from '@/lib/use-url-params';
 import { ActionLink } from '@/components/ui/action-link';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
-import { RateLegend } from '@/components/ui/rate-legend';
+import { RateLegendTip } from '@/components/ui/rate-legend';
 import { Segmented } from '@/components/ui/segmented';
 import { cn } from '@/components/ui/cn';
 import { SchoolTypeTag } from '@/components/zsb/plan-badges';
@@ -195,7 +195,7 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
               </>
             )}
           </div>
-          <RateLegend />
+          <RateLegendTip label={t('计划/报名比色阶', 'Ratio Scale')} />
         </div>
       </div>
 
@@ -219,12 +219,12 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
           {groups.map((group) => (
             <section key={group.title || 'all'} className="space-y-3 sm:space-y-4">
               {group.title && (
-                <div className="flex items-baseline justify-between border-b border-[var(--c-border)] pb-2 sm:pb-2.5">
-                  <h2 className="text-base font-bold text-[var(--c-fg)] sm:text-lg">
+                <div className="section-head">
+                  <h2 className="text-base font-semibold text-[var(--c-fg)] sm:text-lg">
                     {group.title}
                   </h2>
-                  <span className="tnum rounded-sm bg-[var(--c-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--c-fg-sub)]">
-                    {t(`${group.list.length} 所`, `${group.list.length}`)}
+                  <span className="tnum text-xs text-[var(--c-muted-fg)]">
+                    {t(`${group.list.length} 所`, `${group.list.length} schools`)}
                   </span>
                 </div>
               )}
@@ -275,7 +275,7 @@ export function SchoolDirectory({ initialRows }: { initialRows?: SchoolEntity[] 
                         </div>
                       </div>
 
-                      <div className="tnum grid grid-cols-3 divide-x divide-[var(--c-border)] rounded-md bg-[var(--c-surface)]/75 py-2.5 text-center">
+                      <div className="tnum grid grid-cols-3 divide-x divide-[var(--c-border)] border-y border-[var(--c-border)] py-2.5 text-center">
                         <div className="min-w-0 px-2">
                           <p className="truncate text-xs text-[var(--c-muted-fg)]">
                             {isEn ? 'Quota' : `${school.lastYear ?? 2026} 计划`}

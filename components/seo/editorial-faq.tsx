@@ -1,10 +1,11 @@
 'use client';
 
+import { ChevronDown } from 'lucide-react';
 import type { FaqEntry } from '@/lib/seo';
 import { useI18n } from '@/lib/i18n';
 import { ActionLink } from '@/components/ui/action-link';
 
-/** 编辑式常见问题区块：与页面 FAQPage JSON-LD 保持 100% 可见一致，兼顾双语与静态 HTML 收录。 */
+/** 极简画布式可折叠常见问题：去白卡套娃，原生 <details> 保留完整静态 HTML 供 SEO 与无障碍访问。 */
 export function EditorialFaq({
   id,
   title,
@@ -26,38 +27,40 @@ export function EditorialFaq({
   if (!items.length) return null;
 
   return (
-    <section aria-labelledby={id} className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--c-border)] pb-2.5">
-        <h2 id={id} className="text-lg font-bold text-[var(--c-fg)]">
+    <section aria-labelledby={id} className="space-y-3">
+      <div className="section-head">
+        <h2 id={id} className="text-base font-semibold text-[var(--c-fg)] sm:text-lg">
           {t(title, titleEn)}
         </h2>
         {actionHref && actionLabel && (
-          <ActionLink href={actionHref}>{t(actionLabel, actionLabelEn ?? actionLabel)}</ActionLink>
+          <ActionLink href={actionHref} className="text-xs sm:text-sm">
+            {t(actionLabel, actionLabelEn ?? actionLabel)}
+          </ActionLink>
         )}
       </div>
 
-      <dl className="grid gap-3.5 md:grid-cols-2">
-        {items.map((item, idx) => {
+      <div className="divide-y divide-[var(--c-border)] border-y border-[var(--c-border)]">
+        {items.map((item) => {
           const q = isEn && item.questionEn ? item.questionEn : item.question;
           const a = isEn && item.answerEn ? item.answerEn : item.answer;
           return (
-            <div
-              key={item.question}
-              className="civic-card space-y-2 p-4 sm:p-5"
-            >
-              <dt className="flex items-start gap-2 text-base font-semibold leading-snug text-[var(--c-fg)]">
-                <span className="tnum mt-0.5 w-7 shrink-0 text-xs font-semibold text-[var(--c-accent)]">
-                  Q{String(idx + 1).padStart(2, '0')}
-                </span>
-                <span className="min-w-0 flex-1">{q}</span>
-              </dt>
-              <dd className="m-0 pl-9 text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)]">
+            <details key={item.question} className="group py-3.5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] sm:text-base [&::-webkit-details-marker]:hidden">
+                <span>{q}</span>
+                <ChevronDown
+                  size={16}
+                  strokeWidth={1.85}
+                  aria-hidden
+                  className="shrink-0 text-[var(--c-muted-fg)] transition-transform duration-150 group-open:rotate-180"
+                />
+              </summary>
+              <p className="mt-2.5 max-w-[72ch] text-pretty text-sm leading-relaxed text-[var(--c-fg-sub)]">
                 {a}
-              </dd>
-            </div>
+              </p>
+            </details>
           );
         })}
-      </dl>
+      </div>
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { readAnnual } from '@/lib/zsb/server';
+import { readAnnual, readDataMeta } from '@/lib/zsb/server';
 import { PageShell } from '@/components/page-shell';
 import { AnalysisWorkbench } from '@/components/analysis/analysis-workbench';
 import { AnalysisGuide } from '@/components/seo/page-guides';
@@ -7,6 +7,7 @@ import {
   buildBreadcrumbJsonLd,
   buildFaqJsonLd,
   buildPageMetadata,
+  buildWebApplicationJsonLd,
   type FaqEntry,
 } from '@/lib/seo';
 
@@ -48,6 +49,7 @@ const ANALYSIS_FAQS: FaqEntry[] = [
 
 export default function AnalysisPage() {
   const annual = readAnnual();
+  const dataMeta = readDataMeta();
   const latest = annual[annual.length - 1] ?? null;
 
   return (
@@ -58,6 +60,13 @@ export default function AnalysisPage() {
             { name: '首页', path: '/' },
             { name: '择校分析', path: '/analysis/' },
           ]),
+          buildWebApplicationJsonLd({
+            name: '2027 湖北专升本择校分析与备选梯度工具',
+            path: '/analysis/',
+            description:
+              '围绕 1 校 1 专业与双单科 30% 控线规则，提供公办席位占比基准对照、报录比四梯队、同考专业课最大公约数备选池与扩缩招变动预警。',
+            dateModified: dataMeta.generatedAt,
+          }),
           buildFaqJsonLd(ANALYSIS_FAQS),
         ]}
       />

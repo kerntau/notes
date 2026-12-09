@@ -32,7 +32,7 @@ import { useZsbPrefs } from '@/lib/zsb/store';
 import type { VocationalIndex } from '@/lib/zsb/vocational';
 import { SimpleChart } from '@/components/ui/simple-chart';
 import { MajorCategoryBadge, SchoolEmblem } from '@/components/ui/domain-badges';
-import { RateLegend } from '@/components/ui/rate-legend';
+import { RateLegendTip } from '@/components/ui/rate-legend';
 import { cn } from '@/components/ui/cn';
 
 export function TrendExplorer({
@@ -287,16 +287,16 @@ export function TrendExplorer({
         onChange={setSectionTab}
         ariaLabel={t('政策与趋势板块切换', 'Trends & Policy Sections')}
         extra={
-          <span className="tnum hidden text-xs text-[var(--c-muted-fg)] sm:inline">
+          <span className="tnum hidden text-xs text-[var(--c-muted-fg)] xl:inline">
             {t('2016—2026（更新至 2026-11）', '2016–2026 (Updated 2026-11)')}
           </span>
         }
         items={[
-          { key: 'charts', label: t('招生与竞争走势', 'Quota & Competition') },
-          { key: 'scores2026', label: t('2026分数线与控线', '2026 Cutoffs & Floors') },
-          { key: 'policy2026', label: t('2026细则与2027研判', '2026 Rules & 2027 Outlook') },
+          { key: 'charts', label: t('招生趋势', 'Quota & Trends') },
+          { key: 'scores2026', label: t('2026 分数线', '2026 Cutoffs') },
+          { key: 'policy2026', label: t('政策与研判', 'Rules & 2027') },
           { key: 'transitions', label: t(`院校变迁 (${transitions.length})`, `Transitions (${transitions.length})`) },
-          { key: 'archive', label: t('历年省厅文件 (11年)', '11-Yr Official Archive') },
+          { key: 'archive', label: t('省厅文件 (11年)', '11-Yr Archive') },
         ]}
       />
 
@@ -388,23 +388,23 @@ export function TrendExplorer({
                   series={
                     chartTab === 'scale'
                       ? [
-                          { name: t('招生总计划', 'Total Quota'), data: rows.map((r) => r.planTotal), color: '#2b4eff' },
-                          { name: t('报名总人数', 'Applicants'), data: rows.map((r) => r.applicantsTotal), color: '#0e0f11' },
+                          { name: t('招生总计划', 'Total Quota'), data: rows.map((r) => r.planTotal), color: '#1b457d' },
+                          { name: t('报名总人数', 'Applicants'), data: rows.map((r) => r.applicantsTotal), color: '#cc7e0d' },
                         ]
                       : chartTab === 'split'
                         ? [
-                            { name: t('公办普通计划', 'Public Regular'), data: rows.map((r) => r.planRegularPublic), type: 'bar', stack: 's', color: '#2b4eff' },
+                            { name: t('公办普通计划', 'Public Regular'), data: rows.map((r) => r.planRegularPublic), type: 'bar', stack: 's', color: '#1b457d' },
                             { name: t('民办普通计划', 'Private Regular'), data: rows.map((r) => r.planRegularPrivate), type: 'bar', stack: 's', color: '#9fb3d1' },
-                            { name: t('公办占比', 'Public Share'), data: rows.map((r) => r.publicSharePct), type: 'line', yAxisIndex: 1, unit: '%', color: '#0e0f11' },
+                            { name: t('公办占比', 'Public Share'), data: rows.map((r) => r.publicSharePct), type: 'line', yAxisIndex: 1, unit: '%', color: '#1a56b8' },
                           ]
                         : chartTab === 'rate'
                           ? [
-                              { name: t('公办参考录取率', 'Public Rate'), data: rateRows.map((r) => r.admitRatePublic), color: '#2b4eff', unit: '%' },
-                              { name: t('民办参考录取率', 'Private Rate'), data: rateRows.map((r) => r.admitRatePrivate), color: '#0e0f11', unit: '%' },
+                              { name: t('公办参考录取率', 'Public Rate'), data: rateRows.map((r) => r.admitRatePublic), color: '#1b457d', unit: '%' },
+                              { name: t('民办参考录取率', 'Private Rate'), data: rateRows.map((r) => r.admitRatePrivate), color: '#0f766e', unit: '%' },
                             ]
                           : [
-                              { name: t('补录计划数', 'Clearing Quota'), data: suppRows.map((r) => r.suppPlan), type: 'bar', color: '#2b4eff' },
-                              { name: t('补录计划/报名比', 'Clearing Ratio'), data: suppRows.map((r) => r.suppRate), type: 'line', yAxisIndex: 1, unit: '%', color: '#0e0f11' },
+                              { name: t('补录计划数', 'Clearing Quota'), data: suppRows.map((r) => r.suppPlan), type: 'bar', color: '#1b457d' },
+                              { name: t('补录计划/报名比', 'Clearing Ratio'), data: suppRows.map((r) => r.suppRate), type: 'line', yAxisIndex: 1, unit: '%', color: '#cc7e0d' },
                             ]
                   }
                 />
@@ -511,8 +511,8 @@ export function TrendExplorer({
                     markLines={getPolicyMarkLines(locale)}
                     xData={insights.csTrend.map((c) => c.year)}
                     series={[
-                      { name: t('计算机类普通计划', 'CS Regular Quota'), data: insights.csTrend.map((c) => c.planRegular), type: 'bar', color: '#2b4eff' },
-                      { name: t('占全省普通计划比', 'Share of Province'), data: insights.csTrend.map((c) => c.sharePct), type: 'line', yAxisIndex: 1, unit: '%', color: '#0e0f11' },
+                      { name: t('计算机类普通计划', 'CS Regular Quota'), data: insights.csTrend.map((c) => c.planRegular), type: 'bar', color: '#1b457d' },
+                      { name: t('占全省普通计划比', 'Share of Province'), data: insights.csTrend.map((c) => c.sharePct), type: 'line', yAxisIndex: 1, unit: '%', color: '#cc7e0d' },
                     ]}
                   />
                 </div>
@@ -560,9 +560,9 @@ export function TrendExplorer({
                     markLines={getPolicyMarkLines(locale)}
                     xData={myTrackSeries.map((r) => r.year)}
                     series={[
-                      { name: t('公办计划', 'Public Quota'), data: myTrackSeries.map((r) => r.publicPlan), type: 'bar', stack: 'mine', color: '#2b4eff' },
+                      { name: t('公办计划', 'Public Quota'), data: myTrackSeries.map((r) => r.publicPlan), type: 'bar', stack: 'mine', color: '#1b457d' },
                       { name: t('民办计划', 'Private Quota'), data: myTrackSeries.map((r) => r.privatePlan), type: 'bar', stack: 'mine', color: '#9fb3d1' },
-                      { name: t('占全省普通计划比', 'Share of Province'), data: myTrackSeries.map((r) => r.provinceSharePct), type: 'line', yAxisIndex: 1, unit: '%', color: '#0e0f11' },
+                      { name: t('占全省普通计划比', 'Share of Province'), data: myTrackSeries.map((r) => r.provinceSharePct), type: 'line', yAxisIndex: 1, unit: '%', color: '#cc7e0d' },
                     ]}
                   />
                 </div>
@@ -584,13 +584,16 @@ export function TrendExplorer({
 
             {publishedMinScores.length > 0 && (
               <section aria-labelledby="trend-hbnu-scores-title" className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--c-border)] pb-2 sm:pb-2.5">
-                  <h2 id="trend-hbnu-scores-title" className="text-base font-semibold text-[var(--c-fg)] sm:text-lg">
-                    {t(
-                      `2026 分专业录取分数线（湖北师范大学 · ${publishedMinScores.length} 专业）`,
-                      `2026 Program Score Cutoffs (Hubei Normal Univ. · ${publishedMinScores.length})`,
-                    )}
-                  </h2>
+                <div className="section-head">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 id="trend-hbnu-scores-title" className="text-base font-semibold text-[var(--c-fg)] sm:text-lg">
+                      {t(
+                        `2026 分专业录取分数线（湖北师范大学 · ${publishedMinScores.length} 专业）`,
+                        `2026 Program Score Cutoffs (Hubei Normal Univ. · ${publishedMinScores.length})`,
+                      )}
+                    </h2>
+                    <RateLegendTip label={t('比例色阶', 'Scale')} />
+                  </div>
                   {publishedMinScores[0]?.sourceUrl && (
                     <ExternalActionLink href={publishedMinScores[0].sourceUrl}>
                       {t('公告原文', 'Official Notice')}
@@ -599,9 +602,6 @@ export function TrendExplorer({
                 </div>
 
                 <div className="civic-card overflow-hidden">
-                  <div className="border-b border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-2.5 sm:px-5">
-                    <RateLegend />
-                  </div>
                   <div className="hidden md:block">
                     <DataTable<PublishedMinScoreRow>
                       flush
@@ -745,7 +745,7 @@ export function TrendExplorer({
                     <article key={g.title} className="civic-card p-4 sm:p-5">
                       <div className="flex items-baseline justify-between gap-3 border-b border-[var(--c-border)] pb-2.5 sm:pb-3">
                         <span className="tnum text-xl font-bold text-[var(--c-accent)]">{metric?.value ?? g.tag}</span>
-                        <span className="tnum text-xs text-[var(--c-muted-fg)]">
+                        <span className="tnum rounded-sm bg-[var(--c-surface)] px-1.5 py-0.5 text-xs font-medium text-[var(--c-fg-sub)]">
                           {String(idx + 1).padStart(2, '0')} / {metric?.unit ?? g.tag}
                         </span>
                       </div>
@@ -772,7 +772,7 @@ export function TrendExplorer({
                   )}
                 </div>
 
-                <div className="civic-card grid grid-cols-2 divide-x divide-y divide-[var(--c-border)] overflow-hidden lg:grid-cols-4 lg:divide-y-0">
+                <div className="grid grid-cols-2 divide-x divide-y divide-[var(--c-border)] border-y border-[var(--c-border)] lg:grid-cols-4 lg:divide-y-0">
                   {[
                     { k: t('志愿规则', 'Choice Rule'), v: t('1 校 1 专业', '1 School × 1 Major'), sub: t('未过审可更正 1 次', '1 correction if rejected') },
                     { k: t('单科控线', 'Subject Floor'), v: t('双科 ≥ 30%', 'Dual ≥ 30%'), sub: t('英语 30 分 + 专业课 30%', 'English 30 + Major 30%') },

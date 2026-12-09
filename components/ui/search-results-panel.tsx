@@ -250,10 +250,10 @@ export function SearchResultsPanel({
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onDirectEligible(query.trim())}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] hover:underline"
+              className="group inline-flex shrink-0 cursor-pointer items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]"
             >
               <span>{t('直接查可报', 'Search eligibility')}</span>
-              <ChevronRight size={13} strokeWidth={2} aria-hidden />
+              <ChevronRight size={13} strokeWidth={2} aria-hidden className="transition-transform duration-150 group-hover:translate-x-0.5" />
             </button>
           </div>
         )}

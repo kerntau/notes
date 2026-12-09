@@ -56,7 +56,7 @@ export const MATCH_META: Record<
   },
 };
 
-/** 办学性质微标：低饱和软底徽章 + 精致状态点。 */
+/** 办学性质微标：公办轻蓝底突出，民办极轻描边退居次位，一眼区分不显杂乱。 */
 export function SchoolTypeTag({
   type,
   className,
@@ -70,26 +70,19 @@ export function SchoolTypeTag({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium leading-4',
+        'inline-flex shrink-0 items-center rounded-sm px-1.5 py-0.5 text-xs font-medium leading-4',
         isPublic
           ? 'bg-[var(--c-accent-soft)] text-[var(--c-accent)]'
-          : 'bg-[var(--c-surface)] text-[var(--c-fg-sub)]',
+          : 'border border-[var(--c-border)] bg-transparent text-[var(--c-muted-fg)]',
         className,
       )}
     >
-      <span
-        aria-hidden
-        className={cn(
-          'inline-block h-1.5 w-1.5 shrink-0 rounded-full',
-          isPublic ? 'bg-[var(--c-accent)]' : 'bg-[var(--c-muted-fg)]',
-        )}
-      />
-      <span>{trSchoolType(type)}</span>
+      {trSchoolType(type)}
     </span>
   );
 }
 
-/** 专科可报匹配度主状态标：柔和软底徽章 + 状态点。 */
+/** 专科可报匹配度主状态标：克制软底无多余圆点。 */
 export function MatchLevelTag({
   level,
   reason,
@@ -107,12 +100,11 @@ export function MatchLevelTag({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium leading-4',
+        'inline-flex shrink-0 items-center rounded-sm px-1.5 py-0.5 text-xs font-medium leading-4',
         meta.bgClass,
         meta.textClass,
       )}
     >
-      <span aria-hidden className={cn('inline-block h-1.5 w-1.5 shrink-0 rounded-full', meta.dotClass)} />
       <span>
         {label}
         {!compact && localizedReason ? (isEn ? ` (${localizedReason})` : `（${localizedReason}）`) : ''}
@@ -182,7 +174,7 @@ export function ExamMetaTags({
     <span className="inline-flex flex-wrap items-center gap-x-2.5 text-sm">
       {weight && (
         <Tooltip content={weight.detail}>
-          <span className="cursor-help text-[var(--c-muted-fg)] underline decoration-dotted underline-offset-2">
+          <span className="cursor-help text-[var(--c-muted-fg)] transition-colors hover:text-[var(--c-fg)]">
             {weight.short}
           </span>
         </Tooltip>

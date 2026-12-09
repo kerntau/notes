@@ -248,7 +248,7 @@ export function JuniorMajorPicker({
         </form>
 
         <div className="flex flex-col gap-2 border-t border-[var(--c-border)] pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:pt-3.5">
-          <div className="scroll-x-thin -mx-1 flex flex-nowrap items-center gap-1.5 px-1 text-sm sm:mx-0 sm:flex-wrap sm:gap-2 sm:px-0">
+          <div className="flex flex-wrap items-center gap-1.5 text-sm sm:gap-2">
             <span className="shrink-0 text-xs font-medium text-[var(--c-muted-fg)]">{t('常用：', 'Popular:')}</span>
             {hotMajors.map((name) => {
               const active = value === name;

@@ -3,8 +3,8 @@
 @custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
 
 /*
- * 全站设计令牌：现代湖北教育政务风 × Base UI / shadcn/ui。
- * 视觉基因：浅灰政务实用信息条 + 淡雅荆楚烟岚山峦通栏报头 + 暖金检索键 + 深藏青吸顶主导航 + 极净现代数据卡片。
+ * 全站设计令牌：现代极简数据工具风 × Base UI。
+ * 视觉基因：温润浅纸灰画布 + 极细 1px 秩序描边 + 深藏青克制强调 + 精确等宽数据对齐。
  * 字体：Geist（拉丁/等宽数字）+ Noto Sans SC（中文）。
  */
 @theme {
@@ -38,57 +38,57 @@
 }
 
 :root {
-  --c-bg: #f5f7fa;
+  --c-bg: #f7f8fa;
   --c-card: #ffffff;
-  --c-card-glass: rgba(255, 255, 255, 0.96);
-  --c-surface: #edf1f7;
-  --c-fg: #141c2b;
-  --c-fg-sub: #475569;
-  --c-muted: rgba(20, 38, 72, 0.045);
-  --c-muted-fg: #64748b;
-  --c-border: rgba(20, 38, 72, 0.1);
-  --c-border-strong: rgba(20, 38, 72, 0.18);
+  --c-card-glass: rgba(255, 255, 255, 0.88);
+  --c-surface: #eff2f6;
+  --c-fg: #111827;
+  --c-fg-sub: #4b5563;
+  --c-muted: rgba(15, 23, 42, 0.04);
+  --c-muted-fg: #6b7280;
+  --c-border: rgba(15, 23, 42, 0.08);
+  --c-border-strong: rgba(15, 23, 42, 0.14);
 
-  /* 湖北教育政务经典深藏青 + 品牌亮蓝 + 暖金点缀（检索提交键 / 激活底条 / 重点角标） */
+  /* 克制深藏青主调 + 品牌亮蓝交互色 + 暖金点缀 */
   --c-navy: #1b457d;
   --c-navy-deep: #133461;
   --c-navy-hover: #225394;
 
   --c-accent: #1a56b8;
   --c-accent-hover: #14469a;
-  --c-accent-soft: rgba(26, 86, 184, 0.09);
+  --c-accent-soft: rgba(26, 86, 184, 0.08);
   --c-map-base: #1b457d;
 
   --c-gold: #cc7e0d;
   --c-gold-hover: #b46d08;
-  --c-gold-soft: rgba(204, 126, 13, 0.13);
+  --c-gold-soft: rgba(204, 126, 13, 0.12);
 
   --c-emerald: #0f766e;
-  --c-emerald-soft: rgba(15, 118, 110, 0.1);
+  --c-emerald-soft: rgba(15, 118, 110, 0.09);
   --c-amber: #b45309;
-  --c-amber-soft: rgba(180, 83, 9, 0.11);
+  --c-amber-soft: rgba(180, 83, 9, 0.1);
   --c-seal: #b93829;
   --c-danger: #b93829;
-  --c-danger-soft: rgba(185, 56, 41, 0.1);
+  --c-danger-soft: rgba(185, 56, 41, 0.09);
   --c-warn-bg: #fff8eb;
   --c-warn-fg: #9a4708;
 
   --c-banner-bg: #133461;
   --c-banner-gold: #e59a24;
 
-  --shadow-xs: 0 1px 2px rgba(15, 29, 56, 0.05);
-  --shadow-sm: 0 1px 3px rgba(15, 29, 56, 0.06), 0 1px 2px rgba(15, 29, 56, 0.04);
-  --shadow-card: 0 1px 2px rgba(15, 29, 56, 0.04), 0 4px 12px rgba(15, 29, 56, 0.03);
-  --shadow-card-hover: 0 4px 14px rgba(15, 29, 56, 0.08), 0 1px 3px rgba(15, 29, 56, 0.04);
-  --shadow-md: 0 8px 24px rgba(15, 29, 56, 0.12), 0 2px 6px rgba(15, 29, 56, 0.06);
-  --shadow-popover: 0 14px 36px rgba(15, 29, 56, 0.16), 0 0 0 1px rgba(15, 29, 56, 0.08);
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.025);
+  --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.1), 0 2px 6px rgba(15, 23, 42, 0.05);
+  --shadow-popover: 0 12px 32px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.06);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --w-prose: 760px;
-  --w-content: 1200px;
-  --w-wide: 1320px;
-  --header-h: 50px;
+  --w-prose: 780px;
+  --w-content: 1240px;
+  --w-wide: 1380px;
+  --header-h: 60px;
 }
 
 /* 长辈大字关怀模式：无刷新、零闪烁全局字号阶梯平滑放大 */
@@ -104,16 +104,16 @@ html[data-elder='true'] {
 }
 
 :root[data-theme='dark'] {
-  --c-bg: #0f131a;
-  --c-card: #161c26;
-  --c-card-glass: rgba(15, 19, 26, 0.96);
-  --c-surface: #1e2634;
+  --c-bg: #0d1117;
+  --c-card: #131922;
+  --c-card-glass: rgba(13, 17, 23, 0.88);
+  --c-surface: #1b2230;
   --c-fg: #eef2f8;
   --c-fg-sub: #9aa7bc;
-  --c-muted: rgba(255, 255, 255, 0.06);
-  --c-muted-fg: #909fb8;
-  --c-border: rgba(255, 255, 255, 0.09);
-  --c-border-strong: rgba(255, 255, 255, 0.17);
+  --c-muted: rgba(255, 255, 255, 0.055);
+  --c-muted-fg: #8b99b0;
+  --c-border: rgba(255, 255, 255, 0.08);
+  --c-border-strong: rgba(255, 255, 255, 0.15);
 
   --c-navy: #17345c;
   --c-navy-deep: #0f2544;
@@ -121,32 +121,32 @@ html[data-elder='true'] {
 
   --c-accent: #5b97ff;
   --c-accent-hover: #7eb0ff;
-  --c-accent-soft: rgba(91, 151, 255, 0.15);
+  --c-accent-soft: rgba(91, 151, 255, 0.14);
   --c-map-base: #5b97ff;
 
   --c-gold: #eba738;
   --c-gold-hover: #f2b755;
-  --c-gold-soft: rgba(235, 167, 56, 0.16);
+  --c-gold-soft: rgba(235, 167, 56, 0.15);
 
   --c-emerald: #2dd4bf;
-  --c-emerald-soft: rgba(45, 212, 191, 0.14);
+  --c-emerald-soft: rgba(45, 212, 191, 0.13);
   --c-amber: #fbbf24;
-  --c-amber-soft: rgba(251, 191, 36, 0.15);
+  --c-amber-soft: rgba(251, 191, 36, 0.14);
   --c-seal: #f06a5a;
   --c-danger: #f06a5a;
-  --c-danger-soft: rgba(240, 106, 90, 0.15);
+  --c-danger-soft: rgba(240, 106, 90, 0.14);
   --c-warn-bg: rgba(251, 191, 36, 0.1);
   --c-warn-fg: #fbbf24;
 
   --c-banner-bg: #0f2544;
   --c-banner-gold: #eba738;
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.32);
-  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.28);
-  --shadow-card-hover: 0 6px 18px rgba(0, 0, 0, 0.38);
-  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
-  --shadow-popover: 0 16px 42px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 2px 5px rgba(0, 0, 0, 0.28);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.22);
+  --shadow-card-hover: 0 6px 16px rgba(0, 0, 0, 0.34);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.09);
 }
 
 @layer base {
@@ -168,7 +168,11 @@ html[data-elder='true'] {
   }
 
   body {
-    background: var(--c-bg);
+    background-color: var(--c-bg);
+    background-image:
+      radial-gradient(ellipse 70% 420px at 14% -80px, color-mix(in srgb, var(--c-accent) 7%, transparent), transparent 72%),
+      radial-gradient(ellipse 55% 360px at 88% -60px, color-mix(in srgb, var(--c-gold) 6%, transparent), transparent 70%);
+    background-repeat: no-repeat;
     color: var(--c-fg);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -179,6 +183,11 @@ html[data-elder='true'] {
     letter-spacing: 0;
     overflow-x: clip;
     transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
+  }
+  html[data-theme='dark'] body {
+    background-image:
+      radial-gradient(ellipse 70% 440px at 14% -90px, color-mix(in srgb, var(--c-accent) 13%, transparent), transparent 72%),
+      radial-gradient(ellipse 55% 360px at 88% -60px, color-mix(in srgb, var(--c-emerald) 9%, transparent), transparent 70%);
   }
 
   h1,
@@ -280,13 +289,112 @@ html[data-elder='true'] {
     animation: softFade 160ms var(--ease-out) both;
   }
 
-  /* 现代湖北政务浮层卡片原语：8px 精密克制圆角 + 1px 秩序细框 */
+  /* —— 现代产品质感全站通栏与沉浸材质体系 —— */
+
+  /* 1. 首页荆楚湖畔校园实景风景图 Hero（左护白字、右透 100% 晨光红墙学府与樱花湖景） */
+  .hero-dark-band {
+    position: relative;
+    overflow: hidden;
+    background-color: #0b2242;
+    color: #ffffff;
+  }
+  .hero-scenic-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      96deg,
+      rgba(9, 27, 56, 0.86) 0%,
+      rgba(12, 36, 70, 0.72) 38%,
+      rgba(14, 42, 78, 0.28) 66%,
+      rgba(14, 42, 78, 0.08) 100%
+    );
+    pointer-events: none;
+  }
+  html[data-theme='dark'] .hero-scenic-scrim {
+    background: linear-gradient(
+      96deg,
+      rgba(7, 16, 34, 0.9) 0%,
+      rgba(10, 24, 48, 0.78) 42%,
+      rgba(10, 24, 48, 0.44) 72%,
+      rgba(10, 24, 48, 0.28) 100%
+    );
+  }
+
+  /* 2. 全站二级页干净现代纯白页头通栏（去土味深蓝政务横幅） */
+  .page-header-band {
+    background: var(--c-card);
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  /* 3. 高校（一校一色）& 专业（一科一色）定制实景校色横幅
+     保留清晰鲜明校色辨识度，同时保持通透不发脏 */
+  .entity-hero-band {
+    position: relative;
+    overflow: hidden;
+    background-color: color-mix(in srgb, var(--hero-primary, #1b457d) 72%, #0a1426);
+    background-image:
+      linear-gradient(
+        102deg,
+        color-mix(in srgb, var(--hero-primary, #1b457d) 82%, #081224) 0%,
+        color-mix(in srgb, var(--hero-primary, #1b457d) 64%, #0c182e) 52%,
+        color-mix(in srgb, var(--hero-secondary, #3b82f6) 52%, #0c182e) 100%
+      );
+    color: #ffffff;
+  }
+  .entity-hero-band::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 3px;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--hero-secondary, #60a5fa) 92%, #ffffff),
+      var(--hero-primary, #1b457d) 60%,
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  .glass-pill {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    backdrop-filter: blur(8px);
+  }
+
+  /* 4. 深浅交替通栏分段背景 */
+  .surface-band-white {
+    background: var(--c-card);
+    border-top: 1px solid var(--c-border);
+    border-bottom: 1px solid var(--c-border);
+  }
+  html[data-theme='dark'] .surface-band-white {
+    background: color-mix(in srgb, var(--c-card) 82%, var(--c-bg));
+  }
+
+  /* 5. 现代轻盈通栏页脚（清爽收口，去沉重老式蓝底） */
+  .modern-footer {
+    background: var(--c-card);
+    color: var(--c-fg-sub);
+    border-top: 1px solid var(--c-border);
+  }
+
+  /* 现代精雕 Bento 容器卡片 */
   .civic-card {
     background: var(--c-card);
     border: 1px solid var(--c-border);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-card);
-    transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out), transform 160ms var(--ease-out);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 12px -4px rgba(15, 23, 42, 0.04);
+    transition: border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out), transform 180ms var(--ease-out);
+  }
+
+  /* 开放式画布节头：直接落于页面背景，不套卡片盒子 */
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -380,23 +488,23 @@ html[data-elder='true'] {
     margin-inline: auto;
   }
 
-  /* 全站统一版心水平安全内边距（移动 16px → 平板 24px → 桌面 32px → 宽屏 40px） */
+  /* 全站统一版心水平安全内边距（紧致舒展：移动 12px → 平板 16px → 桌面 20px → 宽屏 24px） */
   .px-page {
-    padding-inline: 16px;
+    padding-inline: 12px;
   }
   @media (min-width: 640px) {
     .px-page {
-      padding-inline: 24px;
+      padding-inline: 16px;
     }
   }
   @media (min-width: 1024px) {
     .px-page {
-      padding-inline: 32px;
+      padding-inline: 20px;
     }
   }
   @media (min-width: 1280px) {
     .px-page {
-      padding-inline: 40px;
+      padding-inline: 24px;
     }
   }
 

@@ -1,20 +1,22 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
 import { ActionLink } from '@/components/ui/action-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CollapsibleItem } from '@/components/ui/collapsible';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
+import { PageShell } from '@/components/ui/page-shell';
 import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
-import { StatTile } from '@/components/ui/stat-tile';
 import { useI18n } from '@/lib/i18n';
 import { loadVocationalIndex, type MajorEntity } from '@/lib/zsb/data';
 import { buildCourseClusters, buildTuitionCompetitionTiers } from '@/lib/zsb/analysis';
 import { getPolicyMarkLines, getRateTextClass, getRateVisual } from '@/lib/zsb/metrics';
 import { cleanCourse, computeEnglishWeight, type PlanRow, type QueryItem } from '@/lib/zsb/query';
+import { getMajorTheme } from '@/lib/zsb/school-themes';
 import { matchScopeDetail, parseScope } from '@/lib/zsb/scope';
 import { resolveJuniorMajor, type VocationalIndex } from '@/lib/zsb/vocational';
 import { useZsbPrefs } from '@/lib/zsb/store';
@@ -278,76 +280,140 @@ export function MajorDetail({
   );
   const hasDemandData = yearEntries.some((e) => e.applicants != null && e.applicants > 0);
 
+  const majorTheme = useMemo(() => getMajorTheme(entity.name, entity.majorCategory), [entity.name, entity.majorCategory]);
+  const majorThemeStyle = useMemo(
+    () =>
+      ({
+        '--hero-primary': majorTheme.primary,
+        '--hero-secondary': majorTheme.secondary,
+      }) as CSSProperties,
+    [majorTheme.primary, majorTheme.secondary],
+  );
+
   return (
-    <div className="space-y-4 sm:space-y-7">
-      {/* 1. 专业基本档案与梯度摘要（扁平通栏，零卡片套娃） */}
-      <section aria-labelledby="major-profile-heading" className="space-y-3.5 sm:space-y-5">
-        <h2 id="major-profile-heading" className="sr-only">
-          {t('专业基本档案与招录指标', 'Major Profile & Admissions Metrics')}
-        </h2>
+    <div style={majorThemeStyle}>
+      {/* 一科一色学科沉浸主题横幅 */}
+      <section aria-labelledby="major-profile-heading" className="entity-hero-band">
+        <div className="w-wide px-page soft-fade relative z-10 pt-5 pb-12 sm:pt-7 sm:pb-14 lg:pt-8">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <nav aria-label={t('当前位置', 'Breadcrumb')}>
+              <ol className="flex flex-wrap items-center gap-1 text-xs text-white/70">
+                <li>
+                  <Link href="/" className="transition-colors hover:text-white">
+                    {t('首页', 'Home')}
+                  </Link>
+                </li>
+                <li className="inline-flex items-center gap-1">
+                  <ChevronRight size={12} strokeWidth={2} className="opacity-55" aria-hidden />
+                  <Link href="/majors" className="transition-colors hover:text-white">
+                    {t('专业库', 'Majors')}
+                  </Link>
+                </li>
+                <li className="inline-flex items-center gap-1">
+                  <ChevronRight size={12} strokeWidth={2} className="opacity-55" aria-hidden />
+                  <span className="font-semibold text-white" aria-current="page">{trMajor(entity.name)}</span>
+                </li>
+              </ol>
+            </nav>
 
-        <div className="flex items-start gap-3 sm:gap-4">
-          <MajorCategoryBadge name={entity.name} category={entity.majorCategory} size="lg" />
-          <div className="min-w-0 flex-1 space-y-1 sm:space-y-1.5">
-            <div className="tnum flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-[var(--c-fg-sub)] sm:gap-x-4 sm:text-sm">
-              <span className="whitespace-nowrap">
-                <span className="text-[var(--c-muted-fg)]">{t('专业代码：', 'Code: ')}</span>
-                <strong className="font-medium text-[var(--c-fg)]">{entity.code ?? t('未公布', 'N/A')}</strong>
+            {entity.majorCategory && (
+              <span className="glass-pill hidden items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs text-white/85 sm:inline-flex">
+                <span className="inline-block h-2 w-2 rounded-full ring-1 ring-white/50" style={{ backgroundColor: majorTheme.secondary }} aria-hidden />
+                <span>{trCategory(entity.majorCategory)}</span>
               </span>
-              {entity.majorCategory && (
-                <span className="whitespace-nowrap">
-                  <span className="text-[var(--c-muted-fg)]">{t('学科门类：', 'Discipline: ')}</span>
-                  <strong className="font-medium text-[var(--c-fg)]">{trCategory(entity.majorCategory)}</strong>
-                </span>
-              )}
-              <span className="whitespace-nowrap">
-                {t(`在招 ${entity.yearCount} 年（${entity.firstYear}—${entity.lastYear}）`, `${entity.yearCount} yrs (${entity.firstYear}–${entity.lastYear})`)}
-              </span>
-            </div>
-
-            {entity.topCourses.length > 0 && (
-              <p className="text-pretty text-xs leading-relaxed text-[var(--c-fg-sub)] sm:text-sm">
-                <span className="font-medium text-[var(--c-fg)]">{t('高频专业课：', 'Common exams: ')}</span>
-                {entity.topCourses.map((c) => trCourse(c)).join(isEn ? ', ' : '、')}
-              </p>
-            )}
-            {entity.tuitionRange && (
-              <p className="tnum text-xs text-[var(--c-muted-fg)] sm:text-sm">
-                {t('已公布学费区间：', 'Published tuition: ')}
-                {isEn
-                  ? `¥${fmt(entity.tuitionRange[0])}–${fmt(entity.tuitionRange[1])}/yr`
-                  : `${fmt(entity.tuitionRange[0])}–${fmt(entity.tuitionRange[1])} 元/年`}
-              </p>
             )}
           </div>
-        </div>
 
-        <div className="civic-card grid grid-cols-2 divide-x divide-y divide-[var(--c-border)] overflow-hidden sm:grid-cols-4 sm:divide-y-0">
-          <StatTile variant="plain" label={t(`${latestYear} 总计划`, `${latestYear} Total Quota`)} value={t(`${fmt(entity.latestPlan)} 人`, fmt(entity.latestPlan))} />
-          <StatTile
-            variant="plain"
-            label={t(`${latestYear} 报名人数`, `${latestYear} Applicants`)}
-            value={entity.latestApplicants != null ? t(`${fmt(entity.latestApplicants)} 人`, fmt(entity.latestApplicants)) : t('未公布', 'N/A')}
-          />
-          <StatTile
-            variant="plain"
-            label={t('全省计划/报名比', 'Provincial Ratio')}
-            value={entity.latestPlanRate != null ? `${entity.latestPlanRate}%` : '—'}
-            valueClassName={getRateTextClass(entity.latestPlanRate)}
-          />
-          <StatTile
-            variant="plain"
-            label={t('公办 / 民办校数', 'Public / Private')}
-            value={
-              <>
-                <span className="text-[var(--c-emerald)]">{entity.latestPublicSchools}</span>
-                <span className="mx-1.5 text-sm font-normal text-[var(--c-muted-fg)]">/</span>
-                <span className="text-[var(--c-fg-sub)]">{entity.latestPrivateSchools}</span>
-              </>
-            }
-          />
-        </div>
+          <div className="space-y-5">
+            <div className="flex items-start gap-4">
+              <div className="shrink-0 rounded-xl bg-white/95 p-2 shadow-[var(--shadow-md)] ring-1 ring-white/30">
+                <MajorCategoryBadge name={entity.name} category={entity.majorCategory} size="lg" />
+              </div>
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                  <h1 id="major-profile-heading" className="text-xl font-bold leading-snug tracking-tight text-white sm:text-2xl lg:text-3xl">
+                    {trMajor(entity.name)}
+                  </h1>
+                  {entity.code && (
+                    <span className="glass-pill tnum inline-flex items-center rounded-sm px-2 py-0.5 font-mono text-xs text-white/90">
+                      {entity.code}
+                    </span>
+                  )}
+                  {entity.majorCategory && (
+                    <span className="glass-pill inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-medium text-white">
+                      {trCategory(entity.majorCategory)}
+                    </span>
+                  )}
+                </div>
 
+                <p className="tnum flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-relaxed text-white/80 sm:text-sm">
+                  <span>{t(`在招 ${entity.yearCount} 年（${entity.firstYear}—${entity.lastYear}）`, `${entity.yearCount} yrs (${entity.firstYear}–${entity.lastYear})`)}</span>
+                  {entity.tuitionRange && (
+                    <>
+                      <span className="opacity-45" aria-hidden>·</span>
+                      <span>
+                        {t('学费：', 'Tuition: ')}
+                        {isEn
+                          ? `¥${fmt(entity.tuitionRange[0])}–${fmt(entity.tuitionRange[1])}/yr`
+                          : `${fmt(entity.tuitionRange[0])}–${fmt(entity.tuitionRange[1])} 元/年`}
+                      </span>
+                    </>
+                  )}
+                </p>
+
+                {entity.topCourses.length > 0 && (
+                  <p className="text-pretty text-xs leading-relaxed text-white/80 sm:text-sm">
+                    <span className="font-medium text-white">{t('高频专业课：', 'Common exams: ')}</span>
+                    {entity.topCourses.map((c) => trCourse(c)).join(isEn ? ', ' : '、')}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 叠层浮于横幅下沿的纯白 4 格核心数据卡 */}
+      <div className="w-wide px-page relative z-20 -mt-7">
+        <div className="civic-card tnum grid grid-cols-2 divide-x divide-y divide-[var(--c-border)] overflow-hidden shadow-[var(--shadow-sm)] sm:grid-cols-4 sm:divide-y-0">
+          <div className="px-4 py-3.5 sm:px-5">
+            <p className="text-xs text-[var(--c-muted-fg)]">{t(`${latestYear} 总计划`, `${latestYear} Total Quota`)}</p>
+            <p className="mt-1 text-xl font-bold leading-tight text-[var(--c-fg)] sm:text-2xl">
+              {fmt(entity.latestPlan)}
+              {!isEn && <span className="ml-1 text-xs font-normal text-[var(--c-muted-fg)]">人</span>}
+            </p>
+          </div>
+          <div className="px-4 py-3.5 sm:px-5">
+            <p className="text-xs text-[var(--c-muted-fg)]">{t(`${latestYear} 报名人数`, `${latestYear} Applicants`)}</p>
+            <p className="mt-1 text-xl font-bold leading-tight text-[var(--c-fg)] sm:text-2xl">
+              {entity.latestApplicants != null ? (
+                <>
+                  {fmt(entity.latestApplicants)}
+                  {!isEn && <span className="ml-1 text-xs font-normal text-[var(--c-muted-fg)]">人</span>}
+                </>
+              ) : (
+                t('未公布', 'N/A')
+              )}
+            </p>
+          </div>
+          <div className="px-4 py-3.5 sm:px-5">
+            <p className="text-xs text-[var(--c-muted-fg)]">{t('全省计划/报名比', 'Provincial Ratio')}</p>
+            <p className={cn('mt-1 text-xl font-bold leading-tight sm:text-2xl', getRateTextClass(entity.latestPlanRate))}>
+              {entity.latestPlanRate != null ? `${entity.latestPlanRate}%` : '—'}
+            </p>
+          </div>
+          <div className="px-4 py-3.5 sm:px-5">
+            <p className="text-xs text-[var(--c-muted-fg)]">{t('公办 / 民办校数', 'Public / Private')}</p>
+            <p className="mt-1 text-xl font-bold leading-tight sm:text-2xl">
+              <span className="text-[var(--c-emerald)]">{entity.latestPublicSchools}</span>
+              <span className="mx-1.5 text-sm font-normal text-[var(--c-muted-fg)]">/</span>
+              <span className="text-[var(--c-fg)]">{entity.latestPrivateSchools}</span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <PageShell width="wide" className="space-y-6 pt-5 pb-10 sm:space-y-8 sm:pt-6 sm:pb-12">
         {/* 竞争 × 学费梯度摘要条 */}
         {asQueryItems.length > 0 && (
           <div className="civic-card tnum grid divide-y divide-[var(--c-border)] overflow-hidden sm:grid-cols-3 sm:divide-x sm:divide-y-0">
@@ -367,7 +433,6 @@ export function MajorDetail({
             ))}
           </div>
         )}
-      </section>
 
       {/* 2. 历年走势图 */}
       {yearEntries.length > 1 && (
@@ -399,12 +464,12 @@ export function MajorDetail({
               series={
                 chartTab === 'split'
                   ? [
-                      { name: t('公办计划', 'Public Quota'), data: yearEntries.map((e) => e.pub), type: 'bar', stack: 'maj', color: '#2b4eff' },
+                      { name: t('公办计划', 'Public Quota'), data: yearEntries.map((e) => e.pub), type: 'bar', stack: 'maj', color: majorTheme.primary },
                       { name: t('民办计划', 'Private Quota'), data: yearEntries.map((e) => e.pri), type: 'bar', stack: 'maj', color: '#9fb3d1' },
                     ]
                   : [
-                      { name: t('总招生计划', 'Total Quota'), data: yearEntries.map((e) => e.plan), type: 'bar', color: '#2b4eff' },
-                      { name: t('全省报名人数', 'Total Applicants'), data: yearEntries.map((e) => e.applicants), type: 'line', color: '#0e0f11' },
+                      { name: t('总招生计划', 'Total Quota'), data: yearEntries.map((e) => e.plan), type: 'bar', color: majorTheme.primary },
+                      { name: t('全省报名人数', 'Total Applicants'), data: yearEntries.map((e) => e.applicants), type: 'line', color: '#cc7e0d' },
                     ]
               }
             />
@@ -765,6 +830,7 @@ export function MajorDetail({
           </div>
         </section>
       )}
+      </PageShell>
     </div>
   );
 }

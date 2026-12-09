@@ -1,5 +1,8 @@
 'use client';
 
+// 首页在招高校速览板：
+// 标题外置至画布节头，卡内只留一层轻量页签 + 表格，色阶说明收进表头 Tooltip，消除五层横条切碎感。
+
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useI18n } from '@/lib/i18n';
@@ -8,7 +11,7 @@ import { ActionLink } from '@/components/ui/action-link';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { EditorialTabs } from '@/components/ui/editorial-tabs';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
-import { RateLegend } from '@/components/ui/rate-legend';
+import { RateLegendTip } from '@/components/ui/rate-legend';
 import { cn } from '@/components/ui/cn';
 import { SchoolTypeTag } from '@/components/zsb/plan-badges';
 
@@ -46,15 +49,15 @@ export function HomeSchoolBoard({
 
   const list = useMemo(() => {
     if (tab === 'public') {
-      return active.filter((s) => s.type === '公办').sort((a, b) => (b.latestPlan ?? 0) - (a.latestPlan ?? 0));
+      return active.filter((s) => s.type === '公办').sort((a, b) => (b.latestPlan ?? 0) - (a.latestPlan ?? 0)).slice(0, 10);
     }
     if (tab === 'private') {
-      return active.filter((s) => s.type !== '公办').sort((a, b) => (b.latestPlan ?? 0) - (a.latestPlan ?? 0)).slice(0, 12);
+      return active.filter((s) => s.type !== '公办').sort((a, b) => (b.latestPlan ?? 0) - (a.latestPlan ?? 0)).slice(0, 10);
     }
     if (tab === 'competitive') {
-      return active.filter((s) => s.latestPlanRate != null).sort((a, b) => (a.latestPlanRate ?? 999) - (b.latestPlanRate ?? 999)).slice(0, 12);
+      return active.filter((s) => s.latestPlanRate != null).sort((a, b) => (a.latestPlanRate ?? 999) - (b.latestPlanRate ?? 999)).slice(0, 10);
     }
-    return [...active].sort((a, b) => (b.latestPlan ?? 0) - (a.latestPlan ?? 0)).slice(0, 12);
+    return [...active].sort((a, b) => (b.latestPlan ?? 0) - (a.latestPlan ?? 0)).slice(0, 10);
   }, [active, tab]);
 
   const columns: DataTableColumn<HomeSchoolItem>[] = [
@@ -65,34 +68,24 @@ export function HomeSchoolBoard({
       render: (_: unknown, s: HomeSchoolItem) => {
         const tuition = s.tuitionRange
           ? isEn
-            ? `¥${fmt(s.tuitionRange[0])}–${fmt(s.tuitionRange[1])}/yr`
-            : `${fmt(s.tuitionRange[0])}–${fmt(s.tuitionRange[1])} 元/年`
+            ? `¥${fmt(s.tuitionRange[0])}–${fmt(s.tuitionRange[1])}`
+            : `${fmt(s.tuitionRange[0])}–${fmt(s.tuitionRange[1])} 元`
           : s.type === '公办'
-            ? t('约 4,000–5,850 元/年', '~¥4,000–5,850/yr')
-            : t('约 1.5–2.8 万元/年', '~¥15k–28k/yr');
+            ? t('约 4,000–5,850 元', '~¥4k–5.8k')
+            : t('约 1.5–2.8 万元', '~¥15k–28k');
         return (
-          <Link href={`/schools/${s.id}`} className="group flex min-w-0 items-center gap-3">
-            <SchoolEmblem schoolId={s.id} badge={s.badge} name={s.name} type={s.type} size="sm" className="sm:h-9 sm:w-9" />
+          <Link href={`/schools/${s.id}`} className="group flex min-w-0 items-center gap-2.5">
+            <SchoolEmblem schoolId={s.id} badge={s.badge} name={s.name} type={s.type} size="sm" />
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <span className="truncate text-sm font-semibold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]">
                   {trSchool(s.name)}
                 </span>
                 <SchoolTypeTag type={s.type} />
-                {s.scoreMinRange2026 && (
-                  <span className="hidden text-xs font-medium text-[var(--c-accent)] sm:inline">
-                    {t('含总分录取线', 'Cutoffs available')}
-                  </span>
-                )}
               </div>
               <p className="tnum mt-0.5 truncate text-xs text-[var(--c-muted-fg)]">
-                <span>{trCity(s.location)}</span>
-                <span className="mx-1.5 text-[var(--c-border-strong)]" aria-hidden>/</span>
-                <span>{t(`${s.latestMajorCount} 个招生专业`, `${s.latestMajorCount} majors`)}</span>
-                <span className="hidden sm:inline">
-                  <span className="mx-1.5 text-[var(--c-border-strong)]" aria-hidden>/</span>
-                  {tuition}
-                </span>
+                {trCity(s.location)} · {t(`${s.latestMajorCount} 专业`, `${s.latestMajorCount} majors`)}
+                <span className="hidden xl:inline"> · {tuition}</span>
               </p>
             </div>
           </Link>
@@ -100,29 +93,29 @@ export function HomeSchoolBoard({
       },
     },
     {
-      title: t('2026 计划', '2026 Quota'),
+      title: t('计划', 'Quota'),
       dataIndex: 'latestPlan',
       key: 'latestPlan',
       align: 'right',
-      width: 100,
+      width: 80,
       sorter: (a, b) => ((a?.latestPlan ?? -1) - (b?.latestPlan ?? -1)),
       render: (val: number | null) => <span className="tnum font-semibold text-[var(--c-fg)]">{fmt(val)}</span>,
     },
     {
-      title: t('2026 报名', '2026 Apps'),
+      title: t('报名', 'Apps'),
       dataIndex: 'latestApplicants',
       key: 'latestApplicants',
       align: 'right',
-      width: 104,
+      width: 84,
       sorter: (a, b) => ((a?.latestApplicants ?? -1) - (b?.latestApplicants ?? -1)),
       render: (val: number | null) => <span className="tnum text-[var(--c-fg-sub)]">{fmt(val)}</span>,
     },
     {
-      title: t('计划/报名', 'Quota/App'),
+      title: t('计划/报名', 'Ratio'),
       dataIndex: 'latestPlanRate',
       key: 'latestPlanRate',
       align: 'right',
-      width: 104,
+      width: 88,
       sorter: (a, b) => ((a?.latestPlanRate ?? 999) - (b?.latestPlanRate ?? 999)),
       render: (val: number | null) => (
         <span className={cn('tnum font-semibold', getRateTextClass(val))}>
@@ -133,39 +126,40 @@ export function HomeSchoolBoard({
   ];
 
   return (
-    <section aria-labelledby="home-school-board-title" className="civic-card overflow-hidden">
-      <div className="civic-panel-head">
-        <h2 id="home-school-board-title" className="text-base font-bold text-[var(--c-fg)]">
-          {t('在招高校实录速览', 'Active Universities Overview')}
+    <div aria-labelledby="home-school-board-title" className="space-y-3">
+      <div className="section-head">
+        <h2 id="home-school-board-title" className="text-base font-semibold text-[var(--c-fg)] sm:text-lg">
+          {t('在招高校速览', 'Active Universities')}
         </h2>
-        <ActionLink href="/schools" className="hidden sm:inline-flex">
+        <ActionLink href="/schools" className="text-xs sm:text-sm">
           {t(`全部 ${totalLabelCount} 所院校`, `All ${totalLabelCount} Schools`)}
         </ActionLink>
       </div>
 
-      <div>
+      <div className="civic-card overflow-hidden">
         <EditorialTabs
           size="small"
           activeKey={tab}
           onChange={(k) => setTab(k as BoardTab)}
           ariaLabel={t('院校榜单切换', 'University Board Tabs')}
           className="px-4 sm:px-5"
+          extra={<RateLegendTip label={t('色阶', 'Legend')} className="hidden sm:inline-flex" />}
           items={[
-            { key: 'public', label: t(`公办本科 (${publicCount})`, `Public (${publicCount})`) },
-            { key: 'private', label: t(`热门民办 (${privateCount})`, `Private (${privateCount})`) },
-            { key: 'competitive', label: t('竞争最热', 'Most Competitive') },
-            { key: 'largest', label: t('招生规模榜', 'Largest Quota') },
+            { key: 'public', label: t(`公办 (${publicCount})`, `Public (${publicCount})`) },
+            { key: 'private', label: t(`民办 (${privateCount})`, `Private (${privateCount})`) },
+            { key: 'competitive', label: t('竞争最热', 'Tightest') },
+            { key: 'largest', label: t('规模最大', 'Largest') },
           ]}
         />
 
         <div key={tab} className="soft-fade">
-          {/* 移动端紧凑堆叠列表：完整呈现计划数与计划/报名比，零横向溢出 */}
+          {/* 移动端紧凑堆叠列表 */}
           <ul className="divide-y divide-[var(--c-border)] sm:hidden">
             {list.map((s) => (
               <li key={s.id}>
                 <Link
                   href={`/schools/${s.id}`}
-                  className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-3 transition-colors active:bg-[var(--c-surface)]"
+                  className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-2.5 transition-colors active:bg-[var(--c-surface)]"
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-2.5">
                     <SchoolEmblem schoolId={s.id} badge={s.badge} name={s.name} type={s.type} size="sm" />
@@ -177,7 +171,7 @@ export function HomeSchoolBoard({
                         <SchoolTypeTag type={s.type} className="shrink-0" />
                       </div>
                       <p className="tnum mt-0.5 truncate text-xs text-[var(--c-muted-fg)]">
-                        {trCity(s.location)} / {t(`${s.latestMajorCount} 个专业`, `${s.latestMajorCount} majors`)}
+                        {trCity(s.location)} · {t(`${s.latestMajorCount} 专业`, `${s.latestMajorCount} majors`)}
                       </p>
                     </div>
                   </div>
@@ -204,20 +198,7 @@ export function HomeSchoolBoard({
             />
           </div>
         </div>
-
-        <div className="border-t border-[var(--c-border)] bg-[var(--c-bg)] px-4 py-2.5 sm:px-5">
-          <RateLegend />
-        </div>
-
-        <div className="flex border-t border-[var(--c-border)] sm:hidden">
-          <ActionLink
-            href="/schools"
-            className="flex min-h-[44px] w-full justify-center gap-1 bg-[var(--c-card)] hover:bg-[var(--c-surface)]"
-          >
-            {t(`查看全部 ${totalLabelCount} 所招生院校`, `View All ${totalLabelCount} Universities`)}
-          </ActionLink>
-        </div>
       </div>
-    </section>
+    </div>
   );
 }

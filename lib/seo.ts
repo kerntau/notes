@@ -12,7 +12,7 @@ export type FaqEntry = {
 
 export const SITE_NAME = '2027 湖北专升本招考实录';
 export const SITE_SHORT_NAME = '2027 湖北专升本';
-export const SITE_DEFAULT_TITLE = '2027 湖北专升本招考实录';
+export const SITE_DEFAULT_TITLE = '2027 湖北专升本招考实录 · 院校专业与分数线查询';
 export const SITE_DESCRIPTION =
   '2027 湖北专升本招考实录：湖北省普通专升本一站式公益查询平台，按教育部高职目录查可报本科专业，收录 53 所院校（2026 在招 48 所）历年招生计划、网报人数、计划报名比、最低录取分数线、考试科目教材与政策趋势。';
 
@@ -81,9 +81,11 @@ type PageMetadataOptions = {
   ogTitle?: string;
   ogDescription?: string;
   ogImage?: string;
+  type?: 'website' | 'article';
+  robots?: Metadata['robots'];
 };
 
-/** 生成统一规范的页面 Metadata（含 canonical、keywords、OpenGraph 与 Twitter 卡片）。 */
+/** 生成统一规范的页面 Metadata（含 canonical、keywords、OpenGraph、Twitter 卡片与 robots）。 */
 export function buildPageMetadata({
   path,
   title,
@@ -92,24 +94,28 @@ export function buildPageMetadata({
   ogTitle,
   ogDescription,
   ogImage,
+  type = 'website',
+  robots,
 }: PageMetadataOptions): Metadata {
   const url = absoluteUrl(path);
   const resolvedOgTitle = ogTitle ?? (title ? `${title} · ${SITE_NAME}` : SITE_DEFAULT_TITLE);
   const resolvedOgDesc = ogDescription ?? description;
   const images = ogImage
-    ? [{ url: absoluteUrl(ogImage), alt: resolvedOgTitle }]
+    ? [{ url: absoluteUrl(ogImage), width: 1200, height: 630, alt: resolvedOgTitle }]
     : [getDefaultOgImage()];
 
   return {
     ...(title ? { title } : {}),
     description,
     keywords: Array.from(new Set([...keywords, '2027湖北专升本', '湖北专升本'])),
+    ...(robots ? { robots } : {}),
     alternates: {
       canonical: url,
     },
     openGraph: {
-      type: 'website',
+      type,
       locale: 'zh_CN',
+      alternateLocale: ['en_US'],
       siteName: SITE_NAME,
       url,
       title: resolvedOgTitle,
@@ -120,7 +126,7 @@ export function buildPageMetadata({
       card: 'summary_large_image',
       title: resolvedOgTitle,
       description: resolvedOgDesc,
-      images: images.map((img) => img.url),
+      images: images.map((img) => ({ url: img.url, alt: img.alt })),
     },
   };
 }
@@ -171,7 +177,7 @@ export function buildWebSiteJsonLd() {
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: `${absoluteUrl('/schools/')}?q={search_term_string}`,
+        urlTemplate: `${absoluteUrl('/eligible/')}?major={search_term_string}`,
       },
       'query-input': 'required name=search_term_string',
     },
@@ -235,6 +241,60 @@ export function buildBreadcrumbJsonLd(items: Array<{ name: string; path: string 
       name: item.name,
       item: absoluteUrl(item.path),
     })),
+  };
+}
+
+export function buildWebApplicationJsonLd(options: {
+  name: string;
+  path: string;
+  description: string;
+  dateModified?: string;
+}) {
+  const url = absoluteUrl(options.path);
+  const homeUrl = absoluteUrl('/');
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    '@id': `${url}#webapp`,
+    name: options.name,
+    url,
+    description: options.description,
+    applicationCategory: 'EducationalApplication',
+    operatingSystem: 'All',
+    isAccessibleForFree: true,
+    inLanguage: 'zh-Hans',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'CNY',
+    },
+    publisher: { '@id': `${homeUrl}#organization` },
+    isPartOf: { '@id': `${homeUrl}#website` },
+    ...(options.dateModified ? { dateModified: options.dateModified } : {}),
+  };
+}
+
+export function buildArticleJsonLd(options: {
+  headline: string;
+  path: string;
+  description: string;
+  dateModified?: string;
+}) {
+  const url = absoluteUrl(options.path);
+  const homeUrl = absoluteUrl('/');
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    '@id': `${url}#article`,
+    headline: options.headline,
+    description: options.description,
+    mainEntityOfPage: url,
+    image: absoluteUrl('/og-image.png'),
+    inLanguage: 'zh-Hans',
+    author: { '@id': `${homeUrl}#organization` },
+    publisher: { '@id': `${homeUrl}#organization` },
+    isPartOf: { '@id': `${homeUrl}#website` },
+    ...(options.dateModified ? { dateModified: options.dateModified } : {}),
   };
 }
 
@@ -314,6 +374,7 @@ export function buildSchoolJsonLd(
             url,
             name: `${entity.name}专升本招考档案`,
             inLanguage: 'zh-Hans',
+            isPartOf: { '@id': `${absoluteUrl('/')}#website` },
             dateModified: options.dateModified,
           },
         }
@@ -394,6 +455,7 @@ export function buildMajorJsonLd(
             url,
             name: `湖北专升本 · ${entity.name}`,
             inLanguage: 'zh-Hans',
+            isPartOf: { '@id': `${absoluteUrl('/')}#website` },
             dateModified: options.dateModified,
           },
         }

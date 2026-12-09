@@ -48,7 +48,7 @@ export function EditorialTabs({
           ref={listRef}
           role="tablist"
           aria-label={ariaLabel}
-          className="scroll-x-thin flex items-center gap-4 pr-5 [mask-image:linear-gradient(to_right,#000_calc(100%-22px),transparent)] sm:gap-6 sm:pr-0 sm:[mask-image:none]"
+          className="scroll-x-thin flex items-center gap-4 pr-5 [mask-image:linear-gradient(to_right,#000_calc(100%-22px),transparent)] sm:gap-5 lg:gap-6 lg:pr-0 lg:[mask-image:none]"
         >
           {items.map((item) => {
             const active = item.key === activeKey;
