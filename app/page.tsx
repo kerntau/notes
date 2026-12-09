@@ -119,7 +119,6 @@ export default function HomePage() {
                 publicSchools: latest.publicSchools,
                 privateSchools: latest.privateSchools,
                 planTotal: latest.planTotal,
-                planRegularPublic: latest.planRegularPublic,
                 applicantsTotal: latest.applicantsTotal,
                 admitRatePublic: latest.admitRatePublic,
                 admitRatePrivate: latest.admitRatePrivate,
@@ -135,7 +134,6 @@ export default function HomePage() {
         slimAnnual={slimAnnual}
         timeline2027={insights.timeline2027}
         topMajors2026={insights.topMajors2026}
-        guidance2027={insights.guidance2027}
         faqs={HOME_FAQS}
       />
     </>

@@ -1,8 +1,8 @@
 'use client';
 
 // 首页主视图（现代产品质感 · 深浅交替分段通栏 + 零空洞 Bento 网格）：
-// Band 1：深海藏青沉浸首屏 Hero（反白大标题 + 纯白悬浮查可报台 + 磨砂玻璃 4 格基准指标条）
-// Band 2：浅纸灰 12 栏 Bento 核心区（左在招高校速览 7 栏 | 右湖北分布图 + 热门前 6 本科专业 5 栏，严丝合缝等高）
+// Band 1：左文右景实景校园风景图 Hero（极简无框倒计时 + 反白主标题 + 靠左主查询台）+ 下方纯白通栏 4 格基准指标带
+// Band 2：浅纸灰 12 栏 Bento 核心区（左在招高校速览 7 栏 | 右湖北分布图 + 热门前 6 本科专业 5 栏，等高配平）
 // Band 3：纯白通栏趋势与动态区（左十年招生趋势 7 栏 | 右省厅文件与招考动态 5 栏，严格等高）
 // Band 4：浅纸灰 2027 备考路线图 Bento 卡片网格 + 底部极简折叠 FAQ
 
@@ -36,7 +36,6 @@ export type HomeContentProps = {
     publicSchools?: number | null;
     privateSchools?: number | null;
     planTotal?: number | null;
-    planRegularPublic?: number | null;
     applicantsTotal?: number | null;
     admitRatePublic?: number | null;
     admitRatePrivate?: number | null;
@@ -59,7 +58,6 @@ export type HomeContentProps = {
     privateSchools: number;
     planRegular: number;
   }[];
-  guidance2027: { tag: string; title: string; body: string }[];
   faqs: FaqEntry[];
 };
 

@@ -316,10 +316,7 @@ async function cached<T>(rel: string): Promise<T> {
 
 export const loadSchools = () => cached<SchoolEntity[]>('schools.json');
 export const loadMajors = () => cached<MajorEntity[]>('majors.json');
-export const loadAnnual = () => cached<AnnualRow[]>('annual.json');
-export const loadTransitions = () => cached<TransitionRow[]>('transitions.json');
-export const loadInsights = () => cached<SiteInsights>('insights.json');
-export const loadVocationalCatalog = () => cached<VocationalCatalog>('vocational.json');
+const loadVocationalCatalog = () => cached<VocationalCatalog>('vocational.json');
 
 let vocationalIndexP: Promise<VocationalIndex> | null = null;
 export function loadVocationalIndex(): Promise<VocationalIndex> {

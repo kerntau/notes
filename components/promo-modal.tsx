@@ -13,7 +13,7 @@ import { useI18n } from '@/lib/i18n';
 import { withBase } from '@/lib/zsb/base-path';
 
 export const AUTHOR_WECHAT = 'ouoinaa';
-export const SHOP_URL = 'https://wzyp.cn/item/wstzio';
+const SHOP_URL = 'https://wzyp.cn/item/wstzio';
 
 export type PromoTab = 'preview' | 'cover' | 'wechat';
 
@@ -21,17 +21,8 @@ const WIDGET_DISMISSED_KEY = 'zsb_c_promo_widget_dismissed_v1';
 const COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
 const OPEN_EVENT = 'zsb:open-promo-modal';
 
-/** 精准识别考试科目是否涉及 C 语言 */
-export function isCLanguageCourse(course?: string | null): boolean {
-  if (!course) return false;
-  const text = course.trim();
-  if (!text) return false;
-  if (/c\+\+|c#|python|java|javascript|vb/i.test(text)) return false;
-  return /c\s*语言|(?<![a-z])c\s*程序设计|高级语言程序设计/i.test(text);
-}
-
-/** 从站内任意位置按需唤起高清试读与下单弹窗 */
-export function openPromoModal(tab: PromoTab = 'preview') {
+/** 按需唤起高清试读与下单弹窗 */
+function openPromoModal(tab: PromoTab = 'preview') {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent<PromoTab>(OPEN_EVENT, { detail: tab }));
   }
@@ -125,7 +116,7 @@ export function PromoDrawerCard({ onOpen }: { onOpen?: () => void }) {
 }
 
 /** 全站右下角零占位悬浮挂件：默认轻巧胶囊，桌面端悬停弹出精简详情卡，点击直达高清试读弹窗，可随时关闭 */
-export function PromoFloatingWidget() {
+function PromoFloatingWidget() {
   const { t } = useI18n();
   const [visible, setVisible] = useState(false);
   const [expanded, setExpanded] = useState(false);

@@ -242,44 +242,6 @@ html[data-elder='true'] {
   }
 }
 
-@keyframes mapArcPulse {
-  0% {
-    stroke-dashoffset: 240;
-    opacity: 0;
-  }
-  18% {
-    opacity: 0.9;
-  }
-  82% {
-    opacity: 0.9;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
-}
-
-@keyframes mapBeaconBreath {
-  0% {
-    transform: scale(0.85);
-    opacity: 0.55;
-  }
-  100% {
-    transform: scale(2.25);
-    opacity: 0;
-  }
-}
-
-.map-arc-pulse {
-  animation: mapArcPulse 2.4s var(--ease-out) infinite;
-}
-
-.map-beacon-ring {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: mapBeaconBreath 2.6s var(--ease-out) infinite;
-}
-
 @layer components {
   .soft-reveal {
     animation: softReveal 220ms var(--ease-out) both;
@@ -403,52 +365,6 @@ html[data-elder='true'] {
       box-shadow: var(--shadow-card-hover);
       transform: translateY(-1px);
     }
-  }
-
-  /* 政务面板顶眉（统一紧凑高度与对齐） */
-  .civic-panel-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--c-border);
-  }
-  .civic-panel-head a {
-    min-height: 28px;
-    padding-top: 0;
-    padding-bottom: 0;
-  }
-  @media (min-width: 640px) {
-    .civic-panel-head {
-      padding: 13px 20px;
-    }
-  }
-
-  /* 荆楚烟岚山峦水墨通栏报头背景（亮/暗双模式自适应） */
-  .civic-masthead {
-    position: relative;
-    z-index: 45;
-    background: linear-gradient(180deg, #eef4fc 0%, #f7fafe 62%, #ffffff 100%);
-  }
-  html[data-theme='dark'] .civic-masthead {
-    background: linear-gradient(180deg, #111927 0%, #151e2d 65%, #161c26 100%);
-  }
-
-  /* 政务报头深藏青主标题（暗色切为亮墨白） */
-  .civic-brand-title {
-    color: var(--c-navy-deep);
-  }
-  html[data-theme='dark'] .civic-brand-title {
-    color: #eef3fb;
-  }
-
-  /* 政务主导航激活态（深藏青实底 + 纯白字，无多余底边彩条） */
-  .civic-nav-active {
-    background: var(--c-navy-deep);
-    color: #ffffff;
-    font-weight: 600;
   }
 
   /* 移动端横向轻滑条 */
@@ -592,8 +508,4 @@ html[data-theme-transition='circle']::view-transition-old(root) {
 
 html[data-theme-transition='circle']::view-transition-new(root) {
   z-index: 9999;
-}
-
-.cq-box {
-  container-type: inline-size;
 }

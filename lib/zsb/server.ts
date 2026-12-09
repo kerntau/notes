@@ -68,7 +68,7 @@ export const readAnnual = () => read<AnnualRow[]>('annual.json');
 export const readTransitions = () => read<TransitionRow[]>('transitions.json');
 export const readInsights = () => read<SiteInsights>('insights.json');
 export const readVocationalCatalog = () => read<VocationalCatalog>('vocational.json');
-export const readPlansByYear = (year: number) => read<PlanRow[]>(`plans/${year}.json`);
+const readPlansByYear = (year: number) => read<PlanRow[]>(`plans/${year}.json`);
 
 export function findSchool(id: string) {
   return readSchools().find((s) => s.id === id);
@@ -78,7 +78,7 @@ export function findMajor(id: string) {
   return readMajors().find((m) => m.id === id);
 }
 
-export function readSchoolPlans(schoolId: string, year: number): PlanRow[] {
+function readSchoolPlans(schoolId: string, year: number): PlanRow[] {
   return readPlansByYear(year)
     .filter((r) => r.schoolId === schoolId)
     .sort((a, b) => (b.planTotalNum ?? -1) - (a.planTotalNum ?? -1));
@@ -94,7 +94,7 @@ export function readSchoolPlansByYears(schoolId: string, years: number[]): Recor
   return out;
 }
 
-export function readMajorPlans(majorId: string, year: number): PlanRow[] {
+function readMajorPlans(majorId: string, year: number): PlanRow[] {
   return readPlansByYear(year)
     .filter((r) => r.majorId === majorId)
     .sort((a, b) => (b.planTotalNum ?? -1) - (a.planTotalNum ?? -1));
