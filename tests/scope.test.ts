@@ -67,14 +67,4 @@ describe('确定性报考范围解析与教育部标准目录匹配', () => {
     expect(normalizeName('护理学（涉外）')).toBe('护理学');
     expect(normalizeName('520201护理')).toBe('护理');
   });
-
-  it('兼容同专业“技术/学”后缀差异，但杜绝跨专业子串误匹配（如动物药学≠药学、电子商务≠跨境电子商务）', () => {
-    expect(matchScope(parseScope('护理学、助产学'), '护理')).toBe('yes');
-    expect(matchScope(parseScope('中药制药技术'), '中药制药')).toBe('yes');
-    expect(matchScope(parseScope('药学'), '动物药学')).toBe('no');
-    expect(matchScope(parseScope('药学'), '中药学')).toBe('no');
-    expect(matchScope(parseScope('跨境电子商务'), '电子商务')).toBe('no');
-    expect(matchScope(parseScope('广告艺术设计'), '艺术设计')).toBe('no');
-    expect(matchScope(parseScope('大数据技术'), '生态环境大数据技术')).toBe('no');
-  });
 });

@@ -4,22 +4,15 @@
 // 脱离 Lucide 单线框 + 淡彩方框的模板感，采用国内一线工具站常见的双色实面几何叠层风格。
 
 import { useState } from 'react';
-import { useI18n } from '@/lib/i18n';
-import { useUiSettings } from '@/lib/ui-settings';
 import { withBase } from '@/lib/zsb/base-path';
 import { cn } from './cn';
 
-function fallbackAbbr(name: string, maxChars = 2): string {
+function fallbackAbbr(name: string): string {
   const clean = name.trim().replace(/^(湖北|武汉)/, '');
-  return (clean.length >= maxChars ? clean : name.trim()).slice(0, maxChars);
+  return (clean.length >= 2 ? clean : name.trim()).slice(0, 2);
 }
 
-function toWebpSrc(src: string | null): string | null {
-  if (!src) return null;
-  return /\.(?:jpe?g|png)$/i.test(src) ? src.replace(/\.(?:jpe?g|png)$/i, '.webp') : null;
-}
-
-/** 高校真实校徽组件：优先加载 WebP 校徽，失败自动降级原图或文字缩写。 */
+/** 高校真实校徽组件：加载 public/badges/<schoolId>.jpg，加载失败自动降级。 */
 export function SchoolEmblem({
   schoolId,
   badge,
@@ -27,7 +20,6 @@ export function SchoolEmblem({
   type,
   size = 'md',
   className,
-  transitionName,
 }: {
   schoolId?: string | null;
   badge?: string | null;
@@ -35,18 +27,13 @@ export function SchoolEmblem({
   type?: string | null;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
-  /** View Transitions API 共享元素标识（仅在同页唯一的院校卡片/详情头图传入）。 */
-  transitionName?: string;
 }) {
-  const { t, trSchool } = useI18n();
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const src = badge
     ? withBase(badge)
     : schoolId
       ? withBase(`/badges/${schoolId}.jpg`)
       : null;
-  const failed = Boolean(src && failedSrc === src);
-  const webpSrc = toWebpSrc(src);
 
   const box =
     size === 'xs' ? 'h-6 w-6'
@@ -64,25 +51,21 @@ export function SchoolEmblem({
   if (src && !failed) {
     return (
       <span
-        style={transitionName ? { viewTransitionName: transitionName } : undefined}
         className={cn(
-          'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--c-border)] bg-white select-none',
+          'relative inline-flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--c-border)] bg-[var(--c-card)] align-middle leading-none select-none',
           box,
           pad,
           className,
         )}
       >
-        <picture className="h-full w-full">
-          {webpSrc && <source srcSet={webpSrc} type="image/webp" />}
-          <img
-            src={src}
-            alt={t(`${name}校徽`, `${trSchool(name)} emblem`)}
-            loading="lazy"
-            decoding="async"
-            onError={() => setFailedSrc(src)}
-            className="h-full w-full rounded-full object-contain"
-          />
-        </picture>
+        <img
+          src={src}
+          alt={`${name}校徽`}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+          className="block h-full w-full rounded-full object-contain object-center"
+        />
       </span>
     );
   }
@@ -92,16 +75,16 @@ export function SchoolEmblem({
     <span
       aria-hidden
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full border font-semibold select-none',
+        'inline-flex aspect-square shrink-0 items-center justify-center rounded-full border align-middle font-semibold leading-none tracking-tight select-none',
         box,
-        size === 'xl' ? 'text-sm' : 'text-xs',
+        size === 'xs' ? 'text-[9px]' : size === 'xl' ? 'text-sm' : 'text-[11px]',
         isPublic
-          ? 'border-[var(--c-emerald)]/50 bg-[var(--c-card)] text-[var(--c-emerald)]'
+          ? 'border-[var(--c-emerald)]/30 bg-[var(--c-emerald-soft)] text-[var(--c-emerald)]'
           : 'border-[var(--c-border-strong)] bg-[var(--c-surface)] text-[var(--c-fg-sub)]',
         className,
       )}
     >
-      {fallbackAbbr(name, size === 'xs' ? 1 : 2)}
+      {fallbackAbbr(name)}
     </span>
   );
 }
@@ -341,16 +324,6 @@ function DuotoneGlyph({
   );
 }
 
-const P_DARK: Record<string, { primary: string; secondary: string }> = {
-  '#1c5bd6': { primary: '#7eb0ff', secondary: '#243a63' },
-  '#0e7490': { primary: '#38bdf8', secondary: '#1c3b4c' },
-  '#0f8564': { primary: '#34d399', secondary: '#1a3d35' },
-  '#d13b5c': { primary: '#fb7185', secondary: '#4a2330' },
-  '#d46b17': { primary: '#fbbf24', secondary: '#45341c' },
-  '#4e54c8': { primary: '#a5b4fc', secondary: '#292e57' },
-  '#3b4a63': { primary: '#94a3b8', secondary: '#283244' },
-};
-
 /** 门类小图标（用于学科筛选标签，无外框）。 */
 export function CategoryGlyph({
   category,
@@ -361,14 +334,12 @@ export function CategoryGlyph({
   size?: number;
   active?: boolean;
 }) {
-  const { isDark } = useUiSettings();
   const spec = CATEGORY_SPEC[category] ?? DEFAULT_SPEC;
-  const darkPair = isDark ? P_DARK[spec.primary] : undefined;
   return (
     <DuotoneGlyph
       glyph={spec.glyph}
-      primary={active ? '#ffffff' : (darkPair?.primary ?? spec.primary)}
-      secondary={active ? 'rgba(255,255,255,0.45)' : (darkPair?.secondary ?? spec.secondary)}
+      primary={active ? '#ffffff' : spec.primary}
+      secondary={active ? 'rgba(255,255,255,0.45)' : spec.secondary}
       size={size}
     />
   );
@@ -386,15 +357,13 @@ export function MajorCategoryBadge({
   size?: 'xs' | 'sm' | 'md' | 'lg';
   className?: string;
 }) {
-  const { isDark } = useUiSettings();
   const spec = resolveSpec(name, category);
-  const darkPair = isDark ? P_DARK[spec.primary] : undefined;
   const px = size === 'xs' ? 18 : size === 'sm' ? 22 : size === 'lg' ? 36 : 32;
   return (
     <DuotoneGlyph
       glyph={spec.glyph}
-      primary={darkPair?.primary ?? spec.primary}
-      secondary={darkPair?.secondary ?? spec.secondary}
+      primary={spec.primary}
+      secondary={spec.secondary}
       size={px}
       className={className}
     />

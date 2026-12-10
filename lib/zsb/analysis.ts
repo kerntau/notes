@@ -1,8 +1,7 @@
 // 择校分析与专业格局诊断聚合引擎：报录比四梯队、同考科目最大公约数、考试结构杠杆、学费×竞争度分层与避坑预警。
 
-import type { Locale } from '@/lib/ui-settings';
 import type { AnnualRow } from './data';
-import { getRateLegendItems, type RateLevel } from './metrics';
+import { RATE_LEGEND_ITEMS, type RateLevel } from './metrics';
 import { cleanCourse, type QueryItem } from './query';
 import { classifyUnmatchedScope, parseScope } from './scope';
 
@@ -45,6 +44,14 @@ export type RateTierStat = {
   privateCount: number;
 };
 
+const TIER_DEFS: { level: RateLevel; label: string; dotClass: string }[] = [
+  { level: 'tight', label: RATE_LEGEND_ITEMS[0].label, dotClass: RATE_LEGEND_ITEMS[0].dotClass },
+  { level: 'moderate', label: RATE_LEGEND_ITEMS[1].label, dotClass: RATE_LEGEND_ITEMS[1].dotClass },
+  { level: 'relaxed', label: RATE_LEGEND_ITEMS[2].label, dotClass: RATE_LEGEND_ITEMS[2].dotClass },
+  { level: 'surplus', label: RATE_LEGEND_ITEMS[3].label, dotClass: RATE_LEGEND_ITEMS[3].dotClass },
+  { level: 'none', label: '未公布报名', dotClass: 'bg-[var(--c-border-strong)]' },
+];
+
 export function classifyRateTier(ratePct: number | null | undefined): RateLevel {
   if (typeof ratePct !== 'number' || !Number.isFinite(ratePct)) return 'none';
   if (ratePct >= 100) return 'surplus';
@@ -54,17 +61,9 @@ export function classifyRateTier(ratePct: number | null | undefined): RateLevel 
 }
 
 /** 统计计划条目在全站统一四梯队报录比（及未公布）中的分布。 */
-export function buildRateTiers(items: QueryItem[], locale: Locale = 'zh'): RateTierStat[] {
-  const legend = getRateLegendItems(locale);
-  const defs: { level: RateLevel; label: string; dotClass: string }[] = [
-    { level: 'tight', label: legend[0].label, dotClass: legend[0].dotClass },
-    { level: 'moderate', label: legend[1].label, dotClass: legend[1].dotClass },
-    { level: 'relaxed', label: legend[2].label, dotClass: legend[2].dotClass },
-    { level: 'surplus', label: legend[3].label, dotClass: legend[3].dotClass },
-    { level: 'none', label: locale === 'en' ? 'Apps N/A' : '未公布报名', dotClass: 'bg-[var(--c-border-strong)]' },
-  ];
+export function buildRateTiers(items: QueryItem[]): RateTierStat[] {
   const buckets = new Map<RateLevel, RateTierStat>(
-    defs.map((d) => [
+    TIER_DEFS.map((d) => [
       d.level,
       { ...d, count: 0, seats: 0, publicCount: 0, privateCount: 0 },
     ]),
@@ -77,7 +76,7 @@ export function buildRateTiers(items: QueryItem[], locale: Locale = 'zh'): RateT
     if (item.row.type === '公办') b.publicCount += 1;
     else b.privateCount += 1;
   }
-  return defs.map((d) => buckets.get(d.level)!);
+  return TIER_DEFS.map((d) => buckets.get(d.level)!);
 }
 
 export type CourseCluster = {
@@ -208,8 +207,7 @@ function summarizeBucket(
 }
 
 /** 考试结构杠杆分析：卷面总分与英语权重、专业课门数、是否考高数。 */
-export function buildExamStructureStats(items: QueryItem[], locale: Locale = 'zh') {
-  const en = locale === 'en';
+export function buildExamStructureStats(items: QueryItem[]) {
   const score200 = items.filter((i) => i.row.examTotalScoreNum === 200);
   const score220to250 = items.filter(
     (i) => i.row.examTotalScoreNum != null && i.row.examTotalScoreNum >= 220 && i.row.examTotalScoreNum <= 250,
@@ -226,22 +224,22 @@ export function buildExamStructureStats(items: QueryItem[], locale: Locale = 'zh
     scoreTiers: [
       summarizeBucket(
         'score200',
-        en ? '200 pts · English-Heavy' : '200 分 · 高英语权重',
-        en ? 'English (100 pts) makes up 50%—strongly favors top English scorers' : '英语 100 分占 50%，英语优势考生显著占优',
+        '200 分 · 高英语权重',
+        '英语 100 分占 50%，英语优势考生显著占优',
         score200,
         { englishWeight: 'high' },
       ),
       summarizeBucket(
         'score250',
-        en ? '220–250 pts · Balanced' : '220–250 分 · 均衡型',
-        en ? 'English is 40%–45%—balanced between English and major exam' : '英语占 40%–45%，英语与专业课双科均衡发力',
+        '220–250 分 · 均衡型',
+        '英语占 40%–45%，英语与专业课双科均衡发力',
         score220to250,
         { englishWeight: 'mid' },
       ),
       summarizeBucket(
         'score300',
-        en ? '300–400 pts · Major-Led' : '300–400 分 · 专业课主导',
-        en ? 'English is only 25%–33%—favors strong major-course candidates' : '英语仅占 25%–33%，适合专业课强、英语一般考生',
+        '300–400 分 · 专业课主导',
+        '英语仅占 25%–33%，适合专业课强、英语一般考生',
         score300plus,
         { englishWeight: 'low' },
       ),
@@ -249,15 +247,15 @@ export function buildExamStructureStats(items: QueryItem[], locale: Locale = 'zh
     courseCountTiers: [
       summarizeBucket(
         'course1',
-        en ? '1 Major Exam' : '1 门专业课',
-        en ? 'Shorter prep scope—focus on one core textbook and problem set' : '备考战线短，集中突破单科核心教材与大题',
+        '1 门专业课',
+        '备考战线短，集中突破单科核心教材与大题',
         oneCourse,
         { courseCount: '1' },
       ),
       summarizeBucket(
         'course2',
-        en ? '2 Major Exams' : '2 门专业课',
-        en ? 'Usually higher total score with greater weight on major subjects' : '通常总分更高，专业课分值权重更大',
+        '2 门专业课',
+        '通常总分更高，专业课分值权重更大',
         twoCourses,
         { courseCount: '2' },
       ),
@@ -265,15 +263,15 @@ export function buildExamStructureStats(items: QueryItem[], locale: Locale = 'zh
     mathTiers: [
       summarizeBucket(
         'noMath',
-        en ? 'No Advanced Math' : '不考高数',
-        en ? 'Skips calculus/engineering math—focuses on theory or coding' : '避开高等数学/工程数学，聚焦专业理论或编程实务',
+        '不考高数',
+        '避开高等数学/工程数学，聚焦专业理论或编程实务',
         noMath,
         { excludeMath: '1' },
       ),
       summarizeBucket(
         'withMath',
-        en ? 'Includes Advanced Math' : '考高等数学',
-        en ? 'Requires solid calculus calculation and written problem skills' : '需重点夯实微积分/高数计算与解答题基础',
+        '考高等数学',
+        '需重点夯实微积分/高数计算与解答题基础',
         withMath,
         { course: '高等数学' },
       ),
@@ -295,8 +293,7 @@ export type TuitionTierSummary = {
 };
 
 /** 竞争度 × 学费梯度画像（公办低学费冲刺 / 高性价比民办 / 宽松保底）。 */
-export function buildTuitionCompetitionTiers(items: QueryItem[], locale: Locale = 'zh'): TuitionTierSummary[] {
-  const en = locale === 'en';
+export function buildTuitionCompetitionTiers(items: QueryItem[]): TuitionTierSummary[] {
   const summarize = (
     key: TuitionTierSummary['key'],
     title: string,
@@ -329,22 +326,22 @@ export function buildTuitionCompetitionTiers(items: QueryItem[], locale: Locale 
   return [
     summarize(
       'public',
-      en ? 'Public Low-Tuition Reach' : '公办低学费冲刺',
-      en ? 'Typically ¥4,000–5,850/yr—best value but sharpest competition' : '普通类学费多为 4,000–5,850 元/年，性价比最高但竞争最集中',
+      '公办低学费冲刺',
+      '普通类学费多为 4,000–5,850 元/年，性价比最高但竞争最集中',
       publicPool,
       (a, b) => (b.row.planRatePct ?? -1) - (a.row.planRatePct ?? -1) || (b.plan ?? 0) - (a.plan ?? 0),
     ),
     summarize(
       'valuePrivate',
-      en ? 'Value Private (≤ ¥20k/yr)' : '高性价比民办（≤ 2.0 万元/年）',
-      en ? 'Published private tuition ≤ ¥20,000/yr—balances budget and odds' : '已公布学费不超过 2 万元/年的民办选项，兼顾预算与上岸确定性',
+      '高性价比民办（≤ 2.0 万元/年）',
+      '已公布学费不超过 2 万元/年的民办选项，兼顾预算与上岸确定性',
       valuePrivatePool,
       (a, b) => (b.row.planRatePct ?? -1) - (a.row.planRatePct ?? -1) || (a.row.tuitionNum ?? 99999) - (b.row.tuitionNum ?? 99999),
     ),
     summarize(
       'relaxed',
-      en ? 'Relaxed / Safety Net (Ratio ≥ 65%)' : '宽松 / 足额保底（报录比 ≥ 65%）',
-      en ? 'Higher admission odds; ≥100% surplus programs often fill via floor pass' : '首轮报录比相对宽松，其中 ≥100% 报名不足计划更易过线录满',
+      '宽松 / 足额保底（报录比 ≥ 65%）',
+      '首轮报录比相对宽松，其中 ≥100% 报名不足计划更易过线录满',
       relaxedPool,
       (a, b) => (b.row.planRatePct ?? -1) - (a.row.planRatePct ?? -1) || (b.plan ?? 0) - (a.plan ?? 0),
     ),

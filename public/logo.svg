@@ -1,7 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <!-- 湖北专升本招考实录 · 极简跃升实录标 -->
-  <rect x="4" y="4" width="56" height="56" rx="14" fill="#1B457D" />
-  <rect x="16" y="34" width="8" height="14" rx="2.5" fill="#93B8E8" />
-  <rect x="28" y="25" width="8" height="23" rx="2.5" fill="#D5E4F7" />
-  <rect x="40" y="16" width="8" height="32" rx="2.5" fill="#FFFFFF" />
+  <!-- 湖北专升本招考实录 · 精细跃升实录标 -->
+  <defs>
+    <linearGradient id="zsb-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2257B8" />
+      <stop offset="55%" stop-color="#19428A" />
+      <stop offset="100%" stop-color="#112E63" />
+    </linearGradient>
+    <linearGradient id="zsb-rim" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.04" />
+    </linearGradient>
+    <linearGradient id="zsb-bar1" x1="20" y1="34" x2="20" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9BC2F2" />
+      <stop offset="100%" stop-color="#76A7E6" />
+    </linearGradient>
+    <linearGradient id="zsb-bar2" x1="32" y1="25" x2="32" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DCEBFC" />
+      <stop offset="100%" stop-color="#BBD6F7" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#zsb-bg)" />
+  <rect x="4.75" y="4.75" width="54.5" height="54.5" rx="13.25" stroke="url(#zsb-rim)" stroke-width="1.5" />
+  <rect x="15.5" y="34.5" width="8.5" height="14" rx="2.5" fill="url(#zsb-bar1)" />
+  <rect x="27.75" y="25" width="8.5" height="23.5" rx="2.5" fill="url(#zsb-bar2)" />
+  <rect x="40" y="15.5" width="8.5" height="33" rx="2.5" fill="#FFFFFF" />
 </svg>

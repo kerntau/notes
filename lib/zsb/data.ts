@@ -1,8 +1,6 @@
-// 浏览器端轻量数据加载器（fetch public/data/*.json + 内存缓存 + IndexedDB 持久化缓存）。
+// 浏览器端轻量数据加载器（直接 fetch public/data/*.json + 内存缓存）。
 
 import { withBase } from './base-path';
-import { BUILD_DATA_VERSION } from './data-version';
-import { idbGet, idbPruneExceptVersion, idbSet } from './idb-cache';
 import type { PlanRow } from './query';
 import { buildVocationalIndex, type VocationalCatalog, type VocationalIndex } from './vocational';
 
@@ -26,8 +24,6 @@ export type SchoolChangesSummary = {
 export type SchoolEntity = {
   id: string;
   name: string;
-  py?: string;
-  pyInit?: string;
   badge: string | null;
   aliases: string[];
   years: number[];
@@ -68,8 +64,6 @@ export type SchoolEntity = {
 export type MajorEntity = {
   id: string;
   name: string;
-  py?: string;
-  pyInit?: string;
   code: string | null;
   majorCategory: string | null;
   years: number[];
@@ -210,102 +204,31 @@ export type SiteInsights = {
 type Manifest = { version: string; years: number[] };
 
 const BASE = withBase('/data');
-export const DATA_VERSION_STORAGE_KEY = 'zsb_2027_data_ver';
-export const DATA_VERSION_UPDATED_EVENT = 'zsb:data-version-updated';
-
 const cache = new Map<string, Promise<unknown>>();
-let activeVersion: string = BUILD_DATA_VERSION;
-let manifestValidated = false;
-let manifestCheckInflight = false;
-let prunedVersion: string | null = null;
+let manifestP: Promise<Manifest> | null = null;
 
-async function getJson<T>(url: string, mode: RequestCache = 'force-cache', retries = 1): Promise<T> {
-  let lastErr: unknown;
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    try {
-      const res = await fetch(url, { cache: mode });
-      if (!res.ok) throw new Error(`加载失败 (${res.status}): ${url}`);
-      return (await res.json()) as T;
-    } catch (err) {
-      lastErr = err;
-      if (attempt < retries) {
-        await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
-      }
-    }
-  }
-  throw lastErr;
+async function getJson<T>(url: string, mode: RequestCache = 'force-cache'): Promise<T> {
+  const res = await fetch(url, { cache: mode });
+  if (!res.ok) throw new Error(`加载失败 (${res.status}): ${url}`);
+  return (await res.json()) as T;
 }
 
-/** 校验远端 manifest.json 版本号：同步更新 IndexedDB 缓存空间，并在检测到新数据包时广播更新事件。 */
-export function revalidateDataManifest(): void {
-  if (typeof window === 'undefined' || manifestCheckInflight) return;
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-  manifestCheckInflight = true;
-
-  getJson<Manifest>(`${BASE}/manifest.json`, 'no-cache', 0)
-    .then((m) => {
-      if (!m?.version) return;
-      const prevStored = (() => {
-        try {
-          return window.localStorage.getItem(DATA_VERSION_STORAGE_KEY);
-        } catch {
-          return null;
-        }
-      })();
-
-      const hasRemoteUpdate =
-        (prevStored !== null && prevStored !== m.version) ||
-        (prevStored === null && m.version !== BUILD_DATA_VERSION);
-
-      activeVersion = m.version;
-      if (prunedVersion !== m.version) {
-        prunedVersion = m.version;
-        void idbPruneExceptVersion(m.version);
-      }
-      try {
-        window.localStorage.setItem(DATA_VERSION_STORAGE_KEY, m.version);
-      } catch {}
-
-      if (hasRemoteUpdate) {
-        window.dispatchEvent(new CustomEvent<string>(DATA_VERSION_UPDATED_EVENT, { detail: m.version }));
-      }
-    })
-    .catch(() => {
-      // 离线或弱网时保持使用构建期版本，不阻塞业务请求
-    })
-    .finally(() => {
-      manifestCheckInflight = false;
+async function getVersion(): Promise<string> {
+  if (!manifestP) {
+    manifestP = getJson<Manifest>(`${BASE}/manifest.json`, 'no-cache').catch((e) => {
+      manifestP = null;
+      throw e;
     });
-}
-
-/** 后台非阻塞校验 manifest.json：首屏直接使用构建内联版本号实现 0 RTT 瞬时读取，同时兼容远端热更数据包。 */
-function scheduleManifestRevalidation(): void {
-  if (manifestValidated || typeof window === 'undefined') return;
-  manifestValidated = true;
-  if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(() => revalidateDataManifest(), { timeout: 2500 });
-  } else {
-    setTimeout(() => revalidateDataManifest(), 300);
   }
-}
-
-function getVersionSync(): string {
-  scheduleManifestRevalidation();
-  return activeVersion;
+  return (await manifestP).version;
 }
 
 async function cached<T>(rel: string): Promise<T> {
-  const v = getVersionSync();
+  const v = await getVersion();
   const key = `${v}:${rel}`;
   let p = cache.get(key);
   if (!p) {
-    p = (async () => {
-      const fromIdb = await idbGet<T>(key);
-      if (fromIdb !== null) return fromIdb;
-      const fresh = await getJson<T>(`${BASE}/${rel}?v=${v}`);
-      void idbSet(key, fresh);
-      return fresh;
-    })().catch((e) => {
+    p = getJson<T>(`${BASE}/${rel}?v=${v}`).catch((e) => {
       cache.delete(key);
       throw e;
     });
@@ -316,7 +239,10 @@ async function cached<T>(rel: string): Promise<T> {
 
 export const loadSchools = () => cached<SchoolEntity[]>('schools.json');
 export const loadMajors = () => cached<MajorEntity[]>('majors.json');
-const loadVocationalCatalog = () => cached<VocationalCatalog>('vocational.json');
+export const loadAnnual = () => cached<AnnualRow[]>('annual.json');
+export const loadTransitions = () => cached<TransitionRow[]>('transitions.json');
+export const loadInsights = () => cached<SiteInsights>('insights.json');
+export const loadVocationalCatalog = () => cached<VocationalCatalog>('vocational.json');
 
 let vocationalIndexP: Promise<VocationalIndex> | null = null;
 export function loadVocationalIndex(): Promise<VocationalIndex> {

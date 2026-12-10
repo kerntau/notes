@@ -52,7 +52,7 @@ function splitItems(text: string): string[] {
       if (part.length < 2 || part.length > 24) return false;
       if (/\d/.test(part)) return false;
       if (/^(报考|考生|须|应|需|要求|条件|材料|以上|其中|同时|相同|相近|相关|不限|原则上)/.test(part)) return false;
-      if (/(?:大类|专业类|门类|类|相同或相近|相近|相关)$/.test(part)) return false;
+      if (/(大类|专业类|门类|相同或相近|相近|相关|理工类|文史类|工学类|经管类)$/.test(part)) return false;
       return true;
     });
 }
@@ -102,19 +102,13 @@ export type MatchDetail = {
   reason: string | null;
 };
 
-function stripMinorAffix(normName: string): string {
-  return normName.replace(/^高职/, '').replace(/(?:技术|学)$/, '');
-}
-
 function matchesNameExact(items: string[], candidate: string): boolean {
   const target = normalizeName(candidate);
   if (target.length < 2) return false;
-  const targetCore = stripMinorAffix(target);
   for (const item of items) {
     const name = normalizeName(item);
     if (name.length < 2) continue;
-    if (name === target) return true;
-    if (targetCore.length >= 2 && stripMinorAffix(name) === targetCore) return true;
+    if (name === target || name.includes(target) || target.includes(name)) return true;
   }
   return false;
 }

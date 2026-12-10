@@ -1,8 +1,6 @@
 'use client';
 
-import { Inbox } from 'lucide-react';
-import { useI18n } from '@/lib/i18n';
-import { Banner } from './banner';
+import { Alert, Empty, Tag } from 'antd';
 import { cn } from './cn';
 
 export function EmptyState({
@@ -17,23 +15,26 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn('civic-card flex flex-col items-center px-6 py-12 text-center', className)}>
-      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[var(--c-surface)] text-[var(--c-muted-fg)]">
-        <Inbox size={22} strokeWidth={1.75} aria-hidden />
-      </div>
-      <p className="mt-3.5 text-base font-semibold text-[var(--c-fg)]">{title}</p>
-      {description && (
-        <p className="mt-1.5 max-w-[56ch] text-sm leading-relaxed text-[var(--c-muted-fg)]">
-          {description}
-        </p>
-      )}
-      {action && <div className="mt-4 flex justify-center">{action}</div>}
+    <div className={cn('rounded-lg border border-[var(--c-border)] bg-[var(--c-card)] px-6 py-12 text-center', className)}>
+      <Empty
+        image={Empty.PRESENTED_IMAGE_SIMPLE}
+        description={
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-[var(--c-fg)]">{title}</p>
+            {description && (
+              <p className="mx-auto max-w-[56ch] text-xs leading-5 text-[var(--c-muted-fg)]">{description}</p>
+            )}
+          </div>
+        }
+      >
+        {action}
+      </Empty>
     </div>
   );
 }
 
 export function ErrorState({
-  title,
+  title = '数据加载失败',
   message,
   action,
   className,
@@ -43,14 +44,23 @@ export function ErrorState({
   action?: React.ReactNode;
   className?: string;
 }) {
-  const { t } = useI18n();
   return (
-    <Banner
-      type="danger"
-      title={title ?? t('数据加载失败', 'Failed to load data')}
+    <Alert
+      type="error"
+      showIcon
+      title={title}
       description={message}
       action={action}
       className={className}
     />
   );
+}
+
+/** 口径徽标：任何计划类数字旁边都要有它，写清是哪种统计口径。 */
+export function CaliberTag({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <Tag className={cn('m-0 text-xs', className)}>{children}</Tag>;
+}
+
+export function Note({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <p className={cn('text-xs leading-5 text-[var(--c-muted-fg)]', className)}>{children}</p>;
 }

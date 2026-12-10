@@ -3,22 +3,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { pinyin } from 'pinyin-pro';
-
-/** 生成用于前端毫秒级拼音/简拼检索的无音调全拼与首字母缩写。 */
-function buildPinyinFields(text) {
-  const clean = String(text ?? '').trim();
-  if (!clean) return { py: '', pyInit: '' };
-  const py = pinyin(clean, { toneType: 'none', type: 'array', nonZh: 'consecutive' })
-    .join('')
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '');
-  const pyInit = pinyin(clean, { pattern: 'first', toneType: 'none', type: 'array', nonZh: 'consecutive' })
-    .join('')
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '');
-  return { py, pyInit };
-}
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DATA = path.join(ROOT, 'content/data');
@@ -49,17 +33,15 @@ const cleanBookText = (v) => {
     .trim();
 };
 
-/** 补全原始数据缺失的专业国标代码（同名本科专业跨校/跨年标准国标代码回填 + 兜底映射）并统一后缀字母大写。 */
+/** 补全极少数原始数据缺失的专业国标代码并统一后缀字母大写（如 030101k → 030101K）。 */
 const FALLBACK_MAJOR_CODE = {
   养老服务管理: '120414T',
 };
-const inferredCodeByMajor = new Map();
-const normalizeRawCode = (code) => {
-  const raw = cleanText(code);
-  return raw ? raw.replace(/([a-z])/g, (m) => m.toUpperCase()) : null;
+const normalizeMajorCode = (code, majorName) => {
+  const raw = cleanText(code) ?? FALLBACK_MAJOR_CODE[majorName] ?? null;
+  if (!raw) return null;
+  return raw.replace(/([a-z])/g, (m) => m.toUpperCase());
 };
-const normalizeMajorCode = (code, majorName) =>
-  normalizeRawCode(code) ?? inferredCodeByMajor.get(majorName) ?? FALLBACK_MAJOR_CODE[majorName] ?? null;
 
 function parseNum(v) {
   if (v === null || v === undefined) return null;
@@ -146,26 +128,6 @@ const majorApplicantsMap = readJsonOpt('major-applicants.json', {});
 const scores2026Raw = readJsonOpt('scores-2026.json', []);
 const plansRaw = meta.majorYears.flatMap((y) => readJson(`majors/${y}.json`));
 const examsRaw = meta.examYears.flatMap((y) => readJson(`exams/${y}.json`));
-
-// 统计每个本科专业的标准国标代码（按出现频次最高者回填同年/他校未标注代码的同名专业）
-{
-  const freqByMajor = new Map();
-  for (const r of plansRaw) {
-    const mName = String(r.major ?? '').trim();
-    const c = normalizeRawCode(r.code);
-    if (!mName || !c) continue;
-    let m = freqByMajor.get(mName);
-    if (!m) {
-      m = new Map();
-      freqByMajor.set(mName, m);
-    }
-    m.set(c, (m.get(c) ?? 0) + 1);
-  }
-  for (const [mName, counts] of freqByMajor.entries()) {
-    const best = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
-    if (best) inferredCodeByMajor.set(mName, best[0]);
-  }
-}
 
 const normMatchKey = (s) =>
   String(s ?? '')
@@ -274,56 +236,6 @@ for (const s of scores2026Raw) {
   }
 }
 
-const generalizeLine = (line) => {
-  const cleaned = String(line).replace(/大学英语/g, '英语').trim();
-  const parts = cleaned.split(/[，,；;]/).map((p) => p.trim()).filter(Boolean);
-  const engParts = [];
-  const profThresholds = [];
-  let volumeNote = '';
-  for (const part of parts) {
-    const volMatch = part.match(/[（(]([^）)]*分卷[^）)]*)[）)]/);
-    if (volMatch && !volumeNote) volumeNote = volMatch[1];
-    const core = part.replace(/[（(][^）)]*[）)]/g, '').trim();
-    if (/^英语/.test(core)) {
-      engParts.push(core);
-    } else {
-      const m = core.match(/≥\s*(\d+(?:\.\d+)?)/);
-      if (m) profThresholds.push(Number(m[1]));
-    }
-  }
-  if (engParts.length && profThresholds.length) {
-    const minP = Math.min(...profThresholds);
-    const maxP = Math.max(...profThresholds);
-    const profText =
-      profThresholds.length >= 2 && minP === maxP
-        ? `专业课各≥${minP}`
-        : minP === maxP
-          ? `专业课≥${minP}`
-          : `专业课≥${minP}—${maxP}`;
-    return `${engParts[0]}，${profText}${volumeNote ? `（${volumeNote}）` : ''}`;
-  }
-  return cleaned;
-};
-
-// 对 2026 年全校采用统一单科控制线规则的院校，提取校级统一控线以补齐 scores-2026.json 未逐条列出的同校在招专业
-const uniformSchoolScore2026 = new Map();
-for (const [sid, list] of scoresBySchoolId.entries()) {
-  const genLines = [...new Set(list.map((s) => s.singleCourseLine).filter(Boolean).map(generalizeLine))];
-  const coreLines = [...new Set(genLines.map((l) => l.replace(/[（(][^）)]*[）)]/g, '').trim()))];
-  const totals = [...new Set(list.map((s) => s.totalScore).filter((n) => typeof n === 'number'))];
-  if (coreLines.length === 1 && genLines.length > 0) {
-    // 优先选用附带卷面分值说明的泛化控线（如「英语≥30，专业课≥45（150分卷）」）
-    const bestLine = [...genLines].sort((a, b) => b.length - a.length)[0];
-    uniformSchoolScore2026.set(sid, {
-      singleCourseLine: bestLine,
-      totalScore: totals.length === 1 ? totals[0] : null,
-      sourceUrl: list.find((s) => s.sourceUrl)?.sourceUrl ?? null,
-    });
-  }
-}
-const isPlaceholderExamLine = (line) =>
-  !line || /^正式录取前公布单科最低录取控制线|^普通考生总分=英语100分\+专业课/.test(String(line).trim());
-
 // 合并同校同专业同年的计划拆行，完整挂载科目、教材、单科线、题型限制、报名/录取与备注
 const addNum = (a, b) => {
   const ha = typeof a === 'number';
@@ -357,7 +269,6 @@ for (const r of plansRaw) {
       ? 'third_party'
       : null;
   const sc = scoreByKey.get(`${year}|${normMatchKey(school)}|${normMatchKey(major)}`) ?? null;
-  const uniSc = !sc && year === 2026 ? (uniformSchoolScore2026.get(schoolId) ?? null) : null;
   const admittedNum = parseNum(r.admitted) ?? sc?.regularAdmitted ?? null;
   const minScoreNum = parseNum(r.minScore) ?? sc?.regularMinScore ?? null;
 
@@ -365,9 +276,6 @@ for (const r of plansRaw) {
     const ex = examByKey.get(`${year}|${schoolId}|${major}`);
     const badgeFile = badgeManifest[schoolId] ?? null;
     const normCode = normalizeMajorCode(r.code, major);
-    const resolvedExamLine =
-      sc?.singleCourseLine ??
-      (uniSc && isPlaceholderExamLine(ex?.line) ? uniSc.singleCourseLine : (ex?.line ?? null));
     mergedPlanMap.set(key, {
       year,
       school,
@@ -404,11 +312,11 @@ for (const r of plansRaw) {
       examCourse1: cleanBookText(ex?.course1),
       examCourse2: cleanBookText(ex?.course2),
       examBooks: cleanBookText(ex?.books) ?? cleanBookText(r.books),
-      examTotalScoreNum: ex?.totalScoreNum ?? sc?.totalScore ?? uniSc?.totalScore ?? null,
+      examTotalScoreNum: ex?.totalScoreNum ?? sc?.totalScore ?? null,
       examQuestionLimit: ex?.questionLimit ?? null,
-      examLine: resolvedExamLine,
+      examLine: sc?.singleCourseLine ?? ex?.line ?? null,
       scoreNote: sc?.note ?? null,
-      scoreSourceUrl: sc?.sourceUrl ?? uniSc?.sourceUrl ?? null,
+      scoreSourceUrl: sc?.sourceUrl ?? null,
     });
   } else {
     prev.planTotalNum = addNum(prev.planTotalNum, total);
@@ -668,6 +576,36 @@ const schools = [...schoolAgg.values()].map((e) => {
   const schoolMinScores = schoolScoreList.map((s) => s.regularMinScore).filter((n) => typeof n === 'number');
   const scoreMinRange2026 = schoolMinScores.length ? [Math.min(...schoolMinScores), Math.max(...schoolMinScores)] : null;
   const uniqueScoreLines = [...new Set(schoolScoreList.map((s) => s.singleCourseLine).filter(Boolean))];
+  const generalizeLine = (line) => {
+    const cleaned = String(line).replace(/大学英语/g, '英语').trim();
+    const parts = cleaned.split(/[，,；;]/).map((p) => p.trim()).filter(Boolean);
+    const engParts = [];
+    const profThresholds = [];
+    let volumeNote = '';
+    for (const part of parts) {
+      const volMatch = part.match(/[（(]([^）)]*分卷[^）)]*)[）)]/);
+      if (volMatch && !volumeNote) volumeNote = volMatch[1];
+      const core = part.replace(/[（(][^）)]*[）)]/g, '').trim();
+      if (/^英语/.test(core)) {
+        engParts.push(core);
+      } else {
+        const m = core.match(/≥\s*(\d+(?:\.\d+)?)/);
+        if (m) profThresholds.push(Number(m[1]));
+      }
+    }
+    if (engParts.length && profThresholds.length) {
+      const minP = Math.min(...profThresholds);
+      const maxP = Math.max(...profThresholds);
+      const profText =
+        profThresholds.length >= 2 && minP === maxP
+          ? `专业课各≥${minP}`
+          : minP === maxP
+            ? `专业课≥${minP}`
+            : `专业课≥${minP}—${maxP}`;
+      return `${engParts[0]}，${profText}${volumeNote ? `（${volumeNote}）` : ''}`;
+    }
+    return cleaned;
+  };
   let scoreLine2026 = null;
   if (uniqueScoreLines.length === 1) {
     scoreLine2026 = uniqueScoreLines[0];
@@ -750,12 +688,9 @@ const schools = [...schoolAgg.values()].map((e) => {
     };
   }
 
-  const pyFields = buildPinyinFields(e.name);
   return {
     id: e.id,
     name: e.name,
-    py: pyFields.py,
-    pyInit: pyFields.pyInit,
     badge: e.badge,
     aliases: [...e.aliases].sort(),
     years,
@@ -863,12 +798,9 @@ const majors = [...majorAgg.values()].map((e) => {
     .slice(0, 3)
     .map(([name]) => name);
 
-  const pyFields = buildPinyinFields(e.name);
   return {
     id: e.id,
     name: e.name,
-    py: pyFields.py,
-    pyInit: pyFields.pyInit,
     code: e.code,
     majorCategory: e.majorCategory,
     years,
@@ -1112,14 +1044,7 @@ const write = (rel, obj) => {
   return text;
 };
 
-const rawVocCatalog = readJsonOpt('vocational-catalog.json', { source: '', count: 0, items: [] });
-const vocationalCatalog = {
-  ...rawVocCatalog,
-  items: (rawVocCatalog.items ?? []).map((it) => ({
-    ...it,
-    ...buildPinyinFields(it.name),
-  })),
-};
+const vocationalCatalog = readJsonOpt('vocational-catalog.json', { source: '', count: 0, items: [] });
 
 const hash = crypto.createHash('sha256');
 hash.update(write('schools.json', schools));
@@ -1135,14 +1060,8 @@ for (const y of meta.majorYears) {
 }
 
 const version = hash.digest('hex').slice(0, 10);
-fs.writeFileSync(
-  path.join(ROOT, 'lib/zsb/data-version.ts'),
-  `// 由 scripts/build-site-data.mjs 自动生成，请勿手改。\nexport const BUILD_DATA_VERSION = '${version}';\n`,
-  'utf8',
-);
 write('manifest.json', {
   version,
-  generatedAt: meta.generatedAt ?? null,
   years: meta.majorYears,
   counts: {
     schools: schools.length,
@@ -1153,96 +1072,6 @@ write('manifest.json', {
     transitions: transitions.length,
   },
 });
-
-// 生成 AI 搜索 / GEO 标准索引文件 public/llms.txt，数据与站点构建严格同源。
-const rawSiteOrigin = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  process.env.CF_PAGES_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '') ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '') ||
-  'https://cot.wiki'
-).trim();
-const siteOrigin = (/^https?:\/\//i.test(rawSiteOrigin) ? rawSiteOrigin : `https://${rawSiteOrigin}`).replace(/\/+$/, '');
-const rawBasePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
-const basePath = rawBasePath && rawBasePath !== '/' ? `/${rawBasePath.replace(/^\/+|\/+$/g, '')}` : '';
-const pageUrl = (p) => `${siteOrigin}${basePath}${p}`;
-
-const latestAnnual = annual[annual.length - 1] ?? null;
-const activePublicSchools = schools
-  .filter((s) => s.isActive2026 && s.type === '公办')
-  .sort((a, b) => (b.latestPlan ?? 0) - (a.latestPlan ?? 0));
-const activePrivateSchools = schools
-  .filter((s) => s.isActive2026 && s.type !== '公办')
-  .sort((a, b) => (b.latestPlan ?? 0) - (a.latestPlan ?? 0));
-const topActiveMajors = majors
-  .filter((m) => m.isActive2026)
-  .sort((a, b) => (b.latestPlan ?? 0) - (a.latestPlan ?? 0))
-  .slice(0, 30);
-
-const llmsLines = [
-  '# 2027 湖北专升本招考实录',
-  '',
-  `> 湖北省普通专升本一站式公益招考查询与分析平台（${pageUrl('/')}），整理自湖北省教育厅及各招生高校公开简章与公示名单，收录 2016—2026 年共 ${schools.length} 所历年院校（2026 在招 ${activePublicSchools.length + activePrivateSchools.length} 所：公办 ${activePublicSchools.length} 所、民办 ${activePrivateSchools.length} 所）、${majors.length} 个本科专业、${vocationalCatalog.items.length} 个教育部高职专科目录及历年招生计划、网报人数、计划报名比、考试科目、参考教材与分数线。`,
-  '',
-  '## 核心页面与功能',
-  `- [首页概览](${pageUrl('/')}): 2027 备考倒计时、湖北省 17 地市高校分布地图、2026 全省核心数据概览与高频专科直达。`,
-  `- [按专科查可报专业](${pageUrl('/eligible/')}): 按教育部 2021 高职专科目录匹配「明确可报」「所属大类覆盖」「不限专业」三类计划，支持筛选学费、英语权重、同考科目与参考教材。`,
-  `- [择校分析与备选梯度](${pageUrl('/analysis/')}): 针对湖北「1 校 1 专业」单志愿与双单科 30% 控制线规则，生成赛道公办占比基准、同考专业课备选池、扩缩招与改纲预警。`,
-  `- [湖北专升本院校库](${pageUrl('/schools/')}): 全部 ${schools.length} 所历年招生高校完整档案（含 2026 在招 ${activePublicSchools.length + activePrivateSchools.length} 所及历年停招院校）。`,
-  `- [本科招生专业库](${pageUrl('/majors/')}): ${majors.length} 个本科专业按学科门类索引，对比公办/民办校数与高频专业课。`,
-  `- [历年趋势与 2027 政策参考](${pageUrl('/trends/')}): 2016—2026 招生人数/报录比/补录走势、2026 全省 48 校单科控制线与湖北师范大学 15 专业最低录取分数线、39 条院校变迁记录与 11 年省教育厅文件档案。`,
-  '',
-  '## 2026 全省招考核心基准与 2027 研判',
-  ...(latestAnnual
-    ? [
-        `- 2026 年全省共 ${latestAnnual.schoolsTotal} 所本科高校招生（公办 ${latestAnnual.publicSchools} 所、民办 ${latestAnnual.privateSchools} 所），总计划 ${latestAnnual.planTotal} 人，网报总人数 ${latestAnnual.applicantsTotal} 人。`,
-        `- 2026 年公办普通计划占比 ${latestAnnual.publicSharePct}%，公办参考录取率 ${latestAnnual.admitRatePublic}%，民办参考录取率 ${latestAnnual.admitRatePrivate}%；普通考生补录计划 ${latestAnnual.suppPlan} 人（补录仅按英语单科成绩排序）。`,
-      ]
-    : []),
-  ...insights.guidance2027.map((g) => `- **${g.title}（${g.tag}）**: ${g.body}`),
-  '',
-  `## 2026 在招公办本科高校（${activePublicSchools.length} 所）`,
-  ...activePublicSchools.map((s) => {
-    const metaParts = [
-      s.location ? `城市：${s.location}` : null,
-      s.latestMajorCount ? `招生专业 ${s.latestMajorCount} 个` : null,
-      s.latestPlan != null ? `2026 计划 ${s.latestPlan} 人` : null,
-      s.latestApplicants != null ? `网报 ${s.latestApplicants} 人` : null,
-      s.latestPlanRate != null ? `计划报名比 ${s.latestPlanRate}%` : null,
-      s.scoreMinRange2026 ? `最低录取分 ${s.scoreMinRange2026[0]}—${s.scoreMinRange2026[1]} 分` : null,
-    ].filter(Boolean);
-    return `- [${s.name}](${pageUrl(`/schools/${s.id}/`)}): ${metaParts.join('，')}`;
-  }),
-  '',
-  `## 2026 在招民办本科高校（${activePrivateSchools.length} 所）`,
-  ...activePrivateSchools.map((s) => {
-    const metaParts = [
-      s.location ? `城市：${s.location}` : null,
-      s.latestPlan != null ? `2026 计划 ${s.latestPlan} 人` : null,
-      s.latestPlanRate != null ? `计划报名比 ${s.latestPlanRate}%` : null,
-    ].filter(Boolean);
-    return `- [${s.name}](${pageUrl(`/schools/${s.id}/`)}): ${metaParts.join('，')}`;
-  }),
-  '',
-  '## 2026 热门本科招生专业（Top 30）',
-  ...topActiveMajors.map((m) => {
-    const parts = [
-      m.majorCategory ? `${m.majorCategory}类` : null,
-      `${m.latestSchoolCount} 校（公办 ${m.latestPublicSchools} / 民办 ${m.latestPrivateSchools}）`,
-      m.latestPlan != null ? `2026 计划 ${m.latestPlan} 人` : null,
-      m.latestPlanRate != null ? `计划报名比 ${m.latestPlanRate}%` : null,
-      m.topCourses.length ? `常见专业课：${m.topCourses.slice(0, 3).join('、')}` : null,
-    ].filter(Boolean);
-    return `- [${m.name}](${pageUrl(`/majors/${m.id}/`)}): ${parts.join('，')}`;
-  }),
-  '',
-  '## 数据口径与版权说明',
-  `- 数据更新时间：${meta.generatedAt ?? '2026-11-26'}（构建版本 ${version}）`,
-  '- 权威来源：湖北省教育厅官网、湖北省普通专升本报名平台（zsb.e21.cn）及各招生高校公开简章与公示名单。',
-  '- 索引文件：' + `${pageUrl('/sitemap.xml')} · ${pageUrl('/robots.txt')}`,
-  '',
-];
-fs.writeFileSync(path.join(ROOT, 'public/llms.txt'), llmsLines.join('\n'), 'utf8');
 
 console.log('site data built', {
   version,

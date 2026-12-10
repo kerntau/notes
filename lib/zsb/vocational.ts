@@ -4,8 +4,6 @@
 export type VocationalMajor = {
   code: string;
   name: string;
-  py?: string;
-  pyInit?: string;
   categoryCode: string;
   category: string;
   classCode: string;

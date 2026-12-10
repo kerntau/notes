@@ -10,7 +10,6 @@ next-env.d.ts
 # Generated BI publish layer and worker
 /public/data/
 /public/workers/
-/public/llms.txt
 
 # Fumadocs generated content
 .source
@@ -19,10 +18,6 @@ next-env.d.ts
 /build
 .docusaurus
 .cache-loader
-
-# Playwright artifacts
-/test-results/
-/playwright-report/
 
 # Misc
 .DS_Store

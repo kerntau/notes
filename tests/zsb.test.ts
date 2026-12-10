@@ -7,7 +7,6 @@ import {
   buildTuitionCompetitionTiers,
 } from '@/lib/zsb/analysis';
 import { buildGuidanceMetrics, getRateVisual } from '@/lib/zsb/metrics';
-import { scoreFuzzyMatch } from '@/lib/zsb/fuzzy-match';
 import {
   buildItems,
   cleanCourse,
@@ -114,14 +113,6 @@ describe('zsb query engine', () => {
 
     const midEng = runQuery(items, { ...INITIAL_FILTERS, englishWeight: 'mid' });
     expect(midEng.list.map((i) => i.row.schoolId)).toEqual(['sch_b']);
-
-    // 专业课与关键词过滤兼容空白差异与专业代码检索
-    const rowsWithSpacedCourse: PlanRow[] = [
-      { ...ROWS[3], code: '080902', examCourse1: '《C 语言程序设计》' },
-    ];
-    const spacedItems = buildItems(rowsWithSpacedCourse, 2026, 'regular', '', VOC_INDEX);
-    expect(runQuery(spacedItems, { ...INITIAL_FILTERS, courseQuery: 'c语言' }).list).toHaveLength(1);
-    expect(runQuery(spacedItems, { ...INITIAL_FILTERS, keyword: '080902' }).list).toHaveLength(1);
   });
 });
 
@@ -166,13 +157,5 @@ describe('zsb analysis & metrics', () => {
     const verify = buildScopeVerificationList(items, '');
     expect(verify.vague.map((i) => i.row.schoolId)).toEqual(['sch_c']);
     expect(verify.unavailable.map((i) => i.row.schoolId)).toEqual(['sch_e']);
-  });
-
-  it('支持拼音首字母、全拼与中文跳字容错检索', () => {
-    const py = { py: 'hubeishifandaxue', pyInit: 'hbsfdx' };
-    expect(scoreFuzzyMatch('hbsf', '湖北师范大学', [], py)).toBeGreaterThan(60);
-    expect(scoreFuzzyMatch('hubeishifan', '湖北师范大学', [], py)).toBeGreaterThan(50);
-    expect(scoreFuzzyMatch('湖师大', '湖北师范大学', [], py)).toBeGreaterThan(30);
-    expect(scoreFuzzyMatch('zzzz', '湖北师范大学', [], py)).toBe(0);
   });
 });
