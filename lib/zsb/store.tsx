@@ -29,7 +29,21 @@ export function ZsbProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setState({ ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<UserPrefs>) });
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<UserPrefs>;
+        setState({
+          juniorMajor: typeof parsed.juniorMajor === 'string' ? parsed.juniorMajor : DEFAULT_PREFS.juniorMajor,
+          track:
+            parsed.track === 'regular' ||
+            parsed.track === 'special' ||
+            parsed.track === 'veteran' ||
+            parsed.track === 'skill' ||
+            parsed.track === 'all'
+              ? parsed.track
+              : DEFAULT_PREFS.track,
+          year: typeof parsed.year === 'number' && Number.isFinite(parsed.year) ? parsed.year : DEFAULT_PREFS.year,
+        });
+      }
     } catch {}
     setReady(true);
   }, []);

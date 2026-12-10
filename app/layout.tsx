@@ -5,7 +5,9 @@ import './global.css';
 import { Providers } from './providers';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
+import { ChunkRecovery } from '@/components/chunk-recovery';
 import { PromoModalHost } from '@/components/promo-modal';
+import { CHUNK_RECOVERY_BOOT_SCRIPT } from '@/lib/chunk-recovery';
 import { withBase } from '@/lib/zsb/base-path';
 
 const inter = Inter({
@@ -89,6 +91,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <link rel="dns-prefetch" href="https://www.clarity.ms" />
         <link rel="preconnect" href="https://www.clarity.ms" crossOrigin="" />
+        <script dangerouslySetInnerHTML={{ __html: CHUNK_RECOVERY_BOOT_SCRIPT }} />
       </head>
       <body className="flex min-h-screen flex-col">
         <Providers>
@@ -97,6 +100,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <SiteHeader />
             <main id="main-content" className="min-w-0 flex-1" tabIndex={-1}>{children}</main>
             <SiteFooter />
+            <ChunkRecovery />
             <PromoModalHost />
           </div>
         </Providers>

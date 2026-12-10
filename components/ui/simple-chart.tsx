@@ -309,13 +309,15 @@ export function SimpleChart({
           chart?.resize();
         }
       });
-      ro = new ResizeObserver((entries) => {
-        const rect = entries[0]?.contentRect;
-        if (rect && rect.width > 0 && rect.height > 0) {
-          chart?.resize();
-        }
-      });
-      ro.observe(canvasRef.current);
+      if (typeof ResizeObserver !== 'undefined') {
+        ro = new ResizeObserver((entries) => {
+          const rect = entries[0]?.contentRect;
+          if (rect && rect.width > 0 && rect.height > 0) {
+            chart?.resize();
+          }
+        });
+        ro.observe(canvasRef.current);
+      }
     }).catch(() => {});
 
     return () => {

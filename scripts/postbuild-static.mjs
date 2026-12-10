@@ -32,14 +32,15 @@ for (const file of walk(OUT)) {
   const targetRel = [...parts.slice(0, prefetchIndex), `${flattened}.__PAGE__.txt`].join('/');
   if (targetRel === rel) continue;
   const target = path.join(OUT, targetRel);
-  if (fs.existsSync(target)) continue;
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.copyFileSync(file, target);
   copied += 1;
 }
 
-if (!fs.existsSync(path.join(OUT, 'eligible', '__next.eligible.__PAGE__.txt'))) {
-  console.error('postbuild: 关键 RSC 预取文件缺失（eligible）');
-  process.exit(1);
+for (const route of ['eligible', 'analysis']) {
+  if (!fs.existsSync(path.join(OUT, route, `__next.${route}.__PAGE__.txt`))) {
+    console.error(`postbuild: 关键 RSC 预取文件缺失（${route}）`);
+    process.exit(1);
+  }
 }
 console.log(`postbuild: 补齐 ${copied} 个 RSC 预取文件`);
