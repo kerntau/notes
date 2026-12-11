@@ -416,107 +416,49 @@ button:focus-visible {
   padding-bottom: max(14px, env(safe-area-inset-bottom));
 }
 
-/* 拟态厚玻璃（Liquid Glass）：高透明折射体 + 14px 黄金散景模糊 + 物理厚壁倒角高光 */
+/* 拟态玻璃 Dock：单层干净折射边，彻底消除多重描边重影 */
 .mobile-glass-dock {
   position: relative;
   isolation: isolate;
   border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.34) 0%,
-    rgba(240, 246, 255, 0.16) 48%,
-    rgba(226, 236, 252, 0.24) 100%
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(242, 247, 255, 0.28) 100%
   );
   box-shadow:
-    0 0 0 0.75px rgba(15, 37, 66, 0.11),
-    0 18px 36px -8px rgba(15, 37, 66, 0.24),
-    0 6px 14px -4px rgba(15, 37, 66, 0.12),
-    inset 0 1px 0 #ffffff,
-    inset 0 3px 6px rgba(255, 255, 255, 0.88),
-    inset 0 -3px 6px rgba(15, 37, 66, 0.13),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.72),
-    inset 2.5px 0 5px rgba(255, 255, 255, 0.55),
-    inset -2.5px 0 5px rgba(15, 37, 66, 0.06);
-}
-
-/* 对角线受光厚玻璃折射棱边 */
-.mobile-glass-dock::before {
-  content: '';
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1.5px;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 1) 0%,
-    rgba(255, 255, 255, 0.35) 32%,
-    rgba(166, 198, 255, 0.3) 64%,
-    rgba(255, 255, 255, 0.88) 100%
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-}
-
-/* 顶部曲面镜面反光带 */
-.mobile-glass-dock::after {
-  content: '';
-  pointer-events: none;
-  position: absolute;
-  top: 2px;
-  right: 20px;
-  left: 20px;
-  height: 40%;
-  border-radius: 9999px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.62) 0%,
-    rgba(255, 255, 255, 0.06) 72%,
-    rgba(255, 255, 255, 0) 100%
-  );
+    0 12px 28px -8px rgba(15, 37, 66, 0.18),
+    0 2px 8px -2px rgba(15, 37, 66, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(15, 37, 66, 0.06);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .mobile-glass-dock {
-    background: rgba(248, 250, 254, 0.94);
+    background: rgba(248, 250, 254, 0.95);
   }
 }
 
-/* 滑动凸面厚玻璃透镜（晶莹通透水滴感） */
+/* 单层平滑滑动玻璃透镜（无外描边双层圈） */
 .mobile-dock-lens {
   border-radius: 9999px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.72) 0%,
-    rgba(238, 245, 255, 0.36) 52%,
-    rgba(218, 232, 255, 0.52) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.84);
   box-shadow:
-    0 5px 14px -3px rgba(28, 91, 214, 0.22),
-    0 1px 3px rgba(15, 37, 66, 0.1),
-    inset 0 2px 3px #ffffff,
-    inset 0 -2px 4px rgba(28, 91, 214, 0.16),
-    inset 0 -0.5px 0 rgba(255, 255, 255, 0.85);
-  transition: transform 320ms cubic-bezier(0.32, 1.12, 0.42, 1);
+    0 2px 8px -2px rgba(15, 37, 66, 0.1),
+    0 1px 2px rgba(15, 37, 66, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  transition: transform 300ms cubic-bezier(0.32, 1.08, 0.42, 1);
 }
 
 /* 「更多」拟态玻璃弹出浮层 */
 .mobile-glass-popover {
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.88) 0%,
-    rgba(246, 250, 255, 0.78) 100%
-  );
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.84);
   box-shadow:
-    0 0 0 0.75px rgba(15, 37, 66, 0.08),
-    0 16px 34px -8px rgba(15, 37, 66, 0.2),
-    inset 0 1px 0 #ffffff;
+    0 14px 30px -8px rgba(15, 37, 66, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 .mobile-dock-item {
