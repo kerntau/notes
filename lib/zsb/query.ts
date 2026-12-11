@@ -1,7 +1,9 @@
 // 2027 湖北专升本查询引擎：结合教育部高职专科标准目录的确定性匹配、四类计划切换、科目清洗与多维分面统计。
 
 import { classifyUnmatchedScope, matchScopeDetail, normalizeName, parseScope, type MatchLevel } from './scope';
+import { fuzzyMatchFields } from './search';
 import { resolveJuniorMajor, type ResolvedJuniorMajor, type VocationalIndex } from './vocational';
+import type { SchoolCategory } from './data';
 
 export type Track = 'regular' | 'special' | 'veteran' | 'skill' | 'all';
 export type ExamStability = 'stable' | 'book_changed' | 'course_changed' | 'new';
@@ -30,6 +32,8 @@ export type PlanRow = {
   schoolBadge?: string | null;
   schoolPlanRate?: number | null;
   type?: string | null;
+  schoolCategory?: SchoolCategory | null;
+  schoolDormFeeRange?: [number, number] | null;
   location?: string | null;
   major: string;
   majorId: string;
@@ -91,11 +95,13 @@ export type QueryItem = {
   unmatchedKind: 'vague' | 'unavailable' | 'other' | null;
 };
 
+export type SchoolTypeFilter = 'all' | '公办' | '民办' | '独立学院';
+
 export type QueryFilters = {
   juniorMajor: string;
   track: Track;
   matchLevels: MatchKey[];
-  schoolType: 'all' | '公办' | '民办';
+  schoolType: SchoolTypeFilter;
   category: string;
   city: string;
   maxTuition: number | null;
@@ -107,6 +113,14 @@ export type QueryFilters = {
   keyword: string;
   onlyPositive: boolean;
 };
+
+/** 归一化单行记录的精确三分类（公办 / 民办 / 独立学院）。 */
+export function schoolCategoryOf(row: Pick<PlanRow, 'type' | 'schoolCategory'>): SchoolCategory {
+  if (row.schoolCategory === '公办' || row.schoolCategory === '民办' || row.schoolCategory === '独立学院') {
+    return row.schoolCategory;
+  }
+  return row.type === '公办' ? '公办' : '民办';
+}
 
 export const INITIAL_FILTERS: QueryFilters = {
   juniorMajor: '',
@@ -274,7 +288,7 @@ function testFilter(item: QueryItem, f: QueryFilters, skip?: keyof QueryFilters)
     if (item.match === 'no') return false;
     if (f.matchLevels.length && !f.matchLevels.includes(item.match)) return false;
   }
-  if (skip !== 'schoolType' && f.schoolType !== 'all' && item.row.type !== f.schoolType) return false;
+  if (skip !== 'schoolType' && f.schoolType !== 'all' && schoolCategoryOf(item.row) !== f.schoolType) return false;
   if (skip !== 'category' && f.category && item.row.majorCategory !== f.category) return false;
   if (skip !== 'city' && f.city && item.row.location !== f.city) return false;
   if (skip !== 'maxTuition' && f.maxTuition !== null) {
@@ -296,13 +310,33 @@ function testFilter(item: QueryItem, f: QueryFilters, skip?: keyof QueryFilters)
   if (skip !== 'excludeMath' && f.excludeMath && item.hasMath) return false;
   if (skip !== 'onlyPositive' && f.onlyPositive && (item.plan === null || item.plan <= 0)) return false;
   if (skip !== 'courseQuery' && f.courseQuery.trim()) {
-    const q = f.courseQuery.trim().toLowerCase();
-    const txt = [item.row.examPublicCourse, item.row.examCourse1, item.row.examCourse2].filter(Boolean).join(' ').toLowerCase();
-    if (!txt.includes(q)) return false;
+    if (
+      !fuzzyMatchFields(
+        [item.row.examPublicCourse, item.row.examCourse1, item.row.examCourse2, item.row.examBooks],
+        f.courseQuery,
+      )
+    ) {
+      return false;
+    }
   }
   if (skip !== 'keyword' && f.keyword.trim()) {
-    const q = f.keyword.trim().toLowerCase();
-    if (!item.row.school.toLowerCase().includes(q) && !item.row.major.toLowerCase().includes(q)) return false;
+    if (
+      !fuzzyMatchFields(
+        [
+          item.row.school,
+          item.row.major,
+          item.row.code,
+          item.row.location,
+          schoolCategoryOf(item.row),
+          item.row.majorCategory,
+          item.row.examCourse1,
+          item.row.examCourse2,
+        ],
+        f.keyword,
+      )
+    ) {
+      return false;
+    }
   }
   return true;
 }
@@ -310,10 +344,16 @@ function testFilter(item: QueryItem, f: QueryFilters, skip?: keyof QueryFilters)
 export type QueryDiagnostics = {
   publicRows: number;
   privateRows: number;
+  purePrivateRows: number;
+  independentRows: number;
   publicSchools: number;
   privateSchools: number;
+  purePrivateSchools: number;
+  independentSchools: number;
   publicSeats: number;
   privateSeats: number;
+  purePrivateSeats: number;
+  independentSeats: number;
   publicSeatSharePct: number | null;
   weightedRatePct: number | null;
   weightedRateSampleRows: number;
@@ -346,8 +386,9 @@ export function runQuery(items: QueryItem[], filters: QueryFilters) {
   const typePool = items.filter((item) => testFilter(item, filters, 'schoolType'));
   const typeCounts = {
     all: typePool.length,
-    公办: typePool.filter((i) => i.row.type === '公办').length,
-    民办: typePool.filter((i) => i.row.type === '民办').length,
+    公办: typePool.filter((i) => schoolCategoryOf(i.row) === '公办').length,
+    民办: typePool.filter((i) => schoolCategoryOf(i.row) === '民办').length,
+    独立学院: typePool.filter((i) => schoolCategoryOf(i.row) === '独立学院').length,
   };
 
   const cityMap = new Map<string, number>();
@@ -373,11 +414,15 @@ export function runQuery(items: QueryItem[], filters: QueryFilters) {
   const seats = list.reduce((s, i) => s + (i.plan && i.plan > 0 ? i.plan : 0), 0);
   const schools = new Set(list.map((i) => i.row.schoolId)).size;
 
-  // 结构化格局诊断指标（供顶部诊断面板使用）
-  const pubList = list.filter((i) => i.row.type === '公办');
-  const priList = list.filter((i) => i.row.type !== '公办');
+  // 结构化格局诊断指标（保留非公办汇总并细化民办与独立学院三层结构）
+  const pubList = list.filter((i) => schoolCategoryOf(i.row) === '公办');
+  const purePriList = list.filter((i) => schoolCategoryOf(i.row) === '民办');
+  const indList = list.filter((i) => schoolCategoryOf(i.row) === '独立学院');
+  const priList = list.filter((i) => schoolCategoryOf(i.row) !== '公办');
   const publicSeats = pubList.reduce((s, i) => s + (i.plan && i.plan > 0 ? i.plan : 0), 0);
-  const privateSeats = priList.reduce((s, i) => s + (i.plan && i.plan > 0 ? i.plan : 0), 0);
+  const purePrivateSeats = purePriList.reduce((s, i) => s + (i.plan && i.plan > 0 ? i.plan : 0), 0);
+  const independentSeats = indList.reduce((s, i) => s + (i.plan && i.plan > 0 ? i.plan : 0), 0);
+  const privateSeats = purePrivateSeats + independentSeats;
 
   const calcWeightedRate = (pool: QueryItem[]) => {
     let pSum = 0;
@@ -418,10 +463,16 @@ export function runQuery(items: QueryItem[], filters: QueryFilters) {
   const diagnostics: QueryDiagnostics = {
     publicRows: pubList.length,
     privateRows: priList.length,
+    purePrivateRows: purePriList.length,
+    independentRows: indList.length,
     publicSchools: new Set(pubList.map((i) => i.row.schoolId)).size,
     privateSchools: new Set(priList.map((i) => i.row.schoolId)).size,
+    purePrivateSchools: new Set(purePriList.map((i) => i.row.schoolId)).size,
+    independentSchools: new Set(indList.map((i) => i.row.schoolId)).size,
     publicSeats,
     privateSeats,
+    purePrivateSeats,
+    independentSeats,
     publicSeatSharePct: seats > 0 ? Math.round((publicSeats / seats) * 1000) / 10 : null,
     weightedRatePct: allRate.pct,
     weightedRateSampleRows: allRate.count,

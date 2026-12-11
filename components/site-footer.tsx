@@ -7,7 +7,7 @@ import { SponsorTrigger } from './sponsor-modal';
 
 export function SiteFooter() {
   return (
-    <footer className="mt-14 border-t border-[var(--c-border)] bg-[var(--c-card)] pb-[env(safe-area-inset-bottom)]">
+    <footer className="mt-14 border-t border-[var(--c-border)] bg-[var(--c-card)] pb-[calc(88px+env(safe-area-inset-bottom))] md:pb-[env(safe-area-inset-bottom)]">
       <div className="w-wide space-y-4 px-3.5 py-6 sm:px-6 sm:py-7">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2.5">

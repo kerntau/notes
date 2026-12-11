@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchScope, matchScopeDetail, normalizeName, parseScope } from '../lib/zsb/scope';
+import { classifyUnrestrictedScope, matchScope, matchScopeDetail, normalizeName, parseScope } from '../lib/zsb/scope';
 import { buildVocationalIndex, resolveJuniorMajor } from '../lib/zsb/vocational';
 
 const VOC_INDEX = buildVocationalIndex([
@@ -16,10 +16,14 @@ describe('确定性报考范围解析与教育部标准目录匹配', () => {
     expect(matchScope(parseScope('不限'), '护理')).toBe('unrestricted');
   });
 
-  it('带前置附加条件的“不限”不误判为普通不限专业', () => {
+  it('带前置附加条件的“不限”不误判为普通不限专业，且能归入附条件类别', () => {
     const cond = '1.注册公司3个月（含）以上；2.省级创新创业获奖者；以上两个条件满足其中一个，专业不限';
     expect(parseScope(cond).kind).not.toBe('unrestricted');
     expect(matchScope(parseScope(cond), '护理')).toBe('no');
+    expect(classifyUnrestrictedScope('不限专业')).toBe('strict');
+    expect(classifyUnrestrictedScope('除文化艺术大类外，不限专业')).toBe('conditional');
+    expect(classifyUnrestrictedScope(cond)).toBe('conditional');
+    expect(classifyUnrestrictedScope('计算机类')).toBe('none');
   });
 
   it('空白、未公布或纯模糊“相同或相近专业”一律不匹配', () => {

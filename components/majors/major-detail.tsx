@@ -8,7 +8,7 @@ import { ExternalLink } from 'lucide-react';
 import { loadVocationalIndex, type MajorEntity } from '@/lib/zsb/data';
 import { buildCourseClusters, buildTuitionCompetitionTiers } from '@/lib/zsb/analysis';
 import { POLICY_MARK_LINES, getRateTextClass, getRateVisual } from '@/lib/zsb/metrics';
-import { cleanCourse, computeEnglishWeight, type PlanRow, type QueryItem } from '@/lib/zsb/query';
+import { cleanCourse, computeEnglishWeight, schoolCategoryOf, type PlanRow, type QueryItem } from '@/lib/zsb/query';
 import { matchScopeDetail, parseScope } from '@/lib/zsb/scope';
 import { resolveJuniorMajor, type VocationalIndex } from '@/lib/zsb/vocational';
 import { useZsbPrefs } from '@/lib/zsb/store';
@@ -111,7 +111,7 @@ export function MajorDetail({
 
   const visible = useMemo(
     () => annotated.filter(({ row, level }) => {
-      if (typeFilter !== 'all' && row.type !== typeFilter) return false;
+      if (typeFilter !== 'all' && schoolCategoryOf(row) !== typeFilter) return false;
       if (onlyEligible && resolvedJunior && level !== 'yes' && level !== 'category' && level !== 'unrestricted') return false;
       return true;
     }),
@@ -194,13 +194,19 @@ export function MajorDetail({
         dataIndex: 'school',
         key: 'school',
         fixed: 'left',
-        width: 164,
+        width: 216,
         render: (_, row) => (
-          <Link href={`/schools/${row.schoolId}`} className="inline-flex max-w-[152px] items-center gap-1.5 font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] sm:max-w-none sm:gap-2">
+          <Link
+            href={`/schools/${row.schoolId}`}
+            title={row.school}
+            className="flex w-full min-w-0 items-center gap-1.5 font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] sm:gap-2"
+          >
             <SchoolEmblem schoolId={row.schoolId} badge={row.badge} name={row.school} type={row.type} size="xs" />
-            <span className="truncate">{row.school}</span>
+            <span className="min-w-0 truncate">{row.school}</span>
             {row.type && (
-              <Tag color={row.type === '公办' ? 'green' : 'default'} className="m-0 hidden text-xs sm:inline-block">{row.type}</Tag>
+              <Tag color={row.type === '公办' ? 'green' : 'default'} className="m-0 hidden shrink-0 whitespace-nowrap text-xs sm:inline-block">
+                {row.type}
+              </Tag>
             )}
           </Link>
         ),
@@ -450,6 +456,7 @@ export function MajorDetail({
                 { value: 'all', label: '全部' },
                 { value: '公办', label: '公办' },
                 { value: '民办', label: '民办' },
+                { value: '独立学院', label: '独立学院' },
               ]}
             />
           </div>

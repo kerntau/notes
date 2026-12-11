@@ -124,24 +124,34 @@ export function SimpleChart({
               lineStyle: { type: 'dashed' as const, width: 1.2, color: '#94a3b8' },
               label: {
                 show: true,
-                position: 'insideEndTop' as const,
-                distance: 4,
-                fontSize: 10,
+                position: 'end' as const,
+                rotate: 0,
+                distance: 6,
+                fontSize: 11,
+                fontWeight: 500 as const,
                 color: '#5c6b82',
-                backgroundColor: 'rgba(248, 250, 252, 0.92)',
-                borderColor: '#d7e0ec',
-                borderWidth: 1,
-                borderRadius: 3,
-                padding: [2, 5],
+                backgroundColor: 'rgba(248, 250, 252, 0.94)',
+                borderRadius: 4,
+                padding: [2, 6],
               },
-              data: activeMarks.map((m) => ({
-                xAxis: String(m.x),
-                lineStyle: m.color ? { color: m.color, type: 'dashed' as const, width: 1.2 } : undefined,
-                label: {
-                  formatter: m.label,
-                  color: m.color ?? '#5c6b82',
-                },
-              })),
+              data: activeMarks.map((m) => {
+                const idx = xStrings.indexOf(String(m.x));
+                const align =
+                  idx >= xStrings.length - 1
+                    ? ('right' as const)
+                    : idx <= 0
+                      ? ('left' as const)
+                      : ('center' as const);
+                return {
+                  xAxis: String(m.x),
+                  lineStyle: m.color ? { color: m.color, type: 'dashed' as const, width: 1.2 } : undefined,
+                  label: {
+                    formatter: m.label,
+                    color: m.color ?? '#5c6b82',
+                    align,
+                  },
+                };
+              }),
             }
           : activeMarks.length > 0
             ? {
@@ -160,7 +170,7 @@ export function SimpleChart({
         grid: {
           left: isNarrow ? 4 : 8,
           right: hasRightAxis ? (isNarrow ? 6 : 10) : (isNarrow ? 8 : 14),
-          top: activeMarks.length > 0 && !isNarrow ? 48 : 36,
+          top: activeMarks.length > 0 && !isNarrow ? (series.length > 1 ? 62 : 44) : 36,
           bottom: 6,
           containLabel: true,
         },

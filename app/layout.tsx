@@ -5,6 +5,7 @@ import './global.css';
 import { Providers } from './providers';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
+import { MobileDock } from '@/components/mobile-dock';
 import { ChunkRecovery } from '@/components/chunk-recovery';
 import { PromoModalHost } from '@/components/promo-modal';
 import { CHUNK_RECOVERY_BOOT_SCRIPT } from '@/lib/chunk-recovery';
@@ -100,6 +101,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <SiteHeader />
             <main id="main-content" className="min-w-0 flex-1" tabIndex={-1}>{children}</main>
             <SiteFooter />
+            <MobileDock />
             <ChunkRecovery />
             <PromoModalHost />
           </div>

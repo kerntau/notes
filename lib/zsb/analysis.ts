@@ -289,10 +289,12 @@ export type TuitionTierSummary = {
   weightedRatePct: number | null;
   surplusCount: number;
   tuitionRange: [number, number] | null;
+  estimatedTotalCostRange: [number, number] | null;
+  dormCoveredSchools: number;
   items: QueryItem[];
 };
 
-/** 竞争度 × 学费梯度画像（公办低学费冲刺 / 高性价比民办 / 宽松保底）。 */
+/** 竞争度 × 学费与住宿综合成本梯度画像（公办低学费冲刺 / 高性价比民办与独立学院 / 宽松保底）。 */
 export function buildTuitionCompetitionTiers(items: QueryItem[]): TuitionTierSummary[] {
   const summarize = (
     key: TuitionTierSummary['key'],
@@ -303,6 +305,16 @@ export function buildTuitionCompetitionTiers(items: QueryItem[]): TuitionTierSum
   ): TuitionTierSummary => {
     const sorted = [...pool].sort(sorter);
     const tuitions = sorted.map((i) => i.row.tuitionNum).filter((n): n is number => typeof n === 'number' && n > 0);
+    const totalCosts: number[] = [];
+    const dormSchools = new Set<string>();
+    for (const i of sorted) {
+      if (i.row.schoolDormFeeRange) dormSchools.add(i.row.schoolId);
+      if (typeof i.row.tuitionNum === 'number' && i.row.tuitionNum > 0) {
+        const dormMin = i.row.schoolDormFeeRange?.[0] ?? 0;
+        const dormMax = i.row.schoolDormFeeRange?.[1] ?? dormMin;
+        totalCosts.push(i.row.tuitionNum + dormMin, i.row.tuitionNum + dormMax);
+      }
+    }
     return {
       key,
       title,
@@ -313,6 +325,8 @@ export function buildTuitionCompetitionTiers(items: QueryItem[]): TuitionTierSum
       weightedRatePct: calcWeightedRate(sorted).ratePct,
       surplusCount: sorted.filter((i) => i.row.planRatePct != null && i.row.planRatePct >= 100).length,
       tuitionRange: tuitions.length ? [Math.min(...tuitions), Math.max(...tuitions)] : null,
+      estimatedTotalCostRange: totalCosts.length ? [Math.min(...totalCosts), Math.max(...totalCosts)] : null,
+      dormCoveredSchools: dormSchools.size,
       items: sorted,
     };
   };
@@ -333,8 +347,8 @@ export function buildTuitionCompetitionTiers(items: QueryItem[]): TuitionTierSum
     ),
     summarize(
       'valuePrivate',
-      '高性价比民办（≤ 2.0 万元/年）',
-      '已公布学费不超过 2 万元/年的民办选项，兼顾预算与上岸确定性',
+      '高性价比民办 / 独立学院（≤ 2.0 万元/年）',
+      '已公布学费不超过 2 万元/年的民办及独立学院选项，兼顾预算与上岸确定性',
       valuePrivatePool,
       (a, b) => (b.row.planRatePct ?? -1) - (a.row.planRatePct ?? -1) || (a.row.tuitionNum ?? 99999) - (b.row.tuitionNum ?? 99999),
     ),

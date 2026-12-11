@@ -49,6 +49,7 @@ export default function HomePage() {
     name: s.name,
     badge: s.badge,
     type: s.type,
+    schoolCategory: s.schoolCategory ?? (s.type === '公办' ? '公办' : '民办'),
     location: s.location,
     isActive2026: s.isActive2026,
     latestMajorCount: s.latestMajorCount,

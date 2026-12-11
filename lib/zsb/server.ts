@@ -2,7 +2,15 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import type { AnnualRow, MajorEntity, SchoolEntity, SiteInsights, TransitionRow } from './data';
+import type {
+  AnnualRow,
+  MajorEntity,
+  ProfileMethodology,
+  SchoolEntity,
+  SchoolProfileDetail,
+  SiteInsights,
+  TransitionRow,
+} from './data';
 import type { PlanRow } from './query';
 import type { VocationalCatalog } from './vocational';
 
@@ -27,6 +35,13 @@ export const readAnnual = () => read<AnnualRow[]>('annual.json');
 export const readTransitions = () => read<TransitionRow[]>('transitions.json');
 export const readInsights = () => read<SiteInsights>('insights.json');
 export const readVocationalCatalog = () => read<VocationalCatalog>('vocational.json');
+export const readMethodology = () => read<ProfileMethodology>('methodology.json');
+export const readSchoolProfile = (schoolId: string): SchoolProfileDetail | null => {
+  const rel = `school-profiles/${schoolId}.json`;
+  const full = path.join(DIR, rel);
+  if (!fs.existsSync(full)) return null;
+  return read<SchoolProfileDetail>(rel);
+};
 export const readPlansByYear = (year: number) => read<PlanRow[]>(`plans/${year}.json`);
 
 export function findSchool(id: string) {

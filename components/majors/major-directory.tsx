@@ -4,13 +4,15 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Button, Card, Checkbox, Input, Progress, Segmented, Select, Skeleton, Tag } from 'antd';
 import { ChevronRight, RotateCcw, Search } from 'lucide-react';
-import { loadMajors, type MajorEntity } from '@/lib/zsb/data';
+import { loadMajors, loadSearchIndex, type MajorEntity, type SearchIndexEntry } from '@/lib/zsb/data';
 import { getRateTextClass } from '@/lib/zsb/metrics';
+import { fuzzyMatchFields, scoreSearchEntry } from '@/lib/zsb/search';
 import { useEligibleSummary } from '@/lib/zsb/use-eligible-summary';
 import { useUrlParams } from '@/lib/use-url-params';
 import { CategoryGlyph, MajorCategoryBadge } from '@/components/ui/domain-badges';
 import { EmptyState, ErrorState } from '@/components/ui/feedback';
 import { RateLegend } from '@/components/ui/rate-legend';
+import { cn } from '@/components/ui/cn';
 
 const DEFAULTS = { q: '', category: '', status: 'active', sort: 'latestPlan' };
 
@@ -19,6 +21,7 @@ const fmt = (n: number | null | undefined) =>
 
 export function MajorDirectory() {
   const [rows, setRows] = useState<MajorEntity[]>([]);
+  const [searchById, setSearchById] = useState<Map<string, SearchIndexEntry>>(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [onlyEligible, setOnlyEligible] = useState(false);
@@ -27,8 +30,12 @@ export function MajorDirectory() {
 
   useEffect(() => {
     let alive = true;
-    loadMajors()
-      .then((data) => { if (alive) setRows(data); })
+    Promise.all([loadMajors(), loadSearchIndex().catch(() => null)])
+      .then(([data, idx]) => {
+        if (!alive) return;
+        setRows(data);
+        if (idx) setSearchById(new Map(idx.majors.map((m) => [m.id, m])));
+      })
       .catch((reason) => { if (alive) setError(reason instanceof Error ? reason.message : String(reason)); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -53,18 +60,29 @@ export function MajorDirectory() {
   const activeTotal = useMemo(() => rows.filter((r) => r.isActive2026).length, [rows]);
 
   const filtered = useMemo(() => {
-    const needle = params.q.trim().toLowerCase();
+    const needle = params.q.trim();
+    const scoreMap = new Map<string, number>();
     return poolByStatus
       .filter((row) => {
         if (params.category && row.majorCategory !== params.category) return false;
         if (onlyEligible && hasJunior && readySummary && !byMajor.has(row.id)) return false;
         if (needle) {
-          const haystack = [row.name, row.code, row.majorCategory, ...row.topCourses].join(' ').toLowerCase();
-          if (!haystack.includes(needle)) return false;
+          const entry = searchById.get(row.id);
+          if (entry) {
+            const hit = scoreSearchEntry(entry, needle);
+            if (!hit) return false;
+            scoreMap.set(row.id, hit.score);
+          } else if (!fuzzyMatchFields([row.name, row.code, row.majorCategory, ...row.topCourses], needle)) {
+            return false;
+          }
         }
         return true;
       })
       .sort((a, b) => {
+        if (needle && scoreMap.size > 0) {
+          const diff = (scoreMap.get(b.id) ?? 0) - (scoreMap.get(a.id) ?? 0);
+          if (diff !== 0) return diff;
+        }
         if (params.sort === 'name') return a.name.localeCompare(b.name, 'zh-CN');
         if (params.sort === 'applicants') return (b.latestApplicants ?? -1) - (a.latestApplicants ?? -1);
         if (params.sort === 'rateDesc') return (b.latestPlanRate ?? -1) - (a.latestPlanRate ?? -1);
@@ -90,13 +108,13 @@ export function MajorDirectory() {
             <Input
               allowClear
               prefix={<Search size={14} className="text-[var(--c-muted-fg)]" aria-hidden />}
-              placeholder="搜本科专业名称、专业代码或常见专业课，如：护理学、数据结构"
+              placeholder="搜本科专业名称、简称、代码或考试科目，如：计科、护理学、080901"
               value={params.q}
               onChange={(e) => update({ q: e.target.value })}
               className="w-full sm:min-w-[220px] sm:flex-1"
             />
 
-            <div className="scroll-x-thin max-w-full">
+            <div className="scroll-x-thin max-w-full shrink-0">
               <Segmented
                 value={params.status}
                 onChange={(val) => update({ status: String(val) })}
@@ -108,6 +126,7 @@ export function MajorDirectory() {
             </div>
 
             <Select
+              popupMatchSelectWidth={false}
               value={params.sort}
               options={[
                 { value: 'latestPlan', label: '按 2026 计划' },
@@ -137,30 +156,44 @@ export function MajorDirectory() {
           </div>
 
           {categoryCounts.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--c-border)] pt-3">
-              <Tag.CheckableTag
-                checked={params.category === ''}
-                onChange={() => update({ category: '' })}
-                className="tnum m-0 border border-[var(--c-border)] px-2.5 py-0.5"
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--c-border)] pt-2.5">
+              <button
+                type="button"
+                aria-pressed={params.category === ''}
+                onClick={() => update({ category: '' })}
+                className={cn(
+                  'tnum inline-flex h-7 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs transition-colors',
+                  params.category === ''
+                    ? 'border-[var(--c-accent)] bg-[var(--c-accent)] font-medium text-white'
+                    : 'border-[var(--c-border)] bg-[var(--c-card)] text-[var(--c-fg)] hover:border-[var(--c-border-strong)] hover:bg-[var(--c-bg)]',
+                )}
               >
-                <span className="inline-flex items-center whitespace-nowrap leading-5">
-                  全部门类 ({poolByStatus.length})
+                <span>全部</span>
+                <span className={cn('font-mono', params.category === '' ? 'text-white/80' : 'text-[var(--c-muted-fg)]')}>
+                  {poolByStatus.length}
                 </span>
-              </Tag.CheckableTag>
+              </button>
               {categoryCounts.map((c) => {
                 const active = params.category === c.name;
                 return (
-                  <Tag.CheckableTag
+                  <button
                     key={c.name}
-                    checked={active}
-                    onChange={() => update({ category: active ? '' : c.name })}
-                    className="tnum m-0 border border-[var(--c-border)] px-2.5 py-0.5"
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => update({ category: active ? '' : c.name })}
+                    className={cn(
+                      'tnum inline-flex h-7 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs transition-colors',
+                      active
+                        ? 'border-[var(--c-accent)] bg-[var(--c-accent)] font-medium text-white'
+                        : 'border-[var(--c-border)] bg-[var(--c-card)] text-[var(--c-fg)] hover:border-[var(--c-border-strong)] hover:bg-[var(--c-bg)]',
+                    )}
                   >
-                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap leading-5">
-                      <CategoryGlyph category={c.name} size={14} active={active} />
-                      <span>{c.name} ({c.count})</span>
+                    <CategoryGlyph category={c.name} size={15} active={active} />
+                    <span>{c.name}</span>
+                    <span className={cn('font-mono', active ? 'text-white/80' : 'text-[var(--c-muted-fg)]')}>
+                      {c.count}
                     </span>
-                  </Tag.CheckableTag>
+                  </button>
                 );
               })}
             </div>

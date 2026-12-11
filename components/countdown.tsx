@@ -43,24 +43,27 @@ export function Countdown() {
     <div
       role="timer"
       aria-label="距离 2027 年湖北专升本预计考试日倒计时"
-      className="tnum inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-white/15 bg-white/10 px-3 py-1.5 text-xs text-white/90 backdrop-blur-md sm:gap-x-3 sm:px-3.5 sm:py-2"
+      className="tnum inline-flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-white/80 sm:gap-x-3"
     >
-      <span className="font-medium text-white/80">
-        距 2027 统考
-        <span className="hidden sm:inline">（预计 {TARGET_2027.date}）</span>
+      <span className="inline-flex items-center gap-2 font-medium text-white/85">
+        <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--c-banner-gold)]" />
+        <span>
+          距 2027 统考
+          <span className="hidden text-white/65 sm:inline"> · 预计 {TARGET_2027.date}</span>
+        </span>
       </span>
       <span className="inline-flex items-baseline gap-0.5 whitespace-nowrap font-mono sm:gap-1">
         <strong className="text-base font-bold leading-none text-[var(--c-banner-gold)] sm:text-lg">{days}</strong>
-        <span className="text-white/75">天</span>
-        <strong className="ml-1 text-xs font-semibold text-white sm:text-sm">{hours}</strong>
-        <span className="text-white/65">时</span>
-        <strong className="ml-0.5 text-xs font-semibold text-white sm:text-sm">{minutes}</strong>
-        <span className="text-white/65">分</span>
-        <strong className="ml-0.5 text-xs font-semibold text-white/80 sm:text-sm">{seconds}</strong>
-        <span className="text-white/65">秒</span>
+        <span className="text-white/70">天</span>
+        <strong className="ml-1 text-xs font-semibold text-white/95 sm:text-sm">{hours}</strong>
+        <span className="text-white/55">时</span>
+        <strong className="ml-0.5 text-xs font-semibold text-white/95 sm:text-sm">{minutes}</strong>
+        <span className="text-white/55">分</span>
+        <strong className="ml-0.5 text-xs font-semibold text-white/85 sm:text-sm">{seconds}</strong>
+        <span className="text-white/55">秒</span>
       </span>
       {elapsedPct !== null && (
-        <span className="hidden border-l border-white/20 pl-3 text-white/70 sm:inline">
+        <span className="hidden border-l border-white/15 pl-3 text-white/60 sm:inline">
           备考周期已过 {elapsedPct}%
         </span>
       )}

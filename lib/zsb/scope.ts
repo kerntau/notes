@@ -95,6 +95,20 @@ export function parseScope(raw: string | null | undefined): ParsedScope {
   return { kind: 'listed', items, codes, classTerms, raw: text };
 }
 
+export type UnrestrictedKind = 'strict' | 'conditional' | 'none';
+
+/**
+ * 判断一条简章报考范围是否属于「不限专业」及是否附带除外/前置条件：
+ * - 'strict'：零门槛纯不限专业（所有专科专业均可报考）
+ * - 'conditional'：虽写不限专业，但附带除外专业大类或前置条件（如除文化艺术类外不限、注册公司/获奖等）
+ * - 'none'：非不限专业
+ */
+export function classifyUnrestrictedScope(raw: string | null | undefined): UnrestrictedKind {
+  const text = String(raw ?? '').replace(/\r?\n/g, '；').trim();
+  if (EMPTY.test(text) || !UNRESTRICTED.test(text)) return 'none';
+  return CONDITIONAL_UNRESTRICTED.test(text) ? 'conditional' : 'strict';
+}
+
 export type MatchLevel = 'yes' | 'category' | 'unrestricted' | 'no';
 
 export type MatchDetail = {

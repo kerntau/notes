@@ -2,55 +2,55 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AutoComplete, Button, Input, Segmented } from 'antd';
+import { AutoComplete, Button, Input, Segmented, Tag } from 'antd';
 import { Search } from 'lucide-react';
-import { loadMajors, loadSchools, loadVocationalIndex } from '@/lib/zsb/data';
+import { loadSearchIndex, type SearchIndexData } from '@/lib/zsb/data';
+import { MATCH_KIND_LABEL, searchEntries, type SearchHit } from '@/lib/zsb/search';
 import { useZsbPrefs } from '@/lib/zsb/store';
 import { MajorCategoryBadge, SchoolEmblem } from '@/components/ui/domain-badges';
+import { HighlightText } from '@/components/ui/highlight-text';
 
 type SearchMode = 'eligible' | 'school' | 'major';
-type JuniorHit = { name: string; meta: string };
-type EntityHit = {
-  id: string;
-  name: string;
-  sub: string;
-  kind: 'school' | 'major';
-  badge?: string | null;
-  type?: string | null;
-  category?: string | null;
-};
 
 const MODES: Record<SearchMode, { label: string; placeholder: string; btn: string }> = {
   eligible: {
     label: '查可报专业',
-    placeholder: '输入专科专业，如：护理、计算机应用技术',
+    placeholder: '输入专科专业/简称/拼音，如：护理、计应、大数会计、huli',
     btn: '查可报院校',
   },
   school: {
     label: '查招生院校',
-    placeholder: '输入湖北本科高校，如：湖北师范大学',
+    placeholder: '输入高校全称/简称/城市/拼音，如：湖师大、江大、武汉 公办',
     btn: '搜院校',
   },
   major: {
     label: '查本科专业',
-    placeholder: '输入目标本科专业，如：护理学、财务管理',
+    placeholder: '输入本科专业/简称/代码，如：计科、护理学、080901',
     btn: '搜专业',
   },
 };
 
 const HOT_BY_MODE: Record<SearchMode, string[]> = {
   eligible: ['护理', '计算机应用技术', '信息安全技术应用', '学前教育', '大数据与会计'],
-  school: ['湖北师范大学', '湖北文理学院', '湖北第二师范学院', '汉江师范学院', '武昌首义学院'],
+  school: ['湖北师范大学', '湖北文理学院', '湖北第二师范学院', '江汉大学', '武昌首义学院'],
   major: ['计算机科学与技术', '护理学', '会计学', '汉语言文学', '财务管理'],
 };
+
+function HitTag({ hit }: { hit: SearchHit }) {
+  const tag = MATCH_KIND_LABEL[hit.matchKind];
+  if (!tag) return null;
+  const label = hit.matchedTerm && (hit.matchKind === 'short_alias' || hit.matchKind === 'old_alias')
+    ? `${tag}:${hit.matchedTerm}`
+    : tag;
+  return <Tag className="m-0 shrink-0 text-xs">{label}</Tag>;
+}
 
 export function HomeSearch() {
   const router = useRouter();
   const { ready, prefs, setPrefs } = useZsbPrefs();
   const [mode, setMode] = useState<SearchMode>('eligible');
   const [text, setText] = useState('');
-  const [juniors, setJuniors] = useState<JuniorHit[]>([]);
-  const [entities, setEntities] = useState<EntityHit[]>([]);
+  const [indexData, setIndexData] = useState<SearchIndexData | null>(null);
   const loadedRef = useRef(false);
 
   useEffect(() => {
@@ -60,36 +60,12 @@ export function HomeSearch() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
-  /** 仅在用户聚焦或输入时按需载入轻量索引（不加载 1.3MB 计划明细），首屏零多余网络请求。 */
+  /** 仅在聚焦或输入时按需加载统一模糊搜索索引，首屏零多余网络请求。 */
   const ensureIndexLoaded = useCallback(() => {
     if (loadedRef.current) return;
     loadedRef.current = true;
-    Promise.all([loadSchools(), loadMajors(), loadVocationalIndex()])
-      .then(([schools, majors, vocIdx]) => {
-        setEntities([
-          ...schools.map((s) => ({
-            id: s.id,
-            name: s.name,
-            sub: [s.type, s.location, s.latestPlan ? `${s.lastYear}年 ${s.latestPlan}人` : null].filter(Boolean).join(' · '),
-            kind: 'school' as const,
-            badge: s.badge,
-            type: s.type,
-          })),
-          ...majors.map((m) => ({
-            id: m.id,
-            name: m.name,
-            sub: m.latestSchoolCount > 0 ? `2026年 ${m.latestSchoolCount} 校 · ${m.latestPlan?.toLocaleString('zh-CN') ?? '—'} 人` : `${m.schoolCount} 所院校`,
-            kind: 'major' as const,
-            category: m.majorCategory,
-          })),
-        ]);
-        setJuniors(
-          vocIdx.items.map((it) => ({
-            name: it.name,
-            meta: `${it.code} · ${it.majorClass}${it.aliases?.length ? ` · 含${it.aliases[0]}` : ''}`,
-          })),
-        );
-      })
+    loadSearchIndex()
+      .then((data) => setIndexData(data))
       .catch(() => {
         loadedRef.current = false;
       });
@@ -109,7 +85,8 @@ export function HomeSearch() {
       goEligible(item);
       return;
     }
-    const target = entities.find((e) => e.kind === mode && e.name === item);
+    const pool = mode === 'school' ? indexData?.schools : indexData?.majors;
+    const target = pool?.find((e) => e.name === item);
     if (target) {
       router.push(mode === 'school' ? `/schools/${target.id}` : `/majors/${target.id}`);
       return;
@@ -120,42 +97,69 @@ export function HomeSearch() {
   function submit(value?: string) {
     const q = (value ?? text).trim();
     if (mode === 'school') {
-      const exact = entities.find((e) => e.kind === 'school' && e.name === q);
-      if (exact) { router.push(`/schools/${exact.id}`); return; }
-      router.push(q ? `/schools/?q=${encodeURIComponent(q)}` : '/schools/');
+      if (!q) { router.push('/schools/'); return; }
+      const hits = indexData ? searchEntries(indexData.schools, q, 2) : [];
+      if (hits.length > 0 && (hits[0].matchKind === 'exact' || (hits[0].matchKind === 'short_alias' && hits[0].score >= 92))) {
+        router.push(`/schools/${hits[0].item.id}`);
+        return;
+      }
+      router.push(`/schools/?q=${encodeURIComponent(q)}`);
       return;
     }
     if (mode === 'major') {
-      const exact = entities.find((e) => e.kind === 'major' && e.name === q);
-      if (exact) { router.push(`/majors/${exact.id}`); return; }
-      router.push(q ? `/majors/?q=${encodeURIComponent(q)}` : '/majors/');
+      if (!q) { router.push('/majors/'); return; }
+      const hits = indexData ? searchEntries(indexData.majors, q, 2) : [];
+      if (hits.length > 0 && (hits[0].matchKind === 'exact' || (hits[0].matchKind === 'short_alias' && hits[0].score >= 92))) {
+        router.push(`/majors/${hits[0].item.id}`);
+        return;
+      }
+      router.push(`/majors/?q=${encodeURIComponent(q)}`);
       return;
     }
     if (!q) { router.push('/eligible/'); return; }
-    const exactSchool = entities.find((e) => e.kind === 'school' && e.name === q);
-    if (exactSchool) { router.push(`/schools/${exactSchool.id}`); return; }
+    const schoolHits = indexData ? searchEntries(indexData.schools, q, 1) : [];
+    if (schoolHits.length > 0 && (schoolHits[0].matchKind === 'exact' || (schoolHits[0].matchKind === 'short_alias' && schoolHits[0].score >= 92))) {
+      router.push(`/schools/${schoolHits[0].item.id}`);
+      return;
+    }
+    // 查可报模式：若用户输入简称/旧称精准命中唯一标准专科专业，自动规范化跳转
+    const juniorHits = indexData ? searchEntries(indexData.juniors, q, 2) : [];
+    if (juniorHits.length > 0 && (juniorHits[0].matchKind === 'exact' || juniorHits[0].matchKind === 'old_alias' || (juniorHits[0].matchKind === 'short_alias' && juniorHits[0].score >= 92 && (juniorHits.length === 1 || juniorHits[1].score < 92)))) {
+      goEligible(juniorHits[0].item.name);
+      return;
+    }
     goEligible(q);
   }
 
   const options = useMemo(() => {
-    const q = text.trim().toLowerCase();
-    if (!q) return [];
-    const groups: { label: string; options: { value: string; label: React.ReactNode; route?: string; isJunior?: boolean }[] }[] = [];
+    const q = text.trim();
+    if (!q || !indexData) return [];
+    const groups: {
+      label: string;
+      options: { value: string; label: React.ReactNode; route?: string; isJunior?: boolean }[];
+    }[] = [];
 
     if (mode === 'eligible') {
-      const jHits = juniors
-        .filter((n) => n.name.toLowerCase().includes(q) || n.meta.toLowerCase().includes(q))
-        .slice(0, 6);
+      const jHits = searchEntries(indexData.juniors, q, 6);
       if (jHits.length) {
         groups.push({
           label: '按专科专业查明确可报',
-          options: jHits.map((item) => ({
-            value: item.name,
+          options: jHits.map((hit) => ({
+            value: hit.item.name,
             isJunior: true,
             label: (
-              <div className="flex items-center justify-between gap-3 py-0.5">
-                <span className="truncate font-medium text-[var(--c-fg)]">{item.name}</span>
-                <span className="tnum hidden shrink-0 text-xs text-[var(--c-muted-fg)] sm:inline">{item.meta}</span>
+              <div className="flex items-center justify-between gap-2 py-0.5">
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <HighlightText
+                    text={hit.item.name}
+                    indices={hit.matchIndices}
+                    className="truncate font-medium text-[var(--c-fg)]"
+                  />
+                  <HitTag hit={hit} />
+                </span>
+                <span className="tnum hidden shrink-0 text-xs text-[var(--c-muted-fg)] sm:inline">
+                  {hit.item.sub}
+                </span>
               </div>
             ),
           })),
@@ -163,38 +167,46 @@ export function HomeSearch() {
       }
     }
 
-    const eHits = entities
-      .filter((e) => {
-        if (mode === 'school' && e.kind !== 'school') return false;
-        if (mode === 'major' && e.kind !== 'major') return false;
-        return e.name.toLowerCase().includes(q);
-      })
-      .slice(0, 6);
+    const entityPool =
+      mode === 'school'
+        ? indexData.schools
+        : mode === 'major'
+          ? indexData.majors
+          : [...indexData.schools, ...indexData.majors];
+    const eHits = searchEntries(entityPool, q, mode === 'eligible' ? 5 : 8);
 
     if (eHits.length) {
       groups.push({
-        label: mode === 'school' ? '直达招生院校主页' : mode === 'major' ? '直达本科专业档案' : '直达院校 / 本科专业档案',
-        options: eHits.map((e) => ({
-          value: `${e.kind}:${e.id}`,
-          route: e.kind === 'school' ? `/schools/${e.id}` : `/majors/${e.id}`,
-          label: (
-            <div className="flex items-center justify-between gap-3 py-0.5">
-              <span className="inline-flex min-w-0 items-center gap-2">
-                {e.kind === 'school' ? (
-                  <SchoolEmblem schoolId={e.id} badge={e.badge} name={e.name} type={e.type} size="xs" />
-                ) : (
-                  <MajorCategoryBadge name={e.name} category={e.category} size="xs" />
-                )}
-                <span className="truncate font-medium text-[var(--c-fg)]">{e.name}</span>
-              </span>
-              <span className="tnum hidden shrink-0 text-xs text-[var(--c-muted-fg)] sm:inline">{e.sub}</span>
-            </div>
-          ),
-        })),
+        label: mode === 'school' ? '直达招生院校档案' : mode === 'major' ? '直达本科专业档案' : '直达院校 / 本科专业档案',
+        options: eHits.map((hit) => {
+          const e = hit.item;
+          return {
+            value: `${e.kind}:${e.id}`,
+            route: e.kind === 'school' ? `/schools/${e.id}` : `/majors/${e.id}`,
+            label: (
+              <div className="flex items-center justify-between gap-2 py-0.5">
+                <span className="inline-flex min-w-0 items-center gap-2">
+                  {e.kind === 'school' ? (
+                    <SchoolEmblem schoolId={e.id} badge={e.badge} name={e.name} type={e.type} size="xs" />
+                  ) : (
+                    <MajorCategoryBadge name={e.name} category={e.category} size="xs" />
+                  )}
+                  <HighlightText
+                    text={e.name}
+                    indices={hit.matchIndices}
+                    className="truncate font-medium text-[var(--c-fg)]"
+                  />
+                  <HitTag hit={hit} />
+                </span>
+                <span className="tnum hidden shrink-0 text-xs text-[var(--c-muted-fg)] sm:inline">{e.sub}</span>
+              </div>
+            ),
+          };
+        }),
       });
     }
     return groups;
-  }, [text, mode, juniors, entities]);
+  }, [text, mode, indexData]);
 
   const current = MODES[mode];
 
@@ -255,14 +267,14 @@ export function HomeSearch() {
         </Button>
       </form>
 
-      <div className="scroll-x-thin flex items-center gap-1.5 text-xs text-white/80 sm:flex-wrap sm:gap-2">
-        <span className="shrink-0 text-white/75">热门：</span>
+      <div className="scroll-x-thin flex items-center gap-1 text-xs sm:flex-wrap sm:gap-1.5">
+        <span className="shrink-0 pr-0.5 text-white/60">热门</span>
         {HOT_BY_MODE[mode].map((item) => (
           <button
             key={item}
             type="button"
             onClick={() => runHot(item)}
-            className="shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-white/95 transition-colors hover:border-[var(--c-banner-gold)]/50 hover:bg-white/15 hover:text-[var(--c-banner-gold)]"
+            className="shrink-0 cursor-pointer whitespace-nowrap rounded-sm bg-black/20 px-2 py-0.5 text-white/88 transition-colors hover:bg-white/16 hover:text-[var(--c-banner-gold)]"
           >
             {item}
           </button>

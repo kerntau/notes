@@ -21,18 +21,116 @@ export type SchoolChangesSummary = {
   examChangedMajors: number;
 };
 
+export type SchoolCategory = '公办' | '民办' | '独立学院';
+
+export type SchoolProfileSource = {
+  title: string;
+  url: string;
+  support: string | null;
+  tier: 'official' | 'repost' | 'third_party';
+  from: 'main' | 'supp' | 'both';
+};
+
+export type SchoolProfileDetail = {
+  schoolId: string;
+  name: string;
+  schoolCategory: SchoolCategory;
+  city: string | null;
+  founded: number | null;
+  website: string | null;
+  zsbWebsite: string | null;
+  admissionsPhone: string | null;
+  phoneHours: string | null;
+  complaintContact: string | null;
+  address: string | null;
+  status: string | null;
+  confidence: '高' | '中' | '低' | null;
+  sourcesCount: number;
+  tagline: string | null;
+  highlights: string[];
+  dormFeeRange: [number, number] | null;
+  dormSummary: string | null;
+  applicationFee: string | null;
+  sections: {
+    overview: string[];
+    history: string[];
+    disciplines: string[];
+    cost: string[];
+    campus: string[];
+    admissionNotes: string[];
+    extraRestrictions: string[];
+    tips: string[];
+    discrepancyNotes: string[];
+  };
+  sources: SchoolProfileSource[];
+  updatedAt: string;
+};
+
+export type ProfileMethodology = {
+  updatedAt: string;
+  coverage: string;
+  sourceTiers: { id: string; label: string; detail: string }[];
+  missingDefinitions: { label: string; meaning: string }[];
+  principles: string[];
+};
+
+export type SearchIndexEntry = {
+  id: string;
+  kind: 'school' | 'major' | 'junior';
+  name: string;
+  sub: string;
+  code?: string | null;
+  badge?: string | null;
+  type?: string | null;
+  schoolCategory?: SchoolCategory | null;
+  category?: string | null;
+  majorClass?: string | null;
+  city?: string | null;
+  isActive?: boolean;
+  shortAliases: string[];
+  oldAliases: string[];
+  py: string;
+  pyInit: string;
+  aliasPy: string[];
+  aliasPyInit: string[];
+  extraTokens: string[];
+};
+
+export type SearchIndexData = {
+  schools: SearchIndexEntry[];
+  majors: SearchIndexEntry[];
+  juniors: SearchIndexEntry[];
+};
+
 export type SchoolEntity = {
   id: string;
   name: string;
   badge: string | null;
   aliases: string[];
+  shortAliases?: string[];
   years: number[];
   firstYear: number | null;
   lastYear: number | null;
   isActive2026: boolean;
   type: string | null;
+  schoolCategory?: SchoolCategory;
   location: string | null;
   authority: string | null;
+  founded?: number | null;
+  tagline?: string | null;
+  website?: string | null;
+  zsbWebsite?: string | null;
+  admissionsPhone?: string | null;
+  phoneHours?: string | null;
+  address?: string | null;
+  dormFeeRange?: [number, number] | null;
+  dormSummary?: string | null;
+  estimatedAnnualCostRange?: [number, number] | null;
+  applicationFee?: string | null;
+  highlights?: string[];
+  topWarnings?: string[];
+  profileConfidence?: '高' | '中' | '低' | null;
+  sourcesCount?: number;
   majorCount: number;
   latestMajorCount: number;
   planTotal: number;
@@ -172,6 +270,7 @@ export type SchoolLineRow = {
   school: string;
   badge: string | null;
   type: string | null;
+  schoolCategory?: SchoolCategory;
   location: string | null;
   totalScoreText: string;
   singleCourseLine: string;
@@ -254,6 +353,9 @@ export const loadAnnual = () => cached<AnnualRow[]>('annual.json');
 export const loadTransitions = () => cached<TransitionRow[]>('transitions.json');
 export const loadInsights = () => cached<SiteInsights>('insights.json');
 export const loadVocationalCatalog = () => cached<VocationalCatalog>('vocational.json');
+export const loadSearchIndex = () => cached<SearchIndexData>('search-index.json');
+export const loadMethodology = () => cached<ProfileMethodology>('methodology.json');
+export const loadSchoolProfile = (schoolId: string) => cached<SchoolProfileDetail>(`school-profiles/${schoolId}.json`);
 
 let vocationalIndexP: Promise<VocationalIndex> | null = null;
 export function loadVocationalIndex(): Promise<VocationalIndex> {

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Alert, Button, Card, Collapse, Input, Segmented, Skeleton, Table, Tabs, Tag } from 'antd';
+import { Alert, Button, Card, Collapse, Input, Segmented, Skeleton, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { ExternalLink, Search } from 'lucide-react';
 import {
@@ -17,10 +17,12 @@ import {
 import { buildTrackHistorySeries } from '@/lib/zsb/analysis';
 import { POLICY_MARK_LINES, buildGuidanceMetrics, getRateTextClass } from '@/lib/zsb/metrics';
 import { buildItems, type PlanRow } from '@/lib/zsb/query';
+import { fuzzyMatchFields } from '@/lib/zsb/search';
 import { useZsbPrefs } from '@/lib/zsb/store';
 import type { VocationalIndex } from '@/lib/zsb/vocational';
 import { SimpleChart } from '@/components/ui/simple-chart';
 import { MajorCategoryBadge, SchoolEmblem } from '@/components/ui/domain-badges';
+import { SectionTabs } from '@/components/ui/section-tabs';
 import { RateLegend } from '@/components/ui/rate-legend';
 import { cn } from '@/components/ui/cn';
 
@@ -99,10 +101,11 @@ export function TrendExplorer({
   const publishedMinScores = insights.scores2026?.publishedMinScores ?? [];
   const schoolLines = insights.scores2026?.schoolLines ?? [];
   const filteredSchoolLines = useMemo(() => {
-    const q = lineQuery.trim().toLowerCase();
+    const q = lineQuery.trim();
     return schoolLines.filter((s) => {
-      if (lineTypeFilter !== 'all' && s.type !== lineTypeFilter) return false;
-      if (q && !s.school.toLowerCase().includes(q) && !(s.location ?? '').toLowerCase().includes(q) && !s.singleCourseLine.toLowerCase().includes(q)) {
+      const cat = s.schoolCategory ?? (s.type === '公办' ? '公办' : '民办');
+      if (lineTypeFilter !== 'all' && cat !== lineTypeFilter) return false;
+      if (q && !fuzzyMatchFields([s.school, s.location, cat, s.singleCourseLine], q)) {
         return false;
       }
       return true;
@@ -152,14 +155,22 @@ export function TrendExplorer({
       dataIndex: 'major',
       key: 'major',
       fixed: 'left',
-      width: 164,
+      width: 236,
       render: (_, r) => (
-        <div className="inline-flex max-w-[152px] items-center gap-1.5 sm:max-w-none sm:gap-2">
+        <div className="flex w-full min-w-0 items-center gap-1.5 sm:gap-2">
           <MajorCategoryBadge name={r.major} category={r.majorCategory} size="xs" />
-          <Link href={`/majors/${r.majorId}`} className="truncate font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)]">
+          <Link
+            href={`/majors/${r.majorId}`}
+            title={r.major}
+            className="min-w-0 truncate font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)]"
+          >
             {r.major}
           </Link>
-          {r.majorCategory && <span className="hidden text-xs text-[var(--c-muted-fg)] sm:inline">{r.majorCategory}</span>}
+          {r.majorCategory && (
+            <span className="hidden shrink-0 whitespace-nowrap text-xs text-[var(--c-muted-fg)] sm:inline">
+              {r.majorCategory}
+            </span>
+          )}
         </div>
       ),
     },
@@ -208,12 +219,20 @@ export function TrendExplorer({
       dataIndex: 'school',
       key: 'school',
       fixed: 'left',
-      width: 170,
+      width: 224,
       render: (_, s) => (
-        <Link href={`/schools/${s.schoolId}`} className="inline-flex max-w-[158px] items-center gap-1.5 font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] sm:max-w-none sm:gap-2">
+        <Link
+          href={`/schools/${s.schoolId}`}
+          title={s.school}
+          className="flex w-full min-w-0 items-center gap-1.5 font-semibold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)] sm:gap-2"
+        >
           <SchoolEmblem schoolId={s.schoolId} badge={s.badge} name={s.school} type={s.type} size="xs" />
-          <span className="truncate">{s.school}</span>
-          {s.type && <Tag color={s.type === '公办' ? 'green' : 'default'} className="m-0 hidden text-xs sm:inline-block">{s.type}</Tag>}
+          <span className="min-w-0 truncate">{s.school}</span>
+          {s.type && (
+            <Tag color={s.type === '公办' ? 'green' : 'default'} className="m-0 hidden shrink-0 whitespace-nowrap text-xs sm:inline-block">
+              {s.type}
+            </Tag>
+          )}
         </Link>
       ),
     },
@@ -251,25 +270,23 @@ export function TrendExplorer({
 
   return (
     <div className="space-y-5">
-      <Card size="small" styles={{ body: { paddingBottom: 0, paddingTop: 4 } }}>
-        <Tabs
-          activeKey={sectionTab}
-          onChange={setSectionTab}
-          className="[&_.ant-tabs-nav]:mb-0"
-          tabBarExtraContent={
-            <span className="tnum hidden text-xs text-[var(--c-muted-fg)] sm:inline">
-              2016—2026 · 更新至 2026-11
-            </span>
-          }
-          items={[
-            { key: 'charts', label: '招生与竞争走势' },
-            { key: 'scores2026', label: '2026分数线与控线' },
-            { key: 'policy2026', label: '2026细则与2027研判' },
-            { key: 'transitions', label: `院校变迁 (${transitions.length})` },
-            { key: 'archive', label: '历年省厅文件 (11年)' },
-          ]}
-        />
-      </Card>
+      <SectionTabs
+        ariaLabel="政策与趋势分区"
+        activeKey={sectionTab}
+        onChange={setSectionTab}
+        extra={
+          <span className="tnum text-xs text-[var(--c-muted-fg)]">
+            2016—2026 · 更新至 2026-11
+          </span>
+        }
+        items={[
+          { key: 'charts', label: '招生与竞争走势', mobileLabel: '招考走势' },
+          { key: 'scores2026', label: '2026分数线与控线', mobileLabel: '分数控线' },
+          { key: 'policy2026', label: '2026细则与2027研判', mobileLabel: '细则研判' },
+          { key: 'transitions', label: '院校变迁', mobileLabel: '院校变迁', count: transitions.length },
+          { key: 'archive', label: '历年省厅文件', mobileLabel: '省厅文件', count: 11 },
+        ]}
+      />
 
       {sectionTab === 'charts' && (
         <div className="space-y-5">
@@ -496,8 +513,9 @@ export function TrendExplorer({
                   onChange={(v) => setLineTypeFilter(String(v))}
                   options={[
                     { value: 'all', label: `全部 (${schoolLines.length})` },
-                    { value: '公办', label: `公办 (${schoolLines.filter((s) => s.type === '公办').length})` },
-                    { value: '民办', label: `民办 (${schoolLines.filter((s) => s.type !== '公办').length})` },
+                    { value: '公办', label: `公办 (${schoolLines.filter((s) => (s.schoolCategory ?? s.type) === '公办').length})` },
+                    { value: '民办', label: `民办 (${schoolLines.filter((s) => (s.schoolCategory ?? s.type) === '民办').length})` },
+                    { value: '独立学院', label: `独立学院 (${schoolLines.filter((s) => s.schoolCategory === '独立学院').length})` },
                   ]}
                 />
                 <Input

@@ -95,18 +95,96 @@ body {
   overflow-x: clip;
 }
 
-/* 全站禁用链接下划线与移动端点击高光，统一通过色彩变化反馈交互态 */
+/* 全站彻底禁用链接下划线（含 visited/focus 与 AntD 链接按钮）及移动端点击高光，统一通过色彩反馈交互态 */
 a,
+a:link,
+a:visited,
 a:hover,
 a:focus,
-a:active {
-  text-decoration: none;
+a:focus-visible,
+a:active,
+a *,
+.ant-btn-link,
+.ant-btn-link:hover,
+.ant-btn-link:focus,
+.ant-btn-link:active {
+  text-decoration: none !important;
+  text-decoration-line: none !important;
 }
 
 a,
 button {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* 修复 Tailwind v4 Preflight 将原生 button 默认指针改为 default 的体验割裂 */
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']) {
+  cursor: pointer;
+}
+
+/* 统一收敛下拉与级联弹层字号，避免窄栏选项比上方标题更大或被生硬截断 */
+.ant-select-dropdown .ant-select-item,
+.ant-cascader-dropdown .ant-cascader-menu-item {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* 弹层滚动层级隔离（防滚到顶/底穿透带动主页面）+ 纤细浅灰滚动条 */
+.ant-select-dropdown,
+.ant-select-dropdown .rc-virtual-list-holder,
+.ant-cascader-dropdown,
+.ant-cascader-menu,
+.ant-dropdown,
+.ant-popover-inner-content,
+.ant-modal-body,
+.ant-drawer-body {
+  overscroll-behavior: contain;
+}
+
+.ant-select-dropdown .rc-virtual-list-scrollbar {
+  width: 6px !important;
+}
+.ant-select-dropdown .rc-virtual-list-scrollbar-thumb {
+  background: rgba(112, 125, 146, 0.32) !important;
+  border-radius: 9999px !important;
+}
+.ant-select-dropdown .rc-virtual-list-scrollbar-thumb:hover {
+  background: rgba(112, 125, 146, 0.55) !important;
+}
+.ant-cascader-menu {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(112, 125, 146, 0.32) transparent;
+}
+.ant-cascader-menu::-webkit-scrollbar {
+  width: 6px;
+}
+.ant-cascader-menu::-webkit-scrollbar-thumb {
+  background: rgba(112, 125, 146, 0.32);
+  border-radius: 9999px;
+}
+
+.ant-select-sm,
+.ant-select-sm .ant-select-selection-item,
+.ant-select-sm .ant-select-selection-placeholder,
+.ant-input-sm,
+.ant-input-affix-wrapper-sm,
+.ant-input-affix-wrapper-sm input {
+  font-size: 12px;
+}
+
+/* 鼠标点击不显示浏览器默认粗黑焦点框，仅键盘导航时呈现克制品牌蓝轮廓 */
+a:focus:not(:focus-visible),
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 
 /* 柔和 GPU 微动效：轻量、克制、无弹跳，自动遵守系统减弱动态偏好 */
@@ -325,4 +403,151 @@ button {
 }
 .skip-link:focus {
   transform: translateY(0);
+}
+
+/* 移动端悬浮液态玻璃 Dock 栏：克制通透、边缘折射高光、安全区自适应 */
+@media (max-width: 767px) {
+  html {
+    scroll-padding-bottom: 92px;
+  }
+}
+
+.mobile-glass-dock-shell {
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+
+/* 拟态厚玻璃（Liquid Glass）：高透明折射体 + 14px 黄金散景模糊 + 物理厚壁倒角高光 */
+.mobile-glass-dock {
+  position: relative;
+  isolation: isolate;
+  border-radius: 9999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(240, 246, 255, 0.16) 48%,
+    rgba(226, 236, 252, 0.24) 100%
+  );
+  box-shadow:
+    0 0 0 0.75px rgba(15, 37, 66, 0.11),
+    0 18px 36px -8px rgba(15, 37, 66, 0.24),
+    0 6px 14px -4px rgba(15, 37, 66, 0.12),
+    inset 0 1px 0 #ffffff,
+    inset 0 3px 6px rgba(255, 255, 255, 0.88),
+    inset 0 -3px 6px rgba(15, 37, 66, 0.13),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.72),
+    inset 2.5px 0 5px rgba(255, 255, 255, 0.55),
+    inset -2.5px 0 5px rgba(15, 37, 66, 0.06);
+}
+
+/* 对角线受光厚玻璃折射棱边 */
+.mobile-glass-dock::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(255, 255, 255, 0.35) 32%,
+    rgba(166, 198, 255, 0.3) 64%,
+    rgba(255, 255, 255, 0.88) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/* 顶部曲面镜面反光带 */
+.mobile-glass-dock::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  top: 2px;
+  right: 20px;
+  left: 20px;
+  height: 40%;
+  border-radius: 9999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.06) 72%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mobile-glass-dock {
+    background: rgba(248, 250, 254, 0.94);
+  }
+}
+
+/* 滑动凸面厚玻璃透镜（晶莹通透水滴感） */
+.mobile-dock-lens {
+  border-radius: 9999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(238, 245, 255, 0.36) 52%,
+    rgba(218, 232, 255, 0.52) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 5px 14px -3px rgba(28, 91, 214, 0.22),
+    0 1px 3px rgba(15, 37, 66, 0.1),
+    inset 0 2px 3px #ffffff,
+    inset 0 -2px 4px rgba(28, 91, 214, 0.16),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.85);
+  transition: transform 320ms cubic-bezier(0.32, 1.12, 0.42, 1);
+}
+
+/* 「更多」拟态玻璃弹出浮层 */
+.mobile-glass-popover {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(246, 250, 255, 0.78) 100%
+  );
+  box-shadow:
+    0 0 0 0.75px rgba(15, 37, 66, 0.08),
+    0 16px 34px -8px rgba(15, 37, 66, 0.2),
+    inset 0 1px 0 #ffffff;
+}
+
+.mobile-dock-item {
+  position: relative;
+  z-index: 1;
+  border-radius: 9999px;
+  color: var(--c-fg-sub);
+  transition:
+    color 180ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.mobile-dock-item:active {
+  transform: scale(0.92);
+}
+
+.mobile-dock-item-active {
+  color: var(--c-accent);
+}
+
+.mobile-dock-label {
+  font-size: 10.5px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-dock-lens,
+  .mobile-dock-item,
+  .mobile-dock-item:active {
+    transition: none;
+    transform: none;
+  }
 }

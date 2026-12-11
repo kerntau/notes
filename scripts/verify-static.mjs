@@ -19,9 +19,26 @@ const routeFile = (r) => {
 for (const r of routes) ok(Boolean(routeFile(r)), `缺少静态页面 ${r}`);
 ok(fs.existsSync(path.join(OUT, '.nojekyll')), '缺少 out/.nojekyll');
 
-for (const f of ['manifest.json', 'schools.json', 'majors.json', 'annual.json', 'transitions.json', 'insights.json', 'vocational.json', 'plans/2026.json']) {
+for (const f of ['manifest.json', 'schools.json', 'majors.json', 'annual.json', 'transitions.json', 'insights.json', 'vocational.json', 'search-index.json', 'methodology.json', 'plans/2026.json']) {
   ok(fs.existsSync(path.join(OUT, 'data', f)), `缺少静态数据 out/data/${f}`);
 }
+const profileDir = path.join(OUT, 'data', 'school-profiles');
+const profileCount = fs.existsSync(profileDir)
+  ? fs.readdirSync(profileDir).filter((f) => f.endsWith('.json')).length
+  : 0;
+ok(profileCount === 53, `院校档案 JSON 数量异常：期望 53，实际 ${profileCount}`);
+
+const majorIconDir = path.join(OUT, 'icons', 'majors');
+const majorIconCount = fs.existsSync(majorIconDir)
+  ? fs.readdirSync(majorIconDir).filter((f) => f.endsWith('.svg')).length
+  : 0;
+ok(majorIconCount === 203, `专业专属图标 SVG 数量异常：期望 203，实际 ${majorIconCount}`);
+
+const catIconDir = path.join(OUT, 'icons', 'categories');
+const catIconCount = fs.existsSync(catIconDir)
+  ? fs.readdirSync(catIconDir).filter((f) => f.endsWith('.svg')).length
+  : 0;
+ok(catIconCount === 14, `学科门类图标 SVG 数量异常：期望 14，实际 ${catIconCount}`);
 for (const asset of ['logo.svg', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png', 'badges/manifest.json']) {
   ok(fs.existsSync(path.join(OUT, asset)), `缺少静态资源 out/${asset}`);
 }

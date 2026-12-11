@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+<defs>
+<linearGradient id="bg" x1="4" y1="2" x2="36" y2="38" gradientUnits="userSpaceOnUse"><stop stop-color="#FAF2FF"/><stop offset="1" stop-color="#EEDBFE"/></linearGradient>
+<linearGradient id="fg" x1="8" y1="7" x2="32" y2="33" gradientUnits="userSpaceOnUse"><stop stop-color="#B05BF7"/><stop offset="1" stop-color="#7E22CE"/></linearGradient>
+<linearGradient id="ac" x1="8" y1="8" x2="32" y2="32" gradientUnits="userSpaceOnUse"><stop stop-color="#E9D5FF"/><stop offset="1" stop-color="#C084FC"/></linearGradient>
+<linearGradient id="gl" x1="20" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF" stop-opacity="0.72"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+</defs>
+<rect x="0" y="0" width="40" height="40" rx="10" fill="url(#bg)"/>
+<rect x="0" y="0" width="40" height="20" rx="10" fill="url(#gl)" opacity="0.5"/>
+<rect x="15.5" y="9" width="9" height="14" rx="4.5" fill="url(#fg)"/>
+<path d="M12.5 19.5a7.5 7.5 0 0 0 15 0M20 27v3.5M16 30.5h8" stroke="url(#fg)" stroke-width="2.3" stroke-linecap="round"/>
+<path d="M17.5 14h5M17.5 17.5h5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

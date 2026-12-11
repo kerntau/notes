@@ -3,15 +3,15 @@ import { EligibleExplorer } from '@/components/eligible/eligible-explorer';
 
 export const metadata = {
   title: '查可报专业',
-  description: '按教育部高职专科标准目录匹配湖北专升本可报专业：专业明确可报、所属大类覆盖、不限专业三类结果，附历年计划与报名人数、计划报名比、考试科目与教材。',
+  description: '按教育部高职专科标准目录查询湖北专升本可报本科专业与不限专业计划：分本专业对口、不限专业、全部可报三档，支持纯净专业总览与院校明细切换。',
 };
 
 export default function EligiblePage() {
   return (
     <PageShell
       fluid
-      title="按专科专业查可报"
-      description="按教育部 2021 高职专业目录识别你的专业、旧称、所属专业类与大类，只展示简章明确覆盖的计划，每条附历年计划与报名人数、计划/报名比、科目与教材。"
+      title="查可报专业"
+      description="先看能报哪些本科专业，再按需展开对应招生院校；支持在「本专业对口」「不限专业（跨考）」「全部可报」之间一键切换。"
     >
       <EligibleExplorer />
     </PageShell>

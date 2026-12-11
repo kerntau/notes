@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Card, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { ChevronRight } from 'lucide-react';
+import type { SchoolCategory } from '@/lib/zsb/data';
 import { getRateTextClass } from '@/lib/zsb/metrics';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
 import { RateLegend } from '@/components/ui/rate-legend';
@@ -15,6 +16,7 @@ export type HomeSchoolItem = {
   name: string;
   badge: string | null;
   type: string | null;
+  schoolCategory?: SchoolCategory;
   location: string | null;
   isActive2026: boolean;
   latestMajorCount: number;
@@ -74,11 +76,14 @@ export function HomeSchoolBoard({
                 <span className="truncate text-sm font-bold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]">
                   {s.name}
                 </span>
-                {s.type && (
-                  <Tag color={s.type === '公办' ? 'green' : 'default'} className="m-0 text-xs">
-                    {s.type}
-                  </Tag>
-                )}
+                {(() => {
+                  const cat = s.schoolCategory ?? (s.type === '公办' ? '公办' : '民办');
+                  return (
+                    <Tag color={cat === '公办' ? 'green' : cat === '独立学院' ? 'purple' : 'default'} className="m-0 text-xs">
+                      {cat}
+                    </Tag>
+                  );
+                })()}
                 {s.scoreMinRange2026 && (
                   <Tag color="blue" className="m-0 hidden text-xs sm:inline-block">含分数线</Tag>
                 )}

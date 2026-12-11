@@ -1,9 +1,8 @@
 'use client';
 
-// 「院校 × 专业」历年计划、报名人数与最低分走势条 + AntD Collapse 历年明细表。
+// 「院校 × 专业」历年计划、报名人数与最低分走势条 + 横向历年明细矩阵。
 
-import { Collapse, Table, Tag } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import { Collapse, Tag } from 'antd';
 import type { PlanHistoryPoint } from '@/lib/zsb/query';
 import { getRateTextClass } from '@/lib/zsb/metrics';
 import { cn } from './cn';
@@ -45,33 +44,66 @@ export function PlanHistoryStrip({
 
   const hasExtraDetail = history.length > 1 || history.some((h) => h.applicants != null || h.admitted != null || h.minScore != null);
 
-  const columns: ColumnsType<PlanHistoryPoint> = [
-    { title: '年份', dataIndex: 'year', key: 'year', width: 64, render: (y: number) => <span className="font-mono font-semibold">{y}</span> },
-    { title: '总计划', dataIndex: 'total', key: 'total', align: 'right', render: (v) => <span className="tnum font-mono">{fmt(v)}</span> },
-    { title: '普通', dataIndex: 'regular', key: 'regular', align: 'right', render: (v) => <span className="tnum font-mono">{fmt(v)}</span> },
-    { title: '报名', dataIndex: 'applicants', key: 'applicants', align: 'right', render: (v) => <span className="tnum font-mono">{v != null ? fmt(v) : '—'}</span> },
+  const orderedYears = history.slice().reverse();
+  const dash = <span className="text-[var(--c-border-strong)]">—</span>;
+
+  const hasRegular = orderedYears.some((pt) => pt.regular != null);
+  const hasApplicants = orderedYears.some((pt) => pt.applicants != null);
+  const hasAdmitted = orderedYears.some((pt) => pt.admitted != null);
+  const hasMinScore = orderedYears.some((pt) => pt.minScore != null);
+
+  const metricRows: {
+    key: string;
+    label: string;
+    render: (pt: PlanHistoryPoint) => React.ReactNode;
+  }[] = [
     {
-      title: '计划/报名',
-      key: 'rate',
-      align: 'right',
-      render: (_, pt) => {
-        const r = ratePct(pt.regular ?? pt.total, pt.applicants);
-        if (r == null) return '—';
-        return (
-          <span className={cn('tnum font-mono font-semibold', getRateTextClass(r))}>
-            {r}%
-          </span>
-        );
-      },
+      key: 'total',
+      label: '总计划',
+      render: (pt) => (pt.total != null ? <span className="font-mono font-medium text-[var(--c-fg)]">{fmt(pt.total)}</span> : dash),
     },
-    { title: '实录', dataIndex: 'admitted', key: 'admitted', align: 'right', render: (v) => <span className="tnum font-mono">{v != null ? fmt(v) : '—'}</span> },
-    {
-      title: '最低分',
-      dataIndex: 'minScore',
-      key: 'minScore',
-      align: 'right',
-      render: (v) => (v != null ? <span className="tnum font-mono font-semibold text-[var(--c-emerald)]">{v}</span> : '—'),
-    },
+    ...(hasRegular
+      ? [{
+          key: 'regular',
+          label: '普通计划',
+          render: (pt: PlanHistoryPoint) => (pt.regular != null ? <span className="font-mono text-[var(--c-fg-sub)]">{fmt(pt.regular)}</span> : dash),
+        }]
+      : []),
+    ...(hasApplicants
+      ? [
+          {
+            key: 'applicants',
+            label: '报名人数',
+            render: (pt: PlanHistoryPoint) => (pt.applicants != null ? <span className="font-mono text-[var(--c-fg-sub)]">{fmt(pt.applicants)}</span> : dash),
+          },
+          {
+            key: 'rate',
+            label: '计划/报名',
+            render: (pt: PlanHistoryPoint) => {
+              const r = ratePct(pt.regular ?? pt.total, pt.applicants);
+              return r != null ? (
+                <span className={cn('font-mono font-semibold', getRateTextClass(r))}>{r}%</span>
+              ) : (
+                dash
+              );
+            },
+          },
+        ]
+      : []),
+    ...(hasAdmitted
+      ? [{
+          key: 'admitted',
+          label: '实录人数',
+          render: (pt: PlanHistoryPoint) => (pt.admitted != null ? <span className="font-mono text-[var(--c-fg-sub)]">{fmt(pt.admitted)}</span> : dash),
+        }]
+      : []),
+    ...(hasMinScore
+      ? [{
+          key: 'minScore',
+          label: '最低分',
+          render: (pt: PlanHistoryPoint) => (pt.minScore != null ? <span className="font-mono font-semibold text-[var(--c-emerald)]">{pt.minScore}</span> : dash),
+        }]
+      : []),
   ];
 
   return (
@@ -139,15 +171,50 @@ export function PlanHistoryStrip({
                 </span>
               ),
               children: (
-                <Table<PlanHistoryPoint>
-                  rowKey="year"
-                  size="small"
-                  bordered
-                  columns={columns}
-                  dataSource={history.slice().reverse()}
-                  pagination={false}
-                  scroll={{ x: 'max-content' }}
-                />
+                <div className="scroll-x-thin inline-block max-w-full overflow-x-auto rounded-md border border-[var(--c-border)] bg-[var(--c-card)]">
+                  <table className="tnum w-auto border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-[var(--c-border)] bg-[var(--c-bg)]">
+                        <th className="sticky left-0 z-10 bg-[var(--c-bg)] px-3 py-1.5 text-left font-medium whitespace-nowrap text-[var(--c-muted-fg)]">
+                          指标
+                        </th>
+                        {orderedYears.map((pt) => (
+                          <th
+                            key={pt.year}
+                            className={cn(
+                              'min-w-[68px] px-3 py-1.5 text-right font-mono font-semibold whitespace-nowrap',
+                              pt.year === activeYear
+                                ? 'bg-[var(--c-accent-soft)]/70 text-[var(--c-accent)]'
+                                : 'text-[var(--c-fg)]',
+                            )}
+                          >
+                            {pt.year}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--c-border)]">
+                      {metricRows.map((row) => (
+                        <tr key={row.key} className="transition-colors hover:bg-[var(--c-bg)]/60">
+                          <th className="sticky left-0 z-10 bg-[var(--c-card)] px-3 py-1 text-left font-medium whitespace-nowrap text-[var(--c-muted-fg)]">
+                            {row.label}
+                          </th>
+                          {orderedYears.map((pt) => (
+                            <td
+                              key={pt.year}
+                              className={cn(
+                                'px-3 py-1 text-right whitespace-nowrap',
+                                pt.year === activeYear && 'bg-[var(--c-accent-soft)]/30',
+                              )}
+                            >
+                              {row.render(pt)}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               ),
             },
           ]}

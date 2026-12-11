@@ -4,6 +4,7 @@ import { AntdRegistry } from '@ant-design/nextjs-registry';
 import { App as AntdApp, ConfigProvider, type ThemeConfig } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import { ZsbProvider } from '@/lib/zsb/store';
+import { ScrollLayerGuard } from '@/components/ui/scroll-layer-guard';
 
 const THEME: ThemeConfig = {
   token: {
@@ -31,6 +32,9 @@ const THEME: ThemeConfig = {
     borderRadius: 6,
     borderRadiusLG: 8,
     borderRadiusSM: 4,
+    linkDecoration: 'none',
+    linkHoverDecoration: 'none',
+    linkFocusDecoration: 'none',
     fontSize: 14,
     lineHeight: 1.6,
     fontFamily:
@@ -54,8 +58,8 @@ const THEME: ThemeConfig = {
       headerSplitColor: 'transparent',
       rowHoverBg: '#f4f8ff',
       borderColor: '#edf1f7',
-      cellPaddingBlockSM: 10,
-      cellPaddingInlineSM: 12,
+      cellPaddingBlockSM: 8,
+      cellPaddingInlineSM: 10,
       cellFontSizeSM: 13,
     },
     Tabs: {
@@ -73,6 +77,31 @@ const THEME: ThemeConfig = {
       itemColor: '#435066',
       borderRadius: 6,
       borderRadiusSM: 4,
+      fontSize: 13,
+      fontSizeSM: 12,
+      fontSizeLG: 14,
+    },
+    Select: {
+      optionFontSize: 13,
+      optionPadding: '6px 10px',
+      fontSize: 13,
+      fontSizeSM: 12,
+      fontSizeLG: 14,
+    },
+    Input: {
+      fontSize: 13,
+      fontSizeSM: 12,
+      fontSizeLG: 14,
+    },
+    Button: {
+      fontSize: 13,
+      fontSizeSM: 12,
+      fontSizeLG: 14,
+    },
+    Cascader: {
+      fontSize: 13,
+      fontSizeSM: 12,
+      optionPadding: '6px 10px',
     },
     Tag: {
       borderRadiusSM: 4,
@@ -102,6 +131,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <AntdRegistry layer>
       <ConfigProvider locale={zhCN} theme={THEME}>
         <AntdApp>
+          <ScrollLayerGuard />
           <ZsbProvider>{children}</ZsbProvider>
         </AntdApp>
       </ConfigProvider>
