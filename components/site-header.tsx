@@ -30,7 +30,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--c-border)] bg-[var(--c-card)]/90 backdrop-blur-md">
-      <div className="w-wide flex h-[var(--header-h)] items-center gap-4 px-4 sm:px-6">
+      <div className="w-wide flex h-[var(--header-h)] items-center gap-2 px-3.5 sm:gap-4 sm:px-6">
         {/* 左：极简品牌标识 */}
         <Link href="/" className="group flex shrink-0 items-center gap-2 whitespace-nowrap">
           <img
@@ -41,10 +41,10 @@ export function SiteHeader() {
             className="h-[26px] w-[26px] shrink-0 rounded-md transition-transform duration-150 group-hover:scale-105"
           />
           <span className="flex items-baseline gap-1.5">
-            <span className="text-md font-bold tracking-tight text-[var(--c-fg)]">
+            <span className="text-base font-bold tracking-tight text-[var(--c-fg)] sm:text-md">
               湖北专升本实录
             </span>
-            <span className="tnum font-mono text-xs font-medium text-[var(--c-muted-fg)]">
+            <span className="tnum hidden font-mono text-xs font-medium text-[var(--c-muted-fg)] min-[380px]:inline">
               2027
             </span>
           </span>

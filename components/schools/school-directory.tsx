@@ -209,7 +209,7 @@ export function SchoolDirectory() {
                 value={params.city || undefined}
                 options={cities}
                 onChange={(val) => update({ city: val ?? '' })}
-                className="w-[118px]"
+                className="min-w-[116px] flex-1 sm:w-[118px] sm:flex-none"
               />
 
               <Select
@@ -224,7 +224,7 @@ export function SchoolDirectory() {
                   { value: 'dorm', label: '已公开住宿费' },
                 ]}
                 onChange={(val) => update({ trait: val ?? '' })}
-                className="w-[132px]"
+                className="min-w-[124px] flex-1 sm:w-[132px] sm:flex-none"
               />
 
               {dirty && (

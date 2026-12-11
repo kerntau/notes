@@ -36,7 +36,7 @@ export const PALETTES = {
  */
 export function renderIconSvg(paletteKey, body) {
   const p = PALETTES[paletteKey] || PALETTES.cobalt;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" fill="none">
 <defs>
 <linearGradient id="bg" x1="4" y1="2" x2="36" y2="38" gradientUnits="userSpaceOnUse"><stop stop-color="${p.bg1}"/><stop offset="1" stop-color="${p.bg2}"/></linearGradient>
 <linearGradient id="fg" x1="8" y1="7" x2="32" y2="33" gradientUnits="userSpaceOnUse"><stop stop-color="${p.fg1}"/><stop offset="1" stop-color="${p.fg2}"/></linearGradient>

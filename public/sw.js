@@ -1,9 +1,9 @@
-// 2027 湖北专升本 PWA Service Worker（v2）：
-// 仅缓存静态图片/校徽与 /data/*.json，绝不拦截 HTML 导航、/_next/static/* JS/CSS 与 RSC .txt 负载，
-// 彻底杜绝移动端发版后旧缓存与新构建 Chunk 哈希错配导致的「页面加载出错 / ChunkLoadError」。
+// 2027 湖北专升本 PWA Service Worker（v3）：
+// 仅缓存经过 Content-Type 校验的静态图片/校徽与 /data/*.json，绝不拦截 HTML 导航、/_next/static/* JS/CSS 与 RSC .txt 负载，
+// 防止发版瞬间将 404/HTML 回退页误缓存为图片或触发旧 Chunk 错配。
 
-const CACHE_MEDIA = 'zsb-media-v2';
-const CACHE_DATA = 'zsb-data-v2';
+const CACHE_MEDIA = 'zsb-media-v3';
+const CACHE_DATA = 'zsb-data-v3';
 const ALL_CACHES = [CACHE_MEDIA, CACHE_DATA];
 
 self.addEventListener('install', () => {
@@ -90,20 +90,37 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 校徽与背景图片走 Cache-First，网络失败时安全返回 504 避免未捕获异常
+  // 校徽、专业图标与背景图：严格校验 Content-Type 为 image/* 后才缓存，避免误缓存 HTML 导致图标永久裂开
   if (
     url.pathname.includes('/badges/') ||
+    url.pathname.includes('/icons/') ||
     url.pathname.includes('/images/') ||
     /\.(?:webp|avif|png|jpg|jpeg|svg|ico)$/.test(url.pathname)
   ) {
     event.respondWith(
       caches.open(CACHE_MEDIA).then(async (cache) => {
         const cached = await cache.match(request);
-        if (cached) return cached;
-        try {
+        const isSvg = url.pathname.endsWith('.svg');
+        const fetchFresh = async () => {
           const res = await fetch(request);
-          if (res.ok) cache.put(request, res.clone()).catch(() => {});
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (res.ok && ct.startsWith('image/')) {
+            cache.put(request, res.clone()).catch(() => {});
+          }
           return res;
+        };
+
+        if (cached) {
+          const cachedCt = (cached.headers.get('content-type') || '').toLowerCase();
+          if (cachedCt.startsWith('image/')) {
+            if (isSvg) event.waitUntil(fetchFresh().catch(() => {}));
+            return cached;
+          }
+          // 清理历史上可能被污染的非图片缓存
+          cache.delete(request).catch(() => {});
+        }
+        try {
+          return await fetchFresh();
         } catch {
           return new Response('', { status: 504 });
         }
