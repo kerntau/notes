@@ -112,7 +112,7 @@ export default function HomePage() {
             >
               <ol className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
                 {insights.timeline2027.map((node) => (
-                  <li key={node.step} className="rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] p-3.5">
+                  <li key={node.step} className="rounded-md bg-[var(--c-bg)] p-3.5">
                     <div className="flex items-center justify-between gap-2">
                       <Tag color="blue" className="tnum m-0 font-mono text-xs font-semibold">
                         {node.window}
@@ -262,16 +262,21 @@ export default function HomePage() {
             >
               <div className="flex flex-wrap gap-1.5">
                 {QUICK_JUNIORS.map((name) => (
-                  <Link key={name} href={`/eligible/?major=${encodeURIComponent(name)}`}>
-                    <Tag className="m-0 cursor-pointer transition-colors hover:border-[var(--c-accent)] hover:text-[var(--c-accent)]">
-                      {name}
-                    </Tag>
+                  <Link
+                    key={name}
+                    href={`/eligible/?major=${encodeURIComponent(name)}`}
+                    className="inline-flex h-6 items-center rounded-sm bg-[var(--c-bg)] px-2 text-xs text-[var(--c-fg-sub)] transition-colors hover:bg-[var(--c-accent-soft)] hover:text-[var(--c-accent)]"
+                  >
+                    {name}
                   </Link>
                 ))}
               </div>
-              <div className="mt-3 border-t border-[var(--c-border)] pt-2.5 text-right">
-                <Link href="/analysis" className="inline-flex items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] hover:text-[var(--c-accent-hover)]">
-                  前往「择校分析」诊断同考科目与风险 <ChevronRight size={13} aria-hidden />
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--c-border)] pt-2.5 text-xs">
+                <Link href="/eligible/?tab=unrestricted" className="inline-flex items-center gap-0.5 font-medium text-[var(--c-emerald)] hover:opacity-80">
+                  不限专业（跨考） <ChevronRight size={13} aria-hidden />
+                </Link>
+                <Link href="/analysis" className="inline-flex items-center gap-0.5 font-medium text-[var(--c-accent)] hover:text-[var(--c-accent-hover)]">
+                  择校分析 <ChevronRight size={13} aria-hidden />
                 </Link>
               </div>
             </Card>

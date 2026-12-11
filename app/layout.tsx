@@ -38,10 +38,15 @@ export const viewport: Viewport = {
   themeColor: '#f4f6f9',
 };
 
+const OG_LOGO_URL = `${SITE_ORIGIN}${withBase('/og-logo.png?v=8')}`;
+const SITE_TITLE = '2027 湖北专升本招考实录 · 院校专业与分数线查询';
+const SITE_SUMMARY =
+  '收录 53 所高校全景档案（2026 在招 48 所）、203 个本科专业、811 专科目录与 2016—2026 历年计划、网报、报录比及分数线。';
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
   title: {
-    default: '2027 湖北专升本招考实录 · 院校专业与分数线查询',
+    default: SITE_TITLE,
     template: '%s · 湖北专升本实录',
   },
   description:
@@ -71,18 +76,27 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: 'website',
+    url: `${SITE_ORIGIN}${withBase('/')}`,
     locale: 'zh_CN',
     siteName: '2027 湖北专升本招考实录',
-    title: '2027 湖北专升本招考实录 · 院校专业与分数线查询',
-    description:
-      '收录 48 所在招高校（公办 17 · 民办 31）、203 个本科专业、811 专科目录与 2016—2026 历年计划、网报、报录比及分数线。',
-    images: [{ url: withBase('/og-image.png'), width: 1200, height: 630, alt: '2027 湖北专升本招考实录' }],
+    title: SITE_TITLE,
+    description: SITE_SUMMARY,
+    images: [
+      {
+        url: OG_LOGO_URL,
+        secureUrl: OG_LOGO_URL,
+        width: 512,
+        height: 512,
+        type: 'image/png',
+        alt: '2027 湖北专升本招考实录',
+      },
+    ],
   },
   twitter: {
-    card: 'summary_large_image',
-    title: '2027 湖北专升本招考实录 · 院校专业与分数线查询',
-    description: '48 所在招高校 · 203 个本科专业 · 2016—2026 历年计划、网报、报录比与分数线查询。',
-    images: [withBase('/og-image.png')],
+    card: 'summary',
+    title: SITE_TITLE,
+    description: SITE_SUMMARY,
+    images: [OG_LOGO_URL],
   },
 };
 
@@ -90,6 +104,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-Hans" className={`${inter.variable} ${notoSansSC.variable}`} suppressHydrationWarning>
       <head>
+        <meta itemProp="name" content={SITE_TITLE} />
+        <meta itemProp="description" content={SITE_SUMMARY} />
+        <meta itemProp="image" content={OG_LOGO_URL} />
         <link rel="dns-prefetch" href="https://www.clarity.ms" />
         <link rel="preconnect" href="https://www.clarity.ms" crossOrigin="" />
         <script dangerouslySetInnerHTML={{ __html: CHUNK_RECOVERY_BOOT_SCRIPT }} />

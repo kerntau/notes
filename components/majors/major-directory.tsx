@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Button, Card, Checkbox, Input, Progress, Segmented, Select, Skeleton, Tag } from 'antd';
+import { Button, Card, Checkbox, Input, Segmented, Select, Skeleton, Tag } from 'antd';
 import { ChevronRight, RotateCcw, Search } from 'lucide-react';
 import { loadMajors, loadSearchIndex, type MajorEntity, type SearchIndexEntry } from '@/lib/zsb/data';
 import { getRateTextClass } from '@/lib/zsb/metrics';
@@ -238,69 +238,76 @@ export function MajorDirectory() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((major) => {
-            const totalLP = Math.max(1, (major.latestPublicPlan ?? 0) + (major.latestPrivatePlan ?? 0));
-            const pubPct = Math.round(((major.latestPublicPlan ?? 0) / totalLP) * 100);
             const eligibleHit = hasJunior && readySummary ? byMajor.get(major.id) : undefined;
+            const latestYr = major.lastYear ?? 2026;
 
             return (
               <Link key={major.id} href={`/majors/${major.id}`} className="group block h-full min-w-0">
-                <Card hoverable className="h-full overflow-hidden" styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 14 } }}>
-                  <div className="flex min-w-0 items-center gap-3">
-                    <MajorCategoryBadge name={major.name} category={major.majorCategory} size="md" />
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="truncate text-base font-bold text-[var(--c-fg)]">{major.name}</h3>
-                        {major.majorCategory && (
-                          <Tag className="m-0 shrink-0 text-xs">{major.majorCategory}</Tag>
-                        )}
+                <Card
+                  hoverable
+                  className="h-full overflow-hidden"
+                  styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 14 } }}
+                >
+                  {/* 顶区：与院校库卡片完全一致的图标 + 标题 + 学科门类 + 副行 */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-start gap-3">
+                      <MajorCategoryBadge name={major.name} category={major.majorCategory} size="lg" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="truncate text-base font-bold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]">
+                            {major.name}
+                          </h3>
+                          {major.majorCategory && (
+                            <Tag className="m-0 shrink-0 text-xs">{major.majorCategory}</Tag>
+                          )}
+                        </div>
+                        <p className="tnum mt-1 truncate text-xs text-[var(--c-muted-fg)]">
+                          {major.code ?? '代码未公布'} · 在招 {major.yearCount} 年
+                        </p>
                       </div>
-                      <p className="tnum text-xs text-[var(--c-muted-fg)]">
-                        {major.code ?? '代码未公布'} · 在招 {major.yearCount} 年
+                    </div>
+
+                    <p className="line-clamp-2 min-h-[2.5rem] text-xs leading-5 text-[var(--c-fg-sub)]">
+                      {major.topCourses.length > 0
+                        ? `常见专业课：${major.topCourses.join('、')}`
+                        : `历年累计招生 ${major.planTotal.toLocaleString('zh-CN')} 人，曾覆盖 ${major.schoolCount} 所本科高校`}
+                    </p>
+                  </div>
+
+                  {/* 中区：同款无框浅灰 3 等分数据槽 */}
+                  <div className="tnum grid grid-cols-3 divide-x divide-[var(--c-border)] rounded-md bg-[var(--c-bg)] py-2.5 text-center">
+                    <div className="px-2">
+                      <p className="text-xs text-[var(--c-muted-fg)]">{major.isActive2026 ? `${latestYr}计划` : '累计计划'}</p>
+                      <p className="mt-0.5 text-sm font-bold text-[var(--c-fg)]">
+                        {major.isActive2026 ? fmt(major.latestPlan) : fmt(major.planTotal)}
+                      </p>
+                    </div>
+                    <div className="px-2">
+                      <p className="text-xs text-[var(--c-muted-fg)]">{major.isActive2026 ? `${latestYr}报名` : '曾设院校'}</p>
+                      <p className="mt-0.5 text-sm font-bold text-[var(--c-fg)]">
+                        {major.isActive2026 ? fmt(major.latestApplicants) : `${major.schoolCount} 校`}
+                      </p>
+                    </div>
+                    <div className="px-2">
+                      <p className="text-xs text-[var(--c-muted-fg)]">{major.isActive2026 ? '计划/报名' : '最近招生'}</p>
+                      <p className={cn('mt-0.5 text-sm font-bold', major.isActive2026 ? getRateTextClass(major.latestPlanRate) : 'text-[var(--c-fg-sub)]')}>
+                        {major.isActive2026
+                          ? (major.latestPlanRate != null ? `${major.latestPlanRate}%` : '—')
+                          : `${latestYr} 年`}
                       </p>
                     </div>
                   </div>
 
-                  <div className="min-w-0 space-y-2 rounded-md bg-[var(--c-bg)] px-3.5 py-2.5 text-xs">
-                    <div className="tnum flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                      <span className="text-[var(--c-muted-fg)]">
-                        公办 <strong className="text-[var(--c-emerald)]">{major.latestPublicSchools}</strong> 校 · 民办{' '}
-                        <strong className="text-[var(--c-fg-sub)]">{major.latestPrivateSchools}</strong> 校
-                      </span>
-                      <span className="shrink-0 font-bold text-[var(--c-fg)]">
-                        {major.lastYear ?? 2026}年 {fmt(major.latestPlan)} 人
-                      </span>
-                    </div>
-                    <Progress
-                      percent={pubPct}
-                      showInfo={false}
-                      size={['100%', 6]}
-                      strokeColor="var(--c-emerald)"
-                      railColor="var(--c-border-strong)"
-                      className="!m-0 !leading-none"
-                    />
-                    {major.topCourses.length > 0 && (
-                      <p className="truncate text-xs text-[var(--c-muted-fg)]">
-                        常见科目：{major.topCourses.join('、')}
-                      </p>
-                    )}
-                  </div>
-
+                  {/* 底区：公私校数 + 联动可报标签 + 同款右移箭头 */}
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <div className="tnum flex min-w-0 flex-wrap items-center gap-1.5 text-[var(--c-muted-fg)]">
-                      {major.latestApplicants != null ? (
+                      {major.isActive2026 ? (
                         <span>
-                          {major.lastYear} 报名 <strong className="text-[var(--c-fg)]">{fmt(major.latestApplicants)}</strong> 人
-                          {major.latestPlanRate != null && (
-                            <>
-                              {' · '}
-                              <strong className={getRateTextClass(major.latestPlanRate)}>
-                                {major.latestPlanRate}%
-                              </strong>
-                            </>
-                          )}
+                          公办 <strong className="text-[var(--c-emerald)]">{major.latestPublicSchools}</strong> 校 · 民办{' '}
+                          <strong className="text-[var(--c-fg)]">{major.latestPrivateSchools}</strong> 校
                         </span>
                       ) : (
-                        <span>历年累计 <strong className="text-[var(--c-fg)]">{major.planTotal.toLocaleString('zh-CN')}</strong> 人 · 曾设 {major.schoolCount} 校</span>
+                        <span>2026 暂未招生</span>
                       )}
                       {eligibleHit && (
                         <Tag color="blue" className="m-0 text-xs">
@@ -308,7 +315,12 @@ export function MajorDirectory() {
                         </Tag>
                       )}
                     </div>
-                    <ChevronRight size={15} strokeWidth={1.9} className="shrink-0 text-[var(--c-muted-fg)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--c-accent)]" aria-hidden />
+                    <ChevronRight
+                      size={15}
+                      strokeWidth={1.9}
+                      className="shrink-0 text-[var(--c-muted-fg)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--c-accent)]"
+                      aria-hidden
+                    />
                   </div>
                 </Card>
               </Link>

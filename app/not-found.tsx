@@ -80,7 +80,7 @@ export default function NotFound() {
             <Link
               key={item.href}
               href={item.href}
-              className="group flex items-center justify-between gap-3 rounded-lg border border-[var(--c-border)] bg-[var(--c-card)] px-4 py-3.5 transition-colors hover:border-[var(--c-border-strong)] hover:bg-[var(--c-bg)]"
+              className="hover-lift group flex items-center justify-between gap-3 rounded-lg border border-[var(--c-border)] bg-[var(--c-card)] px-4 py-3.5"
             >
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]">

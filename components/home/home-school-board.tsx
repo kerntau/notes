@@ -140,12 +140,12 @@ export function HomeSchoolBoard({
 
   return (
     <Card styles={{ body: { padding: 0 } }}>
-      {/* 自定义响应式 Tab 栏：移动端 4 等分完整可见无省略号，桌面端经典线性 Tab */}
-      <div className="flex items-center justify-between border-b border-[var(--c-border)] sm:px-5">
+      {/* 全站统一无横线胶囊切换栏：移动端 4 等分完整可见，桌面端浅灰轨道 + 纯白浮起胶囊 */}
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--c-border)] px-3 py-2.5 sm:px-5">
         <div
           role="tablist"
           aria-label="在招高校分类"
-          className="grid w-full grid-cols-4 sm:flex sm:w-auto sm:items-center sm:gap-6"
+          className="grid w-full grid-cols-4 gap-1 rounded-lg bg-[var(--c-bg)] p-1 sm:inline-flex sm:w-auto sm:items-center"
         >
           {tabs.map((item) => {
             const active = tab === item.key;
@@ -157,10 +157,10 @@ export function HomeSchoolBoard({
                 aria-selected={active}
                 onClick={() => setTab(item.key)}
                 className={cn(
-                  'tnum relative flex min-h-[44px] cursor-pointer items-center justify-center whitespace-nowrap px-1.5 text-xs transition-colors sm:min-h-[46px] sm:px-0 sm:text-sm',
+                  'tnum flex h-7 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-2 text-xs transition-all duration-150 sm:h-8 sm:px-3 sm:text-sm',
                   active
-                    ? 'font-semibold text-[var(--c-accent)] after:absolute after:right-2 after:bottom-0 after:left-2 after:h-[2px] after:rounded-full after:bg-[var(--c-accent)] sm:after:right-0 sm:after:left-0'
-                    : 'text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]',
+                    ? 'bg-[var(--c-card)] font-semibold text-[var(--c-accent)] shadow-xs'
+                    : 'font-medium text-[var(--c-fg-sub)] hover:text-[var(--c-fg)]',
                 )}
               >
                 <span className="sm:hidden">{item.mobileLabel}</span>

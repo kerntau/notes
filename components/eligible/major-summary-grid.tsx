@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
 import Link from 'next/link';
+import { Card, Tag } from 'antd';
 import { ChevronRight } from 'lucide-react';
 import { getRateTextClass } from '@/lib/zsb/metrics';
 import { cleanCourse, type MatchKey, type QueryItem } from '@/lib/zsb/query';
@@ -29,10 +29,10 @@ const MATCH_PRIORITY: Record<MatchKey, number> = {
   unrestricted: 1,
 };
 
-const MATCH_BADGE: Record<MatchKey, { label: string; cls: string }> = {
-  yes: { label: '专业明确', cls: 'bg-[var(--c-emerald-soft)] text-[var(--c-emerald)]' },
-  category: { label: '大类覆盖', cls: 'bg-[var(--c-violet-soft)] text-[var(--c-violet)]' },
-  unrestricted: { label: '不限专业', cls: 'bg-[var(--c-accent-soft)] text-[var(--c-accent)]' },
+const MATCH_TAG: Record<MatchKey, { label: string; color: string }> = {
+  yes: { label: '专业明确', color: 'green' },
+  category: { label: '大类覆盖', color: 'purple' },
+  unrestricted: { label: '不限专业', color: 'blue' },
 };
 
 const fmt = (n: number) => n.toLocaleString('zh-CN');
@@ -138,90 +138,105 @@ export function MajorSummaryGrid({
   onSelectMajor: (majorId: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {summaries.map((m) => {
-        const badge = showMatchBadge && m.bestMatch ? MATCH_BADGE[m.bestMatch] : null;
+        const matchTag = showMatchBadge && m.bestMatch ? MATCH_TAG[m.bestMatch] : null;
         return (
-          <div
+          <Card
             key={m.majorId}
-            className="flex flex-col justify-between gap-3 rounded-lg border border-[var(--c-border)] bg-[var(--c-card)] p-4 transition-colors hover:border-[var(--c-border-strong)]"
+            hoverable
+            onClick={() => onSelectMajor(m.majorId)}
+            className="group h-full cursor-pointer overflow-hidden"
+            styles={{
+              body: {
+                height: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: 14,
+              },
+            }}
           >
+            {/* 顶区：与院校库卡片保持一致的图标 + 标题 + 单枚标签 + 副行 */}
             <div className="space-y-2.5">
-              {/* 顶部：图标 + 本科专业名 + 学科门类/匹配标签 */}
-              <div className="flex items-start gap-2.5">
-                <MajorCategoryBadge name={m.major} category={m.category} size="md" className="mt-0.5 shrink-0" />
+              <div className="flex items-start gap-3">
+                <MajorCategoryBadge name={m.major} category={m.category} size="lg" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onSelectMajor(m.majorId)}
-                      className="min-w-0 cursor-pointer truncate text-left text-base font-bold text-[var(--c-fg)] transition-colors hover:text-[var(--c-accent)]"
+                    <h3
                       title={m.major}
+                      className="truncate text-base font-bold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]"
                     >
                       {m.major}
-                    </button>
-                    {badge && (
-                      <span className={cn('shrink-0 whitespace-nowrap rounded-sm px-1.5 py-0.5 text-xs font-medium', badge.cls)}>
-                        {badge.label}
-                      </span>
-                    )}
+                    </h3>
+                    {matchTag ? (
+                      <Tag color={matchTag.color} className="m-0 shrink-0 text-xs">
+                        {matchTag.label}
+                      </Tag>
+                    ) : m.category ? (
+                      <Tag className="m-0 shrink-0 text-xs">{m.category}</Tag>
+                    ) : null}
                   </div>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--c-muted-fg)]">
-                    {m.category && <span>{m.category}</span>}
-                    {m.hasNoMath && <span className="text-[var(--c-emerald)]">含免高数校</span>}
-                    {m.topCourses.length > 0 && (
-                      <span className="truncate">常见课：{m.topCourses.join(' / ')}</span>
-                    )}
+                  <p className="mt-1 truncate text-xs text-[var(--c-muted-fg)]">
+                    {m.category ? `${m.category} · ` : ''}
+                    {m.topCourses.length > 0 ? `常见课：${m.topCourses.join(' / ')}` : '具体科目见各校简章'}
                   </p>
-                </div>
-              </div>
-
-              {/* 中部：紧凑 3 项指标 */}
-              <div className="tnum grid grid-cols-3 divide-x divide-[var(--c-border)] rounded-md bg-[var(--c-bg)] py-2 text-center">
-                <div className="px-1.5">
-                  <p className="text-xs text-[var(--c-muted-fg)]">招生院校</p>
-                  <p className="mt-0.5 text-sm font-bold text-[var(--c-fg)]">
-                    {m.schoolCount} 校
-                  </p>
-                  <p className="text-xs text-[var(--c-muted-fg)]">
-                    {m.publicSchools > 0 ? `公${m.publicSchools} · 民${m.privateSchools}` : `民办 ${m.privateSchools}`}
-                  </p>
-                </div>
-                <div className="px-1.5">
-                  <p className="text-xs text-[var(--c-muted-fg)]">招生计划</p>
-                  <p className="mt-0.5 font-mono text-sm font-bold text-[var(--c-accent)]">
-                    {fmt(m.totalSeats)}
-                  </p>
-                  <p className="text-xs text-[var(--c-muted-fg)]">人</p>
-                </div>
-                <div className="px-1.5">
-                  <p className="text-xs text-[var(--c-muted-fg)]">计划/报名</p>
-                  <p className={cn('mt-0.5 font-mono text-sm font-bold', getRateTextClass(m.weightedRate))}>
-                    {m.weightedRate != null ? `${m.weightedRate}%` : '—'}
-                  </p>
-                  <p className="text-xs text-[var(--c-muted-fg)]">加权均值</p>
                 </div>
               </div>
             </div>
 
-            {/* 底部：展开院校主操作 + 专业档案直达 */}
-            <div className="flex items-center justify-between gap-2 border-t border-[var(--c-border)] pt-2.5 text-xs">
-              <button
-                type="button"
-                onClick={() => onSelectMajor(m.majorId)}
-                className="group inline-flex cursor-pointer items-center gap-1 font-semibold text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)]"
-              >
-                <span>查看 {m.schoolCount} 所招生院校</span>
-                <ChevronRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
-              </button>
-              <Link
-                href={`/majors/${m.majorId}`}
-                className="text-[var(--c-muted-fg)] transition-colors hover:text-[var(--c-fg)]"
-              >
-                专业档案
-              </Link>
+            {/* 中区：同款无框浅灰 3 等分数据槽 */}
+            <div className="tnum grid grid-cols-3 divide-x divide-[var(--c-border)] rounded-md bg-[var(--c-bg)] py-2.5 text-center">
+              <div className="px-2">
+                <p className="text-xs text-[var(--c-muted-fg)]">招生院校</p>
+                <p className="mt-0.5 text-sm font-bold text-[var(--c-fg)]">{m.schoolCount} 校</p>
+              </div>
+              <div className="px-2">
+                <p className="text-xs text-[var(--c-muted-fg)]">招生计划</p>
+                <p className="mt-0.5 text-sm font-bold text-[var(--c-fg)]">{fmt(m.totalSeats)}</p>
+              </div>
+              <div className="px-2">
+                <p className="text-xs text-[var(--c-muted-fg)]">计划/报名</p>
+                <p className={cn('mt-0.5 text-sm font-bold', getRateTextClass(m.weightedRate))}>
+                  {m.weightedRate != null ? `${m.weightedRate}%` : '—'}
+                </p>
+              </div>
             </div>
-          </div>
+
+            {/* 底区：公私分布 + 免高数轻标 + 专业档案 + 同款右移箭头 */}
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="tnum flex min-w-0 flex-wrap items-center gap-1.5 text-[var(--c-muted-fg)]">
+                <span>
+                  {m.publicSchools > 0 ? (
+                    <>
+                      公办 <strong className="text-[var(--c-emerald)]">{m.publicSchools}</strong> · 民办{' '}
+                      <strong className="text-[var(--c-fg)]">{m.privateSchools}</strong>
+                    </>
+                  ) : (
+                    <>
+                      民办 <strong className="text-[var(--c-fg)]">{m.privateSchools}</strong> 校
+                    </>
+                  )}
+                </span>
+                {m.hasNoMath && (
+                  <Tag color="cyan" className="m-0 text-xs">免高数</Tag>
+                )}
+                <Link
+                  href={`/majors/${m.majorId}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="text-[var(--c-muted-fg)] transition-colors hover:text-[var(--c-accent)]"
+                >
+                  档案
+                </Link>
+              </div>
+              <ChevronRight
+                size={15}
+                strokeWidth={1.9}
+                className="shrink-0 text-[var(--c-muted-fg)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--c-accent)]"
+                aria-hidden
+              />
+            </div>
+          </Card>
         );
       })}
     </div>
