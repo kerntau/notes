@@ -1117,9 +1117,9 @@ export function EligibleExplorer() {
                       <div className="space-y-1 text-xs">
                         <div className="font-semibold">计划 / 报名比色阶说明</div>
                         <div>橙色 &lt;30%：竞争激烈</div>
-                        <div>蓝色 30–65%：竞争适中</div>
-                        <div>绿色 65–100%：相对宽松</div>
-                        <div>深绿 ≥100%：报名不足计划</div>
+                        <div>蓝色 30% 至不足 65% 为竞争适中</div>
+                        <div>绿色 65% 至不足 100% 为相对宽松</div>
+                        <div>达到 100% 时计划数与报名人数持平，超过 100% 时计划数更多</div>
                       </div>
                     }
                   >

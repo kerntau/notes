@@ -967,7 +967,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualRow[] }) {
                     showIcon
                     title={
                       <span className="text-xs">
-                        计划/报名比 ≥ 100% 表示网报人数少于招生计划数；按 2026 政策，达到双单科 30% 控制线后首轮大概率录取，且常留有补录名额。
+                        计划/报名比为 100% 时，计划数与报名人数持平。超过 100% 时，计划数多于报名人数。录取和补录以院校公告为准。
                       </span>
                     }
                   />

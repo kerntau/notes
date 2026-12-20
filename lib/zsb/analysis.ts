@@ -354,8 +354,8 @@ export function buildTuitionCompetitionTiers(items: QueryItem[]): TuitionTierSum
     ),
     summarize(
       'relaxed',
-      '宽松 / 足额保底（报录比 ≥ 65%）',
-      '首轮报录比相对宽松，其中 ≥100% 报名不足计划更易过线录满',
+      '相对宽松（计划/报名比 ≥ 65%）',
+      '计划/报名比达到 100% 时，计划数与报名人数持平。实际录取取决于成绩和院校规则。',
       relaxedPool,
       (a, b) => (b.row.planRatePct ?? -1) - (a.row.planRatePct ?? -1) || (b.plan ?? 0) - (a.plan ?? 0),
     ),

@@ -122,7 +122,8 @@ describe('zsb analysis & metrics', () => {
     expect(getRateVisual(25).level).toBe('tight');
     expect(getRateVisual(45).level).toBe('moderate');
     expect(getRateVisual(75).level).toBe('relaxed');
-    expect(getRateVisual(125).level).toBe('surplus');
+    expect(getRateVisual(100)).toMatchObject({ level: 'surplus', label: '计划与报名持平' });
+    expect(getRateVisual(125)).toMatchObject({ level: 'surplus', label: '计划多于报名' });
 
     const metrics = buildGuidanceMetrics({ year: 2026, publicSharePct: 19.3, applicantsTotal: 75020, suppPlan: 4925 });
     expect(metrics['公办格局'].value).toBe('19.3%');

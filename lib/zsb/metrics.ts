@@ -1,4 +1,4 @@
-// 全站统一指标语义与口径标准：竞争度色阶、>100% 口径说明、科目稳定性标签与英语分值权重。
+// 全站统一指标语义与口径标准：竞争度色阶、≥100% 口径说明、科目稳定性标签与英语分值权重。
 
 import type { ExamStability } from './query';
 
@@ -18,7 +18,7 @@ export type RateVisual = {
  * - < 30%：红海竞争（琥珀橙）
  * - 30% – 64.9%：竞争适中（品牌蓝）
  * - 65% – 99.9%：相对宽松（翡翠绿）
- * - ≥ 100%：报名不足计划（翡翠绿 + 补录/缺口提示）
+ * - ≥ 100%：计划数达到或超过报名人数
  */
 export function getRateVisual(ratePct: number | null | undefined): RateVisual {
   if (typeof ratePct !== 'number' || !Number.isFinite(ratePct)) {
@@ -34,8 +34,10 @@ export function getRateVisual(ratePct: number | null | undefined): RateVisual {
   if (ratePct >= 100) {
     return {
       level: 'surplus',
-      label: '报名不足计划',
-      hint: `计划/报名比达 ${ratePct}%（报名人数少于计划数）：首轮过双单科 30% 控制线大概率录取，且较易产生补录名额`,
+      label: ratePct === 100 ? '计划与报名持平' : '计划多于报名',
+      hint: ratePct === 100
+        ? '计划/报名比为 100%，计划数与报名人数持平。实际录取以院校公告为准。'
+        : `计划/报名比为 ${ratePct}%，计划数多于报名人数。录取和补录以院校公告为准。`,
       textClass: 'text-[var(--c-emerald)]',
       stroke: '#0f8564',
       tagColor: 'green',
@@ -55,7 +57,7 @@ export function getRateVisual(ratePct: number | null | undefined): RateVisual {
     return {
       level: 'moderate',
       label: '竞争适中',
-      hint: `计划/报名比 ${ratePct}%（30%–65% 区间，接近 2026 公办平均水平 32.4%）`,
+      hint: `计划/报名比 ${ratePct}%（30% 至不足 65%，接近 2026 公办平均水平 32.4%）`,
       textClass: 'text-[var(--c-accent)]',
       stroke: '#1c5bd6',
       tagColor: 'blue',
@@ -149,9 +151,9 @@ export const POLICY_MARK_LINES = [
 /** 报录比色阶图例（全站统一标准）。 */
 export const RATE_LEGEND_ITEMS = [
   { label: '<30% 激烈', dotClass: 'bg-[var(--c-amber)]' },
-  { label: '30–65% 适中', dotClass: 'bg-[var(--c-accent)]' },
-  { label: '65–100% 宽松', dotClass: 'bg-[var(--c-emerald)]' },
-  { label: '≥100% 报名不足计划', dotClass: 'bg-[var(--c-emerald)] ring-2 ring-[var(--c-emerald)]/30' },
+  { label: '30% 至不足 65% 适中', dotClass: 'bg-[var(--c-accent)]' },
+  { label: '65% 至不足 100% 宽松', dotClass: 'bg-[var(--c-emerald)]' },
+  { label: '≥100% 计划数不低于报名人数', dotClass: 'bg-[var(--c-emerald)] ring-2 ring-[var(--c-emerald)]/30' },
 ];
 
 /** 基于最新年度数据动态生成 2027 备考判断核心数字卡片，消除页面硬编码。 */
