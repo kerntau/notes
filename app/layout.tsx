@@ -19,10 +19,10 @@ const inter = Inter({
   display: 'swap',
 });
 
-// 首次绘制前识别 QQ 浏览器和 QQ 内置窗口，排除同样带 MQQBrowser 标记的微信。
-const QQ_BROWSER_SCRIPT = String.raw`
-  if (/\b(?:M?QQBrowser|QQ)\//i.test(navigator.userAgent) && !/MicroMessenger/i.test(navigator.userAgent)) {
-    document.documentElement.setAttribute('data-qq-browser', '');
+// 首次绘制前标记带原生标题栏的窗口，微信不一定包含 MQQBrowser 标记。
+const NATIVE_HEADER_SCRIPT = String.raw`
+  if (/\b(?:M?QQBrowser|QQ|MicroMessenger)\//i.test(navigator.userAgent)) {
+    document.documentElement.setAttribute('data-native-header', '');
   }
 `;
 
@@ -55,7 +55,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-Hans" data-theme="light" className={inter.variable} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: QQ_BROWSER_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: NATIVE_HEADER_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: CHUNK_RECOVERY_BOOT_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col">

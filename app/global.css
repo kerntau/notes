@@ -120,9 +120,9 @@
   --sheet-time: 280ms;
 }
 
-/* QQ 窗口已在标题栏上方留出安全区，全屏和独立应用仍使用系统安全区。 */
+/* 微信和 QQ 的原生标题栏已避让状态栏，全屏和独立应用仍使用系统安全区。 */
 @media (display-mode: browser) {
-  :root[data-qq-browser]:not(:fullscreen) { --safe-top: 0px; }
+  :root[data-native-header]:not(:is(:fullscreen, :-webkit-full-screen)) { --safe-top: 0px; }
 }
 
 html {
@@ -318,7 +318,7 @@ body {
     scroll-behavior: auto !important;
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
+    transition: none !important;
   }
 }
 @media (prefers-reduced-transparency: reduce) {
