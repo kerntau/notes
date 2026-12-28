@@ -6,7 +6,7 @@
   background: rgb(255 255 255 / .92);
   backdrop-filter: saturate(155%) blur(18px);
   border-bottom: 1px solid var(--c-border);
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--safe-top);
 }
 .site-bar-inner { display: flex; height: calc(var(--header-h) - var(--safe-top) - 1px); align-items: center; justify-content: space-between; gap: 8px; }
 .site-brand { display: inline-flex; align-items: center; gap: 9px; min-height: var(--tap); white-space: nowrap; font-size: var(--text-title); font-weight: 700; }

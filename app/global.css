@@ -120,6 +120,11 @@
   --sheet-time: 280ms;
 }
 
+/* QQ 窗口已在标题栏上方留出安全区，全屏和独立应用仍使用系统安全区。 */
+@media (display-mode: browser) {
+  :root[data-qq-browser]:not(:fullscreen) { --safe-top: 0px; }
+}
+
 html {
   color-scheme: light;
   scrollbar-gutter: stable;
@@ -238,7 +243,7 @@ body {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  max-height: calc(100dvh - 12px - env(safe-area-inset-top) - var(--keyboard-inset, 0px));
+  max-height: calc(100dvh - 12px - var(--safe-top) - var(--keyboard-inset, 0px));
   padding-bottom: env(safe-area-inset-bottom);
   overflow: hidden;
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;

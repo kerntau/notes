@@ -19,6 +19,13 @@ const inter = Inter({
   display: 'swap',
 });
 
+// 首次绘制前识别 QQ 浏览器和 QQ 内置窗口，排除同样带 MQQBrowser 标记的微信。
+const QQ_BROWSER_SCRIPT = String.raw`
+  if (/\b(?:M?QQBrowser|QQ)\//i.test(navigator.userAgent) && !/MicroMessenger/i.test(navigator.userAgent)) {
+    document.documentElement.setAttribute('data-qq-browser', '');
+  }
+`;
+
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
@@ -48,6 +55,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-Hans" data-theme="light" className={inter.variable} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: QQ_BROWSER_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: CHUNK_RECOVERY_BOOT_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col">
