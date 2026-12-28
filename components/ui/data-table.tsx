@@ -4,7 +4,7 @@ import { Fragment, useMemo, type ReactNode } from 'react';
 import { createSortedRowModel, rowSortingFeature, tableFeatures, useTable } from '@tanstack/react-table';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown } from './icons';
+import { ArrowDown, ArrowUp } from './icons';
 import { Button } from './button';
 import { cn } from './cn';
 
@@ -82,7 +82,7 @@ export function DataTable<T extends object>({ label, idKey, data, columns, pinFi
           {columns.map((field, index) => {
             const column = table.getColumn(field.key);
             const direction = column?.getIsSorted();
-            const SortIcon = direction === 'asc' ? ArrowUp : direction === 'desc' ? ArrowDown : ArrowUpDown;
+            const SortIcon = direction === 'asc' ? ArrowUp : ArrowDown;
             return (
               <TableHead key={field.key} scope="col"
                 aria-sort={!field.sortValue ? undefined : direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : 'none'}
@@ -90,7 +90,7 @@ export function DataTable<T extends object>({ label, idKey, data, columns, pinFi
                 {field.sortValue ? (
                   <button type="button" onClick={column?.getToggleSortingHandler()}
                     className={cn('inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-sm px-1 hover:text-primary', direction && 'font-bold text-primary')}>
-                    {field.header}<SortIcon size={13} aria-hidden className="shrink-0" />
+                    {field.header}{direction && <SortIcon size={13} aria-hidden className="shrink-0" />}
                   </button>
                 ) : field.header}
               </TableHead>
@@ -110,7 +110,7 @@ export function DataTable<T extends object>({ label, idKey, data, columns, pinFi
                     <Button size="icon-sm" variant="ghost" aria-expanded={expanded}
                       aria-label={(expanded ? '收起' : '展开') + expansion.getRowLabel(original)}
                       onClick={() => expansion.onToggle(key)}>
-                      <ChevronDown size={15} aria-hidden className={expanded ? 'rotate-180' : ''} />
+                      <span className="disclosure-mark" aria-hidden />
                     </Button>
                   </TableCell>
                 )}

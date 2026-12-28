@@ -9,7 +9,7 @@ import type { PlanTotals, SchoolQuota } from '@/lib/zsb/quotas';
 import { Button } from '@/components/ui/button';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
 import { EmptyState } from '@/components/ui/feedback';
-import { ArrowDown, ArrowRight, ArrowUp, ChevronRight, Search } from '@/components/ui/icons';
+import { ArrowDown, ArrowUp, Search } from '@/components/ui/icons';
 import { SectionTabs } from '@/components/ui/section-tabs';
 import { SearchField } from '@/components/ui/search-field';
 import { FilterOptions } from '@/components/ui/filter-options';
@@ -56,7 +56,7 @@ export function QuotaTable({ schools, province, institutions, listed }: {
       </dl>
       <div className="quota-caption">
         <p>全省 {total} 所院校列出{name}{track === 'all' || track === 'special' ? '' : '计划'}{positive < total && `，其中 ${positive} 所计划招生`}。校级名额不代表任一专业的招生人数。</p>
-        <Link prefetch={false} aria-label={'分专业清单，' + name} href={`/eligible/?year=2026&track=${track}&allMajors=1&tab=all`}>分专业清单<ArrowRight size={15} /></Link>
+        <Link prefetch={false} aria-label={'分专业清单，' + name} href={`/eligible/?year=2026&track=${track}&allMajors=1&tab=all`}>分专业清单</Link>
       </div>
       <div className="quota-filters">
         <SearchField label="检索招生院校" isLabelHidden startIcon={<Search size={17} aria-hidden />} placeholder="搜索院校或城市" hasClear value={params.q} onChange={(q) => update({ q })} />
@@ -78,7 +78,6 @@ export function QuotaTable({ schools, province, institutions, listed }: {
                 </th>
               ))}
               <th scope="col">分专业<span className="max-sm:hidden">小计</span></th>
-              <th scope="col"><span className="sr-only">院校档案</span></th>
             </tr>
           </thead>
           <tbody>
@@ -94,7 +93,6 @@ export function QuotaTable({ schools, province, institutions, listed }: {
                   <td key={key} data-selected={key === track}>{formatNumber(row.quota[key])}</td>
                 ))}
                 <td>{formatNumber(row.listed[track])}</td>
-                <td><ChevronRight size={15} aria-hidden /></td>
               </tr>
             ))}
           </tbody>

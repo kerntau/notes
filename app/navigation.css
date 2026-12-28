@@ -175,4 +175,3 @@
 .dock-menu > :active { background: var(--c-accent-soft); }
 .dock-menu > [aria-current] { color: var(--c-accent); }
 .dock-menu svg { width: 21px; height: 21px; color: var(--c-accent); }
-.dock-menu svg:last-child { margin-left: auto; width: 16px; color: var(--c-muted-fg); }

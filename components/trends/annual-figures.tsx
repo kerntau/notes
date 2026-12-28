@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { ArrowRight } from '@/components/ui/icons';
 import { RichLine } from '@/components/ui/rich-text';
 import type { AnnualRow } from '@/lib/zsb/data';
 import { formatNumber as fmt, formatPercent, percentOf } from '@/lib/zsb/metrics';
@@ -35,7 +34,7 @@ export function AnnualFigures({ record }: { record: AnnualRow }) {
         </p>
       )}
       {record.year === 2026 && (
-        <Link prefetch={false} href="/eligible/quotas/">各校分类名额与省级汇总<ArrowRight size={15} /></Link>
+        <Link prefetch={false} href="/eligible/quotas/">对比各校分类名额与省级汇总</Link>
       )}
     </>
   );

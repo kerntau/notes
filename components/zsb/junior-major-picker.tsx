@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useMediaQuery } from '@/lib/use-media-query';
-import { BookOpen, ChevronDown, ChevronUp } from '@/components/ui/icons';
+import { BookOpen } from '@/components/ui/icons';
 import { TRACKS, parseTrack, type Track } from '@/lib/zsb/query';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -259,7 +259,7 @@ export function JuniorMajorPicker({
           )}
           {vocGroups.length > 0 && (
             <Button aria-expanded={catalogOpen} onClick={() => setCatalogOpen((open) => !open)} variant={inline ? 'ghost' : 'secondary'} size="sm">
-              {narrow ? undefined : <BookOpen size={16} />}{narrow || inline ? '专业目录' : '按专业目录选择'}{catalogOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              {narrow ? undefined : <BookOpen size={16} />}{narrow || inline ? '专业目录' : '按专业目录选择'}<span className="disclosure-mark" aria-hidden />
             </Button>
           )}
         </div>

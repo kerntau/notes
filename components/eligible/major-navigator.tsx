@@ -4,7 +4,7 @@ import { formatNumber, formatPercent } from '@/lib/zsb/metrics';
 import { useState } from 'react';
 import Link from 'next/link';
 import { MajorCategoryBadge } from '@/components/ui/domain-badges';
-import { ArrowRight, Check, LayoutGrid, Search, X } from '@/components/ui/icons';
+import { Check, LayoutGrid, Search, X } from '@/components/ui/icons';
 import { SearchField } from '@/components/ui/search-field';
 import { fuzzyMatchFields } from '@/lib/zsb/search';
 import { confirmedNoMath, type PlanRow, type QueryDiagnostics, type QueryItem, type Track } from '@/lib/zsb/query';
@@ -69,7 +69,7 @@ export function MajorOverview({ target, items, diagnostics, track, context, cour
         </h2>
         <Link prefetch={false} href={`/majors/${target.majorId}/?year=${target.year}&${new URLSearchParams(context)}`}
           className="flex min-h-11 shrink-0 items-center gap-1 text-sm font-medium text-primary">
-          专业档案<ArrowRight size={15} aria-hidden />
+          专业档案
         </Link>
       </div>
       {items.length > 0 && (

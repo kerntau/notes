@@ -90,7 +90,6 @@
 .home-shortcuts > :first-child { padding-left: 0; }
 .home-shortcuts > :last-child { padding-right: 0; }
 .home-shortcuts > * + * { border-left: 1px solid var(--c-border); }
-.home-shortcuts svg:last-child { margin-left: auto; color: var(--c-muted-fg); transition: translate var(--normal) var(--ease-out); }
 .home-shortcuts strong { font-size: var(--text-md); font-weight: 600; }
 .home-shortcuts small { display: block; color: var(--c-muted-fg); font-size: var(--text-caption); }
 .shortcut-icon { color: var(--c-accent); transition: scale var(--fast) var(--ease-out); }
@@ -108,8 +107,7 @@
 .home-heading { margin-bottom: 10px; min-height: 36px; gap: 8px; }
 .home-heading h2 { font-size: var(--text-lg); font-weight: 700; letter-spacing: -.015em; }
 .home-heading h2 span { margin-left: 12px; color: var(--c-muted-fg); font-weight: 500; font-size: var(--text-sm); }
-.home-more { gap: 3px; min-height: var(--tap); font-size: var(--text-sm); color: var(--c-muted-fg); white-space: nowrap; }
-.home-more svg { width: 16px; height: 16px; }
+.home-more { min-height: var(--tap); font-size: var(--text-sm); color: var(--c-accent); white-space: nowrap; }
 .home-board-tabs [data-slot=tabs-trigger] { padding-inline: 3px; }
 .home-school-board table th { background: none; color: var(--c-muted-fg); font-size: var(--text-caption); }
 .home-school-board table td { padding-block: 14px; }
@@ -184,8 +182,8 @@
 }
 .home-guide { border-top: 1px solid var(--c-border); padding-top: var(--block-gap); }
 @media (hover: hover) and (pointer: fine) {
-  .home-hot [data-slot=button]:hover, .home-more:hover, .home-major-list a:hover, .home-shortcuts > :hover { color: var(--c-accent); }
-  .home-shortcuts > :hover svg:last-child { translate: 3px 0; color: inherit; }
+  .home-more:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .home-hot [data-slot=button]:hover, .home-major-list a:hover, .home-shortcuts > :hover { color: var(--c-accent); }
 }
 @media (min-width: 1024px) and (max-width: 1199px) {
   .home-shortcuts > * { padding-inline: 16px; gap: 10px; }
@@ -211,7 +209,6 @@
   .home-summary a:last-child span { margin-right: -.5em; }
   .home-sections { grid-template-columns: minmax(0, 1fr); }
   .home-shortcuts > * { padding-inline: 14px; gap: 10px; }
-  .home-shortcuts svg:last-child { display: none; }
   .home-query { width: 59%; }
   .home-skyline { width: 39%; top: 43%; }
   .home-search-bar [type=submit] { padding-inline: 14px; }
@@ -295,7 +292,8 @@
   .home-school-board li .home-school-line { padding-block: 10px; }
 }
 @media (max-width: 359px) and (max-height: 720px) {
-  .shortcut-icon { display: none; }
+  .home-shortcuts > * { flex-direction: column; gap: 3px; }
+  .shortcut-icon { width: 20px; height: 20px; }
 }
 @media (max-width: 720px) and (max-height: 645px) {
   .home-hot { display: none; }

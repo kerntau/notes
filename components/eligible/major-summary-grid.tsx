@@ -1,6 +1,5 @@
 'use client';
 
-import { ChevronRight } from '@/components/ui/icons';
 import { calcWeightedRate, isEligibleItem, schoolCategoryOf, type MatchKey, type QueryItem, type Track } from '@/lib/zsb/query';
 import { formatNumber, formatPercent } from '@/lib/zsb/metrics';
 import { MajorCategoryBadge, SchoolEmblem } from '@/components/ui/domain-badges';
@@ -104,11 +103,11 @@ export function MajorSummaryGrid({ summaries, track, label, onSelectMajor }: {
         const preview = items.slice(0, 3);
         return (
           <li key={majorId} id={`eligible-major-${majorId}`}>
-            <button type="button" className="major-group tnum" aria-label={`查看${major}招生院校`}
-              aria-describedby={`summary-${majorId}`} onClick={() => onSelectMajor(majorId)}>
+            <button type="button" className="major-group tnum" onClick={() => onSelectMajor(majorId)}>
               <MajorCategoryBadge majorId={majorId} category={category} size="md" />
-              <span id={`summary-${majorId}`} className="min-w-0">
+              <span className="min-w-0">
                 <strong>{major}</strong>
+                <span className="sr-only">查看招生院校</span>
                 <span>{schoolCount} 所院校 · 公办 {publicSchools} 所</span>
               </span>
               <span className="major-sample">
@@ -129,7 +128,6 @@ export function MajorSummaryGrid({ summaries, track, label, onSelectMajor }: {
                 <strong>{known ? formatNumber(totalSeats) : '—'}</strong>
                 <span>{known && known !== items.length ? '已公布计划' : label}</span>
               </span>
-              <ChevronRight size={16} aria-hidden />
             </button>
           </li>
         );

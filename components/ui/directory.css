@@ -68,7 +68,7 @@
 }
 .directory-line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
   text-align: right;
@@ -136,7 +136,7 @@
 .category-rail button:focus-visible { outline-offset: -2px; }
 @media (hover: hover) and (pointer: fine) {
   .directory-item:hover { background: var(--c-hover); }
-  .directory-item:hover h2, .directory-item:hover .directory-next { color: var(--c-accent); }
+  .directory-item:hover h2 { color: var(--c-accent); }
   .category-rail button[aria-pressed=false]:hover { background: var(--c-surface); }
 }
 @media (max-width: 1023px) {
@@ -180,8 +180,7 @@
   .directory-identity > :first-child:not(.directory-campus) { width: 38px !important; height: 38px !important; }
   .directory-campus > span { width: 43px; height: 43px; }
   .directory-item h2 { font-size: var(--text-base); text-wrap: pretty; }
-  .directory-line { gap: 6px; grid-template-columns: minmax(0, 1fr) auto 14px; }
-  .directory-schools .directory-line { grid-template-columns: minmax(0, 1fr) auto; }
+  .directory-line { gap: 6px; }
   .directory-schools .directory-results li { margin-right: -8px; }
   .directory-schools .directory-primary { margin-right: 2px; }
   .directory-schools .directory-item:has(+ [aria-pressed=true]) strong { color: var(--c-accent); }
@@ -197,12 +196,11 @@
   .category-picker button { font-size: var(--text-caption); padding-inline: 6px; gap: 4px; }
   .category-picker button span { font-size: var(--text-xs); }
   .directory-sort .select-field { gap: 4px; font-size: var(--text-caption); }
-  .directory-sort .select-field > svg:first-child { display: none; }
   .nature-filter button { padding-inline: 8px; }
 }
 @media (min-width: 640px) {
   .directory-line {
-    grid-template-columns: minmax(0,1fr) 76px 76px 76px 90px 16px;
+    grid-template-columns: minmax(0,1fr) 76px 76px 76px 90px;
     gap: 12px;
   }
   .directory-volume { display: grid; justify-items: end; gap: 6px; }
@@ -238,8 +236,9 @@
   .directory-columns button[aria-pressed=true] { font-weight: 650; color: var(--c-accent); }
   .directory-columns button:hover { color: var(--c-accent); }
   .directory-compare ~ .directory-results .directory-columns { top: calc(var(--header-h) + var(--tap) + 15px); }
+  .directory-majors .directory-line { padding-inline-end: 8px; }
   .directory-schools .directory-columns { grid-template-columns: minmax(0,1fr) 76px 76px 76px 90px 44px; gap: 0 10px; }
-  .directory-schools .directory-item { grid-template-columns: minmax(0,1fr) 76px 76px 76px 90px; gap: 0 10px; padding-right: 10px; }
+  .directory-schools .directory-item { gap: 0 10px; padding-right: 10px; }
   .directory-schools .directory-identity { gap: 10px; }
   .directory-results ul { border-top: none; }
 }
@@ -268,11 +267,7 @@
     overflow-y: auto;
     scrollbar-width: thin;
   }
-  .directory-line {
-    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) 8% 8% 8% 9% 20px;
-    gap: 16px;
-  }
-  .directory-majors .directory-line { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) 9% 8% 8% 10% 16px; gap: 12px; }
+  .directory-majors .directory-line { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) 9% 8% 8% 10%; padding-inline-start: 8px; }
   .directory-schools .directory-line {
     grid-template-columns: minmax(0, 1.47fr) minmax(0, 1fr) repeat(3, 8%) 9%;
     gap: 0 16px;
@@ -293,13 +288,11 @@
   .directory-description, .directory-columns > :nth-child(2) { display: block; }
   .directory-description { font-size: var(--text-sm); line-height: 1.6; color: var(--c-fg-sub); }
   .directory-sort .select-field { padding-inline: 10px; }
-  .directory-majors .directory-line { padding-inline-start: 8px; }
   .directory-majors .directory-columns > :first-child { padding-left: 0; }
   .directory-item h2 { font-size: clamp(1rem, 1.35vw, 1.125rem); }
 }
 @media (min-width: 1024px) and (max-width: 1140px) {
-  .directory-majors .directory-line { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) 70px 68px 68px 76px 14px; gap: 8px; }
+  .directory-majors .directory-line { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) 70px 68px 68px 80px; gap: 8px; }
   .directory-majors .directory-description, .directory-majors .directory-columns button { font-size: var(--text-caption); }
-  .directory-majors .directory-columns button:not([aria-pressed=true]) svg { display: none; }
   .directory-majors .directory-columns button[aria-pressed=true] svg { width: 11px; }
 }

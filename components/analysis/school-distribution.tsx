@@ -7,7 +7,6 @@ import { AdaptiveDialog } from '@/components/ui/adaptive-dialog';
 import { Button } from '@/components/ui/button';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
 import { FilterOptions } from '@/components/ui/filter-options';
-import { ArrowUpRight, ChevronDown, ChevronRight, ChevronUp } from '@/components/ui/icons';
 import { PlanTable } from '@/components/zsb/plan-table';
 import { formatNumber, formatPercent, getRateTextClass } from '@/lib/zsb/metrics';
 import { usePlanContext } from '@/lib/zsb/use-candidate';
@@ -99,7 +98,6 @@ export function SchoolDistribution({ items, track, order: selectedOrder, onOrder
                 <strong className={demand ? getRateTextClass(rate) : ''}>
                   {demand ? formatPercent(rate) : plans.length + ' 个'}
                 </strong>
-                <ChevronRight size={15} aria-hidden />
               </button>
             </li>
           );
@@ -112,14 +110,15 @@ export function SchoolDistribution({ items, track, order: selectedOrder, onOrder
             if (expanded) event.currentTarget.closest('section')?.scrollIntoView({ block: 'start' });
             setExpanded(!expanded);
           }}>
-          {expanded ? <>收起院校<ChevronUp /></> : <>展开全部 {rows.length} 所院校<ChevronDown /></>}
+          {expanded ? '收起院校' : `展开全部 ${rows.length} 所院校`}
+          <span className="disclosure-mark" aria-hidden />
         </Button>
       )}
       <AdaptiveDialog title={selected?.title ?? '招生专业'} open={!!selected} close={() => setId('')} width={850} fitContent
         footer={selected && (
           <div className="flex items-center justify-between gap-2">
             <CompareButton schoolId={selected.key} year={selected.row.year} candidates={rows.map((item) => item.key)} />
-            <Button asChild><Link prefetch={false} href={selected.href + '&' + new URLSearchParams(context)}>查看院校<ArrowUpRight /></Link></Button>
+            <Button asChild><Link prefetch={false} href={selected.href + '&' + new URLSearchParams(context)}>查看院校</Link></Button>
           </div>
         )}>
         {selected && (

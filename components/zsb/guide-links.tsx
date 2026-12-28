@@ -1,12 +1,11 @@
 import Link from 'next/link';
-import { ArrowRight } from '@/components/ui/icons';
 import { withBase } from '@/lib/zsb/base-path';
 import { VOCATIONAL_GUIDES } from '@/lib/zsb/vocational-guides';
 import { readAnnual, readPlansByYear } from '@/lib/zsb/server';
 import { formatNumber, formatPercent } from '@/lib/zsb/metrics';
 import { buildItems, calcWeightedRate, schoolCategoryOf } from '@/lib/zsb/query';
 
-const textLink = 'inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline';
+const textLink = 'inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-medium text-primary hover:underline';
 
 /** 提供按专科查对口专业的固定入口，关闭脚本时也能直接阅读招生要求。 */
 export function VocationalLinks({ home = false }: { home?: boolean }) {
@@ -14,7 +13,7 @@ export function VocationalLinks({ home = false }: { home?: boolean }) {
     <section className="mt-7 border-t border-border pt-5 sm:mt-10">
       <div className="flex flex-wrap items-center justify-between gap-x-4">
         <h2 className="text-lg font-semibold tracking-tight">专科与本科专业对照表</h2>
-        <Link prefetch={false} href="/eligible/quotas/" className={textLink}>各校分类计划<ArrowRight size={15} aria-hidden /></Link>
+        <Link prefetch={false} href="/eligible/quotas/" className={textLink}>各校分类计划</Link>
       </div>
       {!home && <p className="max-w-2xl text-sm leading-6 text-secondary-foreground">
         根据 2026 年湖北普通专升本招生简章，按列明的专科专业、专业类和大类查找招生院校。不限专业、附加条件和未公布范围分开核对，最终资格由招生学校审核。

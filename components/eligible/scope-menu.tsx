@@ -1,6 +1,5 @@
 'use client';
 
-import { ChevronRight } from '@/components/ui/icons';
 import type { ScopeTab } from '@/lib/zsb/query';
 
 /** 将可报范围与单独核验的条目并列，数字均为院校专业条数。 */
@@ -33,7 +32,7 @@ export function ScopeMenu({ current, counts, hasMajor, onlyPositive, choose, pen
       {pending > 0 && (
         <button type="button" aria-haspopup="dialog" className="scope-check" onClick={verify}
           aria-label={`待核实，${pending} 条，未计入符合范围的计划`}>
-          待核实<span className="scope-count">{pending}</span><ChevronRight aria-hidden size={14} />
+          待核实<span className="scope-count">{pending}</span>
         </button>
       )}
     </div>

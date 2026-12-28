@@ -7,7 +7,7 @@ import { SelectField } from '@/components/ui/select';
 import { Breadcrumb } from './breadcrumb';
 import { SearchField } from '@/components/ui/search-field';
 import { AdaptiveDialog } from './adaptive-dialog';
-import { ArrowLeft, ArrowUpDown, Info, Search } from '@/components/ui/icons';
+import { ChevronLeft, Info, Search } from '@/components/ui/icons';
 import { formatNumber, formatPercent, getRateTextClass } from '@/lib/zsb/metrics';
 import { candidateSearch } from '@/lib/zsb/use-candidate';
 import type { SchoolAdmissionYear } from '@/lib/zsb/data';
@@ -36,7 +36,7 @@ export function AdmissionNavigation({ directory, title, children }: {
         <Breadcrumb items={[{ href, label }, { label: title }]} />
       </div>
       <BrowseLink href={href} className="inline-flex min-h-11 shrink-0 items-center gap-1 font-medium text-[var(--c-fg-sub)] sm:hidden">
-        <ArrowLeft size={17} aria-hidden />{label}
+        <ChevronLeft size={17} aria-hidden />{label}
       </BrowseLink>
       {children}
     </div>
@@ -176,7 +176,7 @@ export function AdmissionFilters({
         {mobileFilter && <div className="mr-auto sm:hidden">{mobileFilter}</div>}
         {!matrix && order.count > 1 && (
           <SelectField label="明细排序" isLabelHidden value={(order.reverse ? '-' : '') + order.sort}
-            startIcon={<ArrowUpDown size={15} aria-hidden />} variant="ghost" onChange={order.onChange}
+ variant="ghost" onChange={order.onChange}
             options={order.options} containerClassName="admission-sort" />
         )}
         {extra}

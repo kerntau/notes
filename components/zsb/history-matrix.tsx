@@ -111,7 +111,7 @@ export function HistoryMatrix({ rows, years, bySchool, metric, latestYear, fromY
         const value = metricOf(entry.byYear[year], metric);
         if (value == null) return <span className="text-muted-foreground">—</span>;
         return (
-          <button type="button" aria-haspopup="dialog" aria-label={entry.name + ' ' + year + ' 年招生详情'}
+          <button type="button" aria-haspopup="dialog"
             className={cn('min-h-11 min-w-11 text-right hover:text-primary hover:underline', year === latestYear && 'font-bold',
               metric === 'rate' && getRateTextClass(value))}
             onClick={() => {
@@ -120,6 +120,7 @@ export function HistoryMatrix({ rows, years, bySchool, metric, latestYear, fromY
               if (item) setInspection({ item: { ...item, history: records.map(historyPoint) }, open: true });
             }}>
             {metric === 'rate' ? formatPercent(value) : formatNumber(value)}
+            <span className="sr-only">，{entry.name} {year} 年招生详情</span>
           </button>
         );
       },

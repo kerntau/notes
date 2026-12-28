@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FilterOptions } from '@/components/ui/filter-options';
 import { EmptyState } from '@/components/ui/feedback';
-import { ChevronRight } from '@/components/ui/icons';
 import { PlanDetail } from '@/components/zsb/plan-detail';
 import { PlanTable } from '@/components/zsb/plan-table';
 import { buildPlanDeltaLists, type PlanDeltaItem, type buildScopeVerificationList } from '@/lib/zsb/analysis';
@@ -23,9 +22,9 @@ function DeltaList({ changes, label, maximum, show, inspect }: {
   const positive = changes[0]?.delta > 0;
   return (
     <div className="min-w-0">
-      <h3 className="mb-1 flex items-center justify-between text-base font-semibold">
+      <h2 className="mb-1 flex items-center justify-between text-base font-semibold">
         {label}<span className="text-caption font-normal text-muted-foreground">{fmt(changes.length)} 条</span>
-      </h3>
+      </h2>
       {changes.length ? (
         <ul className="change-list divide-y divide-border">
           {changes.slice(0, show).map(({ item, prevPlan, curPlan, delta, yoyPct }) => (
@@ -39,11 +38,10 @@ function DeltaList({ changes, label, maximum, show, inspect }: {
                   <strong className={positive ? 'text-[var(--c-emerald)]' : 'text-[var(--c-warn-fg)]'}>
                     {delta > 0 ? '+' : ''}{fmt(delta)} 人
                   </strong>
-                  <span>{fmt(prevPlan)} → {fmt(curPlan)}
+                  <span>{fmt(prevPlan)} {positive ? '增至' : '减至'} {fmt(curPlan)}
                     {yoyPct != null && ' · ' + (yoyPct > 0 ? '+' : '') + formatPercent(yoyPct)}
                   </span>
                 </span>
-                <ChevronRight size={15} aria-hidden />
                 <span className="change-meter" aria-hidden>
                   <i style={{ width: Math.abs(delta) / maximum * 100 + '%', background: positive ? 'var(--c-emerald)' : 'var(--c-amber)' }} />
                 </span>
@@ -132,7 +130,6 @@ export function PlanChanges({ year, items, track, trackShort, value, onChange, v
                     <span className="text-caption font-medium text-[var(--c-warn-fg)]">
                       {tab === 'verify' ? item.row.scope ? '条件待核实' : '未列范围' : getStabilityMeta(item.row.examStability, item.row.examStabilityNote)?.label}
                     </span>
-                    <ChevronRight size={16} aria-hidden />
                     <span className="change-note">{tab === 'verify' ? item.row.scope : item.row.examStabilityNote || item.courses.join('、')}</span>
                   </button>
                 </li>

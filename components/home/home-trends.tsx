@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import { SelectField } from '@/components/ui/select';
 import Link from 'next/link';
 import { FilterOptions } from '@/components/ui/filter-options';
-import { ChevronRight } from '@/components/ui/icons';
 import { CHART_COLORS, formatNumber, formatPercent } from '@/lib/zsb/metrics';
 import { SimpleChart } from '@/components/ui/simple-chart';
 import type { AnnualRow } from '@/lib/zsb/data';
@@ -56,7 +55,7 @@ export function HomeTrends({ rows, tab, year, onChange }: {
     <section className="home-trends">
       <div className="home-heading">
         <h2>全省招考概览</h2>
-        <Link prefetch={false} href={query.size ? '/trends/?' + query : '/trends/'} className="home-more">历年趋势<ChevronRight /></Link>
+        <Link prefetch={false} href={query.size ? '/trends/?' + query : '/trends/'} className="home-more">历年趋势</Link>
       </div>
       <div className="trend-controls">
         <SelectField label="概览年份" isLabelHidden variant="ghost" size="sm" value={String(current.year)}

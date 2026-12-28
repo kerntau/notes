@@ -2,7 +2,6 @@ import { useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { RichLine } from '@/components/ui/rich-text';
 import { AnnualHeading } from './annual-heading';
-import { ArrowRight } from '@/components/ui/icons';
 import { FilterOptions } from '@/components/ui/filter-options';
 import { SimpleChart, type SeriesInput } from '@/components/ui/simple-chart';
 import { Details } from '@/components/ui/details';
@@ -146,7 +145,7 @@ export function ProvinceTrend({ rows, value, onChange, narrow, selected, onSelec
             {current.year === 2026 && (tab === 'scale' || tab === 'rate') && '2026 年报名截至 3 月 13 日 12 时，不含技能免试考生。'}
           </p>
           <div className="trend-links">
-            <Link prefetch={false} href={`/trends/?tab=policy2026&year=${current.year}`}>{current.year} 年报考规则<ArrowRight size={15} /></Link>
+            <Link prefetch={false} href={`/trends/?tab=policy2026&year=${current.year}`}>{current.year} 年报考规则</Link>
             {current.dataNote && (
               <Details inline trigger={<span className="text-sm text-primary">统计说明</span>}>
                 <p><RichLine text={current.dataNote} /></p>
@@ -195,7 +194,7 @@ export function AnnualData({ rows, onPolicy, openYears, onExpand, selected }: {
       <div className="trend-heading">
         <h2>历年招考数据</h2>
         <Link prefetch={false} className="read-year-policy" href="/trends/scores/">
-          2026 分数线<ArrowRight size={15} aria-hidden />
+          2026 分数线
         </Link>
       </div>
       <p>计划报名比只统计普通考生，实际录取率按第三方收录的全体录取与报名人数计算。人数单位为人，缺少数据用“—”表示。</p>
@@ -219,12 +218,14 @@ export function AnnualData({ rows, onPolicy, openYears, onExpand, selected }: {
                 {facts.slice(2).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
               </dl>
               {r.dataNote && <p className="year-note"><RichLine text={r.dataNote} /></p>}
-              <Link prefetch={false} className="read-year-policy mr-6" href={`/eligible/?year=${r.year}&tab=all&allMajors=1&track=all`}>
-                查当年招生清单<ArrowRight size={15} aria-hidden />
-              </Link>
-              <button type="button" className="read-year-policy" onClick={() => onPolicy(r.year)}>
-                查看 {r.year} 年报考规则<ArrowRight size={15} aria-hidden />
-              </button>
+              <div className="flex flex-wrap items-center gap-x-6">
+                <Link prefetch={false} className="read-year-policy" href={`/eligible/?year=${r.year}&tab=all&allMajors=1&track=all`}>
+                  查当年招生清单
+                </Link>
+                <button type="button" className="read-year-policy" onClick={() => onPolicy(r.year)}>
+                  查看 {r.year} 年报考规则
+                </button>
+              </div>
             </Details>
             <Link prefetch={false} className="annual-file" href={`/trends/${r.year}/`} aria-label={r.year + ' 年度档案，湖北专升本政策与招生计划'}>
               <span className="hidden sm:inline">年度</span>档案

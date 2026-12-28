@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
-import { ArrowRight, ChevronDown, ExternalLink } from '@/components/ui/icons';
+import { ExternalLink } from '@/components/ui/icons';
 import { formatNumber } from '@/lib/zsb/metrics';
 import { schoolCategoryOf, type QueryItem } from '@/lib/zsb/query';
 import './vocational-table.css';
@@ -50,7 +50,7 @@ export function VocationalTable({ groups, query }: { groups: MajorGroup[]; query
             <strong>{name}</strong>
             <span>{plans.length} 所</span>
             <span><span className="sr-only">普通计划</span>{formatNumber(seats)} 人</span>
-            <ChevronDown size={17} aria-hidden />
+            <span className="disclosure-mark" aria-hidden />
           </summary>
           <div className="vocational-columns" aria-hidden>
             <span>招生院校</span><span>对口依据</span><span>专业课</span><span>普通计划</span><span>来源</span>
@@ -61,7 +61,7 @@ export function VocationalTable({ groups, query }: { groups: MajorGroup[]; query
             ))}
           </ul>
           <Link prefetch={false} className="vocational-more" href={`/majors/${id}/?${context}`}>
-            查看{name}专业详情<ArrowRight size={15} />
+            查看{name}专业详情
           </Link>
         </details>
       ))}

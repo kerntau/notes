@@ -146,12 +146,12 @@ export const BedDouble = draw(
 // 操作、联系与反馈
 export const Search = draw('M18 10.6a7.4 7.4 0 1 1-14.8 0 7.4 7.4 0 1 1 14.8 0ZM16 16l5 5');
 export const ZoomIn = draw('M18 10.6a7.4 7.4 0 1 1-14.8 0 7.4 7.4 0 1 1 14.8 0ZM16 16l5 5M7.5 10.6h6.2m-3.1-3.1v6.2');
-export const ChevronRight = draw('m9 5.4 6.6 6.6L9 18.6');
-export const ChevronLeft = draw('m15 5.4-6.6 6.6 6.6 6.6');
+export const ChevronRight = draw('M9.5 6l4.6 4.6a2 2 0 0 1 0 2.8L9.5 18');
+export const ChevronLeft = draw('M14.5 6l-4.6 4.6a2 2 0 0 0 0 2.8l4.6 4.6');
 export const ChevronsLeft = draw('m11 6.5-5.5 5.5 5.5 5.5m7.5-11L13 12l5.5 5.5');
 export const ChevronsRight = draw('m5.5 6.5 5.5 5.5-5.5 5.5m7.5-11 5.5 5.5-5.5 5.5');
-export const ChevronDown = draw('m5.4 9 6.6 6.6L18.6 9');
-export const ChevronUp = draw('m5.4 15 6.6-6.6 6.6 6.6');
+export const ChevronDown = draw('M6 9.5l4.6 4.6a2 2 0 0 0 2.8 0L18 9.5');
+export const ChevronUp = draw('M6 14.5l4.6-4.6a2 2 0 0 1 2.8 0l4.6 4.6');
 export const ArrowRight = draw('M3.4 12h17.2m-6.9-7 7 7-7 7');
 export const ArrowLeft = draw('M20.6 12H3.4m6.9-7-7 7 7 7');
 export const ArrowUp = draw('M12 20.6V3.4m-7 6.9 7-7 7 7');

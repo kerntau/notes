@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { BrowseLink } from './browse-link';
 import { navigation, isRouteActive } from './navigation';
 import { AdaptiveDialog } from './ui/adaptive-dialog';
-import { BookOpen, ChevronRight, Compare, LayoutGrid, Layers } from './ui/icons';
+import { BookOpen, Compare, LayoutGrid, Layers } from './ui/icons';
 import { useSchoolComparison } from './schools/compare/provider';
 import { openPromoModal } from './promo-modal';
 
@@ -45,16 +45,16 @@ export function MobileDock() {
       <AdaptiveDialog open={more} close={close} title="更多功能" fitContent width={456}>
         <nav className="dock-menu" aria-label="更多导航">
           <button type="button" aria-haspopup="dialog" onClick={() => { close(); compare(); }}>
-            <Compare />院校对比<ChevronRight />
+            <Compare />院校对比
           </button>
           {secondary.map(({ href, label, icon: Icon }) => (
             <BrowseLink key={href} href={href} onClick={close} aria-current={current?.href === href ? 'page' : undefined}>
-              <Icon />{label}<ChevronRight />
+              <Icon />{label}
             </BrowseLink>
           ))}
-          <Link href="/eligible/?tab=unrestricted" onClick={close}><Layers />不限专业计划<ChevronRight /></Link>
+          <Link href="/eligible/?tab=unrestricted" onClick={close}><Layers />不限专业计划</Link>
           <button type="button" onClick={() => { close(); openPromoModal('preview'); }}>
-            <BookOpen />C 语言资料<ChevronRight />
+            <BookOpen />C 语言资料
           </button>
         </nav>
       </AdaptiveDialog>

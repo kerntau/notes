@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { SectionTabs } from '@/components/ui/section-tabs';
 import { Button } from '@/components/ui/button';
 import { DataTable, pixel, proportional, type DataColumn } from '@/components/ui/data-table';
-import { ChevronRight, ChevronDown, ChevronUp } from '@/components/ui/icons';
 import { formatAnnualFee, formatNumber, formatPercent, getRateTextClass } from '@/lib/zsb/metrics';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
 import { RateLegend } from '@/components/ui/rate-legend';
@@ -106,7 +105,7 @@ export function HomeSchoolBoard({ schools, board, expanded, onChange }: {
     <section className="home-school-board" ref={section}>
       <div className="home-heading">
         <h2>在招院校<span>2026 年</span></h2>
-        <Link prefetch={false} href="/schools/" className="home-more">全部 {active.length} 所<ChevronRight /></Link>
+        <Link prefetch={false} href="/schools/" className="home-more">全部 {active.length} 所</Link>
       </div>
       <SectionTabs ariaLabel="在招高校分类" className="home-board-tabs"
         items={tabs} activeKey={tab} onChange={(next) => onChange(next, false)}>
@@ -137,7 +136,7 @@ export function HomeSchoolBoard({ schools, board, expanded, onChange }: {
             if (expanded) section.current?.scrollIntoView({ block: 'start' });
             onChange(tab, !expanded);
           }}>
-          {expanded ? '收起院校' : '展开全部 ' + list.length + ' 所'}{expanded ? <ChevronUp /> : <ChevronDown />}
+          {expanded ? '收起院校' : '展开全部 ' + list.length + ' 所'}<span className="disclosure-mark" aria-hidden />
         </Button>
       )}
       <RateLegend className="mt-2" />

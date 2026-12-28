@@ -11,7 +11,7 @@ import { useMediaQuery } from '@/lib/use-media-query';
 import { Button } from '@/components/ui/button';
 import { Pagination } from '@/components/ui/pagination';
 import { SelectField } from '@/components/ui/select';
-import { ArrowLeft, ArrowRight, BrandMark, ChartNoAxesCombined, ChevronDown, LayoutGrid, Rows, School, SlidersHorizontal } from '@/components/ui/icons';
+import { BrandMark, ChartNoAxesCombined, ChevronDown, ChevronLeft, LayoutGrid, Rows, School, SlidersHorizontal } from '@/components/ui/icons';
 import { groupVocationalCatalog, resolveJuniorMajor } from '@/lib/zsb/vocational';
 import { useVocational } from '@/lib/zsb/use-vocational';
 import { useUrlParams } from '@/lib/use-url-params';
@@ -282,7 +282,7 @@ export function EligibleExplorer({ annual }: { annual: AnnualPlanSummary[] }) {
       {target ? (
         <button type="button" aria-label="返回全部专业" onClick={() => selectTarget('')}
           className="flex min-h-11 items-center gap-1 text-sm font-semibold hover:text-primary sm:hidden">
-          <ArrowLeft size={18} aria-hidden />全部专业
+          <ChevronLeft size={18} aria-hidden />全部专业
         </button>
       ) : (
         <Link prefetch={false} href="/" aria-label="湖北专升本实录首页"
@@ -359,15 +359,12 @@ export function EligibleExplorer({ annual }: { annual: AnnualPlanSummary[] }) {
               <ChevronDown size={16} className="text-muted-foreground" aria-hidden />
             </button>
             {!loading && !error && (
-              <span className="inline-flex min-w-0 items-center gap-2 sm:gap-3">
-                <ArrowRight size={21} aria-hidden className="shrink-0 text-muted-foreground" />
-                <button type="button" id="eligible-target" aria-haspopup="dialog" aria-label={`选择本科专业，当前为${targetTitle}`}
-                  className="query-part text-primary hover:text-accent-foreground" onClick={() => setOverlay('target')}>
-                  <span>{!target && majorSummaries.length > 0
-                    ? <>{majorSummaries.length} 个<span className="max-[385px]:hidden">本科</span>专业</> : targetTitle}</span>
-                  <ChevronDown size={16} aria-hidden />
-                </button>
-              </span>
+              <button type="button" id="eligible-target" aria-haspopup="dialog" aria-label={`选择本科专业，当前为${targetTitle}`}
+                className="query-part text-primary hover:text-accent-foreground" onClick={() => setOverlay('target')}>
+                <span>{!target && majorSummaries.length > 0
+                  ? <>{majorSummaries.length} 个<span className="max-[359px]:hidden">本科</span>专业</> : targetTitle}</span>
+                <ChevronDown size={16} aria-hidden />
+              </button>
             )}
           </div>
           )}
@@ -391,13 +388,13 @@ export function EligibleExplorer({ annual }: { annual: AnnualPlanSummary[] }) {
                 </button>
                 {!startSearch && (
                   <Link prefetch={false} href={analysisHref} className="ml-auto inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary max-[360px]:text-caption">
-                    择校分析<ArrowRight size={15} />
+                    择校分析
                   </Link>
                 )}
                 {target && !desktop && (
                   <button type="button" onClick={() => selectTarget('')}
                     className="hidden min-h-11 items-center gap-1 text-sm font-medium text-primary sm:flex">
-                    <ArrowLeft size={15} aria-hidden />全部专业
+                    <ChevronLeft size={15} aria-hidden />全部专业
                   </button>
                 )}
               </div>
@@ -594,7 +591,7 @@ export function EligibleExplorer({ annual }: { annual: AnnualPlanSummary[] }) {
             </tbody>
           </table>
           <p className="text-xs leading-5">民办含独立学院。{ordinary && year >= 2021 ? '计划报名比只统计普通计划与普通网报人数均已公布的专业，不能代表实际录取率。' : '公办计划占比按已公布的分专业名额计算。'}</p>
-          <Button className="w-full" asChild><Link prefetch={false} href={analysisHref}>进入 {year} 年择校分析<ArrowRight size={16} /></Link></Button>
+          <Button className="w-full" asChild><Link prefetch={false} href={analysisHref}>进入 {year} 年择校分析</Link></Button>
         </div>
       </AdaptiveDialog>
     </div>

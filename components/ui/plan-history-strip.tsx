@@ -1,90 +1,112 @@
 'use client';
 
-// 近期招生与报名变化，展开后按年度查看全部指标。
-
-import { Details } from '@/components/ui/details';
-import { pixel, proportional } from '@/components/ui/data-table';
-import { DataTable, type DataColumn } from './data-table';
+import { useState } from 'react';
 import { historyPlanOf, TRACKS, type PlanHistoryPoint, type Track } from '@/lib/zsb/query';
 import { formatNumber as fmt, formatPercent, getRateTextClass, percentOf } from '@/lib/zsb/metrics';
 import { cn } from './cn';
+import { Details } from './details';
+import { SectionTabs } from './section-tabs';
 
-type HistoryMetric = {
-  key: Exclude<keyof PlanHistoryPoint, 'year'> | 'rate';
-  label: string;
+type HistoryMode = 'total' | Exclude<Track, 'all'>;
+type Metric = Exclude<keyof PlanHistoryPoint, 'year'> | 'rate';
+type Group = 'regular' | 'plans' | 'admission';
+type Column = { key: Metric; label: string };
+
+const COLUMNS: Record<Group, Column[]> = {
+  regular: [
+    { key: 'regular', label: '普通计划' }, { key: 'applicants', label: '普通报名' }, { key: 'rate', label: '计划报名比' },
+  ],
+  plans: [
+    { key: 'total', label: '总计' }, { key: 'regular', label: '普通' }, { key: 'special', label: '专项' },
+    { key: 'veteran', label: '退役' }, { key: 'skill', label: '技能' },
+  ],
+  admission: [{ key: 'admitted', label: '公示录取人数' }, { key: 'minScore', label: '普通最低分' }],
 };
 
-const HISTORY_METRICS: HistoryMetric[] = [
-  { key: 'total', label: '总计划' },
-  { key: 'regular', label: '普通计划' },
-  { key: 'special', label: '专项计划' },
-  { key: 'veteran', label: '退役计划' },
-  { key: 'skill', label: '技能计划' },
-  { key: 'applicants', label: '普通报名' },
-  { key: 'rate', label: '计划报名比' },
-  { key: 'admitted', label: '公示录取人数' },
-  { key: 'minScore', label: '普通最低分' },
-];
-
-function metricValue(key: HistoryMetric['key'], point: PlanHistoryPoint) {
+function metricValue(key: Metric, point: PlanHistoryPoint) {
   if (key === 'rate') return percentOf(point.regular, point.applicants);
   if (key === 'skill' || key === 'special') return historyPlanOf(point, key);
   return point[key];
 }
 
-function renderMetric(key: HistoryMetric['key'], point: PlanHistoryPoint) {
-  const value = metricValue(key, point);
-  if (value == null) return <span className="text-muted-foreground">—</span>;
-  if (key === 'rate') return <span className={cn('font-semibold', getRateTextClass(value))}>{formatPercent(value)}</span>;
-  if (key === 'minScore') return <span className="font-semibold text-[var(--c-emerald)]">{value}</span>;
-  return <span className={key === 'total' ? 'font-medium text-[var(--c-fg)]' : 'text-[var(--c-fg-sub)]'}>{fmt(value)}</span>;
+function HistoryTable({ history, activeYear, mode }: { history: PlanHistoryPoint[]; activeYear: number; mode: HistoryMode }) {
+  // 当前年度已在摘要和考试要求中列出。只有其他年度或其他考生类别有补充数据时才提供切换。
+  const inSummary = mode === 'regular' || mode === 'total';
+  const registrations = history.some((pt) => pt.applicants != null)
+    && history.some((pt) => (!inSummary || pt.year !== activeYear) && (pt.regular != null || pt.applicants != null));
+  const admissions = history.some((pt) =>
+    (pt.admitted != null && pt.year !== activeYear) || (pt.minScore != null && (!inSummary || pt.year !== activeYear)));
+  const groups = [
+    { key: 'regular', label: '计划与报名', enabled: registrations },
+    { key: 'plans', label: '分类计划', enabled: true },
+    { key: 'admission', label: '录取', enabled: admissions },
+  ] as const;
+  const available = groups.filter((group) => group.enabled);
+  const [view, setView] = useState<Group>(mode === 'regular' ? 'regular' : 'plans');
+  const active = available.find((group) => group.key === view) ?? available[0];
+  const columns = COLUMNS[active.key].filter(({ key }) => history.some((pt) => metricValue(key, pt) != null));
+  const points = history.filter((pt) => columns.some(({ key }) => metricValue(key, pt) != null));
+  const table = points.length === 1 ? (
+    <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-3 text-sm">
+      <div className="font-medium text-foreground"><dt className="sr-only">年份</dt><dd>{points[0].year} 年</dd></div>
+      {columns.map(({ key, label }) => {
+        const value = metricValue(key, points[0]);
+        return (
+          <div key={key} className="inline-flex gap-1">
+            <dt>{label}</dt>
+            <dd className="font-medium text-foreground">
+              {key === 'rate' ? formatPercent(value) : fmt(value) + (key === 'minScore' ? ' 分' : ' 人')}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  ) : (
+    <table className="w-full text-right text-caption sm:text-sm">
+      <caption className="sr-only">历年{active.label}，仅列有记录的年份，人数单位为人，横线表示没有数据</caption>
+      <thead className="text-xs text-muted-foreground sm:text-caption">
+        <tr>
+          <th className="sticky top-0 bg-card py-2 text-left font-medium" scope="col">年份</th>
+          {columns.map(({ key, label }) => (
+            <th key={key} className="sticky top-0 bg-card py-2 pl-1 font-medium" scope="col">{label}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-border">
+        {points.reverse().map((pt) => (
+          <tr key={pt.year}>
+            <th scope="row" aria-current={pt.year === activeYear ? 'date' : undefined}
+              className="py-2.5 text-left font-medium text-muted-foreground aria-[current=date]:font-bold aria-[current=date]:text-primary">
+              {pt.year}
+            </th>
+            {columns.map(({ key }) => {
+              const value = metricValue(key, pt);
+              return (
+                <td key={key} className={cn('py-2.5 pl-1 whitespace-nowrap', value == null ? 'text-muted-foreground'
+                  : key === 'rate' ? getRateTextClass(value) : 'text-foreground')}>
+                  {key === 'rate' ? formatPercent(value) : fmt(value)}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+  return available.length > 1 ? (
+    <SectionTabs ariaLabel="历年明细指标" items={available} activeKey={active.key} onChange={setView}
+      className="sm:[&_[data-slot=tabs-trigger]]:min-w-11 [&_[data-slot=tabs-trigger]]:px-1">{table}</SectionTabs>
+  ) : table;
 }
 
-function HistoryTable({ history, activeYear }: { history: PlanHistoryPoint[]; activeYear: number }) {
-  const metrics = HISTORY_METRICS.filter(({ key }) => key === 'total' || history.some((point) => metricValue(key, point) != null));
-  const columns: DataColumn<HistoryMetric>[] = [
-    {
-      key: 'label',
-      header: '指标',
-      width: pixel(116),
-      renderCell: ({ label }) => <span className="whitespace-nowrap text-xs font-medium text-[var(--c-muted-fg)]">{label}</span>,
-    },
-    ...history.slice().reverse().map((point): DataColumn<HistoryMetric> => {
-      const active = point.year === activeYear;
-      return {
-        key: String(point.year),
-        header: (
-          <span className={cn('rounded-sm px-1 font-mono font-semibold', active && 'bg-[var(--c-accent-soft)] text-[var(--c-accent)]')}>
-            {point.year}
-          </span>
-        ),
-        width: proportional(1, { minWidth: 86 }),
-        align: 'end',
-        renderCell: ({ key }) => (
-          <span className={cn('block whitespace-nowrap rounded-sm px-1 py-0.5 font-mono text-xs', active && 'bg-[var(--c-accent-soft)]/60')}>
-            {renderMetric(key, point)}
-          </span>
-        ),
-      };
-    }),
-  ];
-
-  return <DataTable label="历年招录明细" idKey="key" columns={columns} data={metrics} pinFirst />;
-}
-
-/** 展示近期招录变化，展开后再构建完整的年度明细表。 */
-export function PlanHistoryStrip({
-  history,
-  activeYear,
-  mode = 'total',
-  maxRecent = 5,
-}: {
+/** 单年数据由当年摘要完整呈现。多年按年份纵向对照，各类指标独立切换。 */
+export function PlanHistoryStrip({ history, activeYear, mode = 'total', maxRecent = 5 }: {
   history?: PlanHistoryPoint[];
   activeYear: number;
-  mode?: 'total' | Exclude<Track, 'all'>;
+  mode?: HistoryMode;
   maxRecent?: number;
 }) {
-  if (!history || history.length === 0) return null;
+  if (!history || history.length < 2) return null;
 
   const first = history[0].year;
   const last = history[history.length - 1].year;
@@ -99,12 +121,16 @@ export function PlanHistoryStrip({
   const anyApplicants = mode === 'regular' && recent.some((pt) => pt.applicants != null);
   const maxVal = Math.max(1, ...recent.map((pt) => Math.max(valOf(pt) ?? 0, anyApplicants ? pt.applicants ?? 0 : 0)));
   const barHeight = (value?: number | null) => value && value > 0 ? Math.max(1, Math.round(44 * value / maxVal)) : 0;
-  const hasExtraDetail = history.length > 1 || history.some((h) => h.applicants != null || h.admitted != null || h.minScore != null);
   const heading = `${label}计划`;
+  const hasTrend = recent.filter((pt) => valOf(pt) != null || (anyApplicants && pt.applicants != null)).length > 1;
 
   return (
-    <div className="tnum space-y-1.5">
-      {recent.length > 1 && (
+    <section className="tnum min-w-0 space-y-2 border-t border-border pt-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-1">
+        <h4 className="text-base font-bold text-foreground">历年招生</h4>
+        <span className="text-caption text-muted-foreground">{first}–{last} 年 · 共 {history.length} 年</span>
+      </div>
+      {hasTrend && (
         <table className="w-full table-fixed text-center text-xs leading-6">
           <caption className="sr-only">{heading}{anyApplicants && '与普通报名'}人数变化</caption>
           <thead>
@@ -141,18 +167,9 @@ export function PlanHistoryStrip({
           </tbody>
         </table>
       )}
-      {hasExtraDetail && (
-        <Details
-          inline
-          trigger={
-            <span className="text-sm font-medium text-primary">
-              历年明细（{history[0].year}—{history[history.length - 1].year} · {history.length} 年）
-            </span>
-          }
-        >
-          <HistoryTable history={history} activeYear={activeYear} />
-        </Details>
-      )}
-    </div>
+      <Details inline trigger={<span className="text-primary">逐年明细</span>}>
+        <HistoryTable history={history} activeYear={activeYear} mode={mode} />
+      </Details>
+    </section>
   );
 }

@@ -110,7 +110,6 @@
 .chart-data summary, .chart-data > a { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; min-height: var(--tap); cursor: pointer; }
 .chart-data > a { position: absolute; top: 0; right: 0; color: var(--c-accent); }
 .chart-data summary::-webkit-details-marker { display: none; }
-.chart-data details[open] summary svg { rotate: 180deg; }
 .chart-data table :is(th,td) { font-weight: 500; border-bottom: 1px solid var(--c-border); padding: 5px 2px; }
 .chart-data table td { color: var(--c-fg); }
 .chart-data table tbody th { padding-block: 0; }

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { useRef } from 'react';
 import { AnnualHeading } from './annual-heading';
 import { Details } from '@/components/ui/details';
-import { ArrowRight, ExternalLink } from '@/components/ui/icons';
+import { ExternalLink } from '@/components/ui/icons';
 import { RichLine } from '@/components/ui/rich-text';
 import type { AnnualRow, SiteInsights } from '@/lib/zsb/data';
 import { buildGuidanceMetrics, formatNumber } from '@/lib/zsb/metrics';
@@ -75,7 +75,7 @@ export function PolicyReader({ selected, insights, rows, onSelectYear, expanded,
             timeline.current?.scrollIntoView({ block: 'start' });
             timeline.current?.focus({ preventScroll: true });
           }}>
-            历年变化<ArrowRight size={14} aria-hidden />
+            历年变化
           </button>
           <button type="button" aria-expanded={allOpen} aria-controls="policy-sections"
             onClick={() => onExpand(allOpen ? '' : sections.map(({ id }) => id).join(','))}>
@@ -91,7 +91,7 @@ export function PolicyReader({ selected, insights, rows, onSelectYear, expanded,
           ))}
         </div>
         <Link prefetch={false} className="policy-scores" href={current ? '/trends/?tab=scores2026' : '/trends/?year=' + selected.year}>
-          {current ? '查各校单科控制线和专业最低分' : '查看 ' + selected.year + ' 年全省招生数据'}<ArrowRight size={16} aria-hidden />
+          {current ? '查各校单科控制线和专业最低分' : '查看 ' + selected.year + ' 年全省招生数据'}
         </Link>
       </article>
       <aside aria-label="政策时间线" ref={timeline} tabIndex={-1}>
@@ -105,7 +105,6 @@ export function PolicyReader({ selected, insights, rows, onSelectYear, expanded,
                   <button type="button" aria-pressed={selected.year === node.year} onClick={() => readYear(node.year)}
                     aria-label={'阅读 ' + node.year + ' 年报考规则'}>
                     <time className="tnum">{node.year} 年</time>
-                    <ArrowRight size={14} aria-hidden />
                   </button>
                   {source && <a href={source} target="_blank" rel="noreferrer" aria-label={'通知，' + node.year + ' 年政策原文'}>通知<ExternalLink size={13} /></a>}
                 </div>

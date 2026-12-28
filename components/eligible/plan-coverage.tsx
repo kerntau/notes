@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { ArrowRight } from '@/components/ui/icons';
 import { formatNumber } from '@/lib/zsb/metrics';
 import { offersTrack, TRACKS, trackExamNote, type Track } from '@/lib/zsb/query';
 import { provinceQuotas, type AnnualPlanSummary } from '@/lib/zsb/quotas';
@@ -27,7 +26,7 @@ export function PlanCoverage({ annual, year, track, listed, analysis }: {
       {notice && <p>{notice}</p>}
       {year === 2026 && (
         <Link prefetch={false} href={'/eligible/quotas/?track=' + track} className="inline-flex min-h-11 items-center gap-1 font-medium text-primary">
-          查看各校{label}计划<ArrowRight size={14} aria-hidden />
+          查看各校{label}计划
         </Link>
       )}
     </div>

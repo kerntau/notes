@@ -7,7 +7,7 @@ import { X } from './icons';
 import { cn } from './cn';
 
 type FrameProps = {
-  title: string;
+  title: ReactNode;
   width?: number;
   icon?: ReactNode;
   extra?: ReactNode;

@@ -4,7 +4,6 @@ import type { ComponentProps } from 'react';
 import Link from 'next/link';
 import { Details } from '@/components/ui/details';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
-import { ArrowRight } from '@/components/ui/icons';
 import { PlanTable } from '@/components/zsb/plan-table';
 import { schoolCategoryOf } from '@/lib/zsb/query';
 import { formatNumber, formatPercent } from '@/lib/zsb/metrics';
@@ -54,7 +53,7 @@ export function SchoolResults({ groups, table, expanded, toggle }: {
               <div className="flex flex-wrap items-center justify-between gap-x-4 border-t border-border text-caption text-muted-foreground">
                 <span>{row.year} 年 · {items.length} 个专业{regular && comparable > 0 && ` · ${comparable} 个有可比报名数据`}</span>
                 <Link prefetch={false} href={href + (table.context ? '&' + new URLSearchParams(table.context) : '')} className="inline-flex min-h-11 items-center gap-1 font-medium text-primary">
-                  院校档案<ArrowRight size={15} aria-hidden />
+                  院校档案
                 </Link>
               </div>
               {open && <PlanTable {...table} items={items} mode="major" />}

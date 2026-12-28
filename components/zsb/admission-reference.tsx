@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { ArrowRight } from '@/components/ui/icons';
 import type { MajorEntity, SchoolEntity } from '@/lib/zsb/data';
 import { formatNumber } from '@/lib/zsb/metrics';
 import { cleanCourse } from '@/lib/zsb/major-topics.mjs';
@@ -47,14 +46,14 @@ export function AdmissionReference({ entity }: { entity: Entity }) {
       <div className="flex flex-wrap items-center justify-between gap-x-4">
         <h2 className="text-lg font-semibold">{year} 年招生摘要</h2>
         <Link prefetch={false} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary" href={`/trends/${year}/`}>
-          当年政策与计划<ArrowRight size={15} aria-hidden />
+          当年政策与计划
         </Link>
       </div>
       <div className="grid gap-x-12 gap-y-3 lg:grid-cols-[1.5fr_minmax(360px,1fr)]">
         <div className="max-w-3xl space-y-2 text-sm leading-7 text-secondary-foreground">
           <p>{admissionSummary(entity)}</p>
           {subjects.length > 0 && <p>专业课包括{subjects.slice(0, 3).join('、')}{subjects.length > 3 ? '等' : ''}，请按{school ? '报考专业' : '招生院校'}核对具体科目。</p>}
-          {school && entity.zsbWebsite && <a href={entity.zsbWebsite} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 font-medium text-primary">学校招生信息<ArrowRight size={15} aria-hidden /></a>}
+          {school && entity.zsbWebsite && <a href={entity.zsbWebsite} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 font-medium text-primary">学校招生信息</a>}
         </div>
         {!!related.length && (
           <nav aria-label={school ? '相同专业的招生院校' : '同学科的其他专业'}>

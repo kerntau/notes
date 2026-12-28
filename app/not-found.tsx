@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { AdmissionSearch } from '@/components/ui/admission-search';
-import { ArrowLeft } from '@/components/ui/icons';
+import { ChevronLeft } from '@/components/ui/icons';
 import { PageShell } from '@/components/ui/page-shell';
 
 export const metadata = { title: '未找到页面 · 湖北专升本实录', robots: { index: false } };
@@ -10,7 +10,7 @@ export default function NotFound() {
   return (
     <PageShell width="prose">
       <Link href="/" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-secondary-foreground hover:text-primary">
-        <ArrowLeft size={16} aria-hidden />返回首页
+        <ChevronLeft size={16} aria-hidden />返回首页
       </Link>
       <div className="mb-8 mt-6 max-w-2xl sm:mb-20 sm:mt-14">
         <h1 className="page-title">没有找到这个页面</h1>

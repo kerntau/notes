@@ -11,7 +11,7 @@ import { AdaptiveDialog } from './adaptive-dialog';
 import { cn } from './cn';
 import { CategoryGlyph } from './domain-badges';
 import { FilterOptions } from './filter-options';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, GraduationCap, Info, Layers, MapPin, RotateCcw, Search, SlidersHorizontal, X } from './icons';
+import { ArrowDown, ArrowUp, ChevronDown, GraduationCap, Info, Layers, MapPin, RotateCcw, Search, SlidersHorizontal, X } from './icons';
 import { PageHeader } from './page-header';
 import { RateLegend } from './rate-legend';
 import './directory.css';
@@ -251,7 +251,7 @@ export function DirectoryTools({
           </div>
           <div className="ml-auto flex min-w-0 items-center gap-2">
             {onReset && <Button onClick={onReset} variant="ghost" size="sm" className="hidden text-primary sm:inline-flex">重置</Button>}
-            <SelectField label="排序方式" isLabelHidden variant="ghost" startIcon={<ArrowUpDown size={16} />}
+            <SelectField label="排序方式" isLabelHidden variant="ghost"
               value={directorySort(params)} options={sortOptions}
               onChange={(value) => update({ sort: value === 'relevance' ? '' : value })}
               renderValue={(option) => option.value === 'rateAsc' ? '比值升序' : option.value === 'rateDesc' ? '比值降序' : option.label}
@@ -318,12 +318,12 @@ export function DirectoryResults({ entity, detail, sort, onOrder, children }: {
           const asc = sort === ascending;
           const active = asc || sort === descending;
           const next = sort === descending ? ascending : descending;
-          const Icon = active ? asc ? ArrowUp : ArrowDown : ArrowUpDown;
+          const Icon = asc ? ArrowUp : ArrowDown;
           return (
             <button type="button" key={label} aria-pressed={active}
               aria-label={`${label}${active ? asc ? '，当前升序' : '，当前降序' : ''}，点击按${next === ascending ? '升序' : '降序'}排列`}
               onClick={() => { onOrder(next); window.scrollTo({ top: 0 }); }}>
-              {label}<Icon size={13} aria-hidden />
+              {label}{active && <Icon size={13} aria-hidden />}
             </button>
           );
         })}
@@ -382,7 +382,6 @@ export function DirectoryRow({
           </strong>
           {byRate ? '计划报名比' : metric.label}
         </span>
-        {!action && <ChevronRight size={16} className="directory-next text-muted-foreground" />}
       </Link>
       {action}
     </li>

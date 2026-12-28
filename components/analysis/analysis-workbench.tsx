@@ -19,7 +19,7 @@ import { EmptyState } from '@/components/ui/feedback';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { pixel, proportional } from '@/components/ui/data-table';
 import { DataTable, type DataColumn } from '@/components/ui/data-table';
-import { ArrowRight, ChevronRight, Search } from '@/components/ui/icons';
+import { Search } from '@/components/ui/icons';
 import { SectionTabs } from '@/components/ui/section-tabs';
 import type { AnnualPlanSummary } from '@/lib/zsb/quotas';
 import { PlanCoverage } from '@/components/eligible/plan-coverage';
@@ -129,9 +129,9 @@ function CourseComparison({ courseClusters, trackShort, baseParams, subject, set
         </span>
         <Link prefetch={false}
           href={buildEligibleUrl(baseParams, { course: cluster.course })}
-          className="inline-flex min-h-11 items-center gap-1 font-medium text-[var(--c-accent)] hover:text-[var(--c-accent-hover)]"
+          className="inline-flex min-h-11 items-center font-medium text-[var(--c-accent)] hover:text-[var(--c-accent-hover)]"
         >
-          查看招生明细 <ArrowRight size={15} aria-hidden />
+          查看招生明细
         </Link>
       </div>
       <div className="overflow-hidden rounded-md bg-card">
@@ -220,7 +220,7 @@ function CourseComparison({ courseClusters, trackShort, baseParams, subject, set
       renderCell: (c) => (
         <Link prefetch={false}
           href={buildEligibleUrl(baseParams, { course: c.course })}
-          className="text-sm font-medium text-[var(--c-accent)] hover:text-[var(--c-accent-hover)]"
+          className="inline-flex min-h-11 min-w-11 items-center justify-end text-sm font-medium text-[var(--c-accent)] hover:text-[var(--c-accent-hover)]"
         >
           看明细
         </Link>
@@ -287,8 +287,9 @@ function CourseComparison({ courseClusters, trackShort, baseParams, subject, set
           )}
           {matching.length > 12 && (
             <div className="flex justify-center border-t border-[var(--c-border)] py-2.5">
-              <Button onClick={() => setShowAllCourses((v) => !v)} variant="ghost">
+              <Button aria-expanded={showAllCourses} onClick={() => setShowAllCourses((v) => !v)} variant="ghost">
                 {showAllCourses ? '仅看前 12 门' : `展开全部 ${matching.length} 门专业课`}
+                <span className="disclosure-mark" aria-hidden />
               </Button>
             </div>
           )}
@@ -407,7 +408,7 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualPlanSummary[] }) {
             <CompareButton year={year} label="对比"
               candidates={[...new Set(matchedItems.map(({ row }) => row.schoolId))]} />
             <Button variant="secondary" asChild>
-              <Link prefetch={false} href={buildEligibleUrl({ ...baseParams, search: conditions.search })}>招生明细<ArrowRight size={16} aria-hidden /></Link>
+              <Link prefetch={false} href={buildEligibleUrl({ ...baseParams, search: conditions.search })}>招生明细</Link>
             </Button>
           </>
         }
@@ -545,7 +546,6 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualPlanSummary[] }) {
                           {tier.count ? (
                             <Link prefetch={false} href={buildEligibleUrl(baseParams, { rateBand: tier.level, sort: 'rate' })}>
                               {details}
-                              <ChevronRight size={16} aria-hidden />
                               <span className="sr-only">查看招生明细</span>
                             </Link>
                           ) : <div>{details}</div>}
@@ -562,8 +562,8 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualPlanSummary[] }) {
                 <h2>{year} 年 · {track === 'skill' ? '技能大赛免试' : track === 'veteran' ? '退役大学生士兵' : '考试要求'}</h2>
                 <p className="max-w-2xl text-base leading-relaxed text-secondary-foreground">{trackExamNote(track, year)}</p>
                 <Link prefetch={false} href={`/trends/?tab=policy2026&year=${year}&part=${track === 'skill' ? 'eligibility' : 'exam'}`}
-                  className="inline-flex min-h-11 items-center gap-1 font-medium text-primary">
-                  查阅当年报考政策<ArrowRight size={15} aria-hidden />
+                  className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">
+                  查阅当年报考政策
                 </Link>
                 <PlanTable items={matchedItems.slice(0, 8)} mode="both" track={track} trackShort={trackShort} />
                 {matchedItems.length > 8 && <Button variant="outline" asChild>
@@ -630,9 +630,9 @@ export function AnalysisWorkbench({ annual }: { annual: AnnualPlanSummary[] }) {
                                     {b.count > 0 && (
                                       <Link prefetch={false}
                                         href={buildEligibleUrl(baseParams, b.eligibleParams)}
-                                        className="inline-flex min-h-11 items-center gap-1 font-medium text-[var(--c-accent)] hover:text-[var(--c-accent-hover)]"
+                                        className="inline-flex min-h-11 min-w-11 items-center justify-end font-medium text-[var(--c-accent)] hover:text-[var(--c-accent-hover)]"
                                       >
-                                        看明细 <ArrowRight size={15} aria-hidden />
+                                        看明细
                                       </Link>
                                     )}
                                   </div>

@@ -3,14 +3,13 @@
 import Link from 'next/link';
 import { BrowseLink } from '@/components/browse-link';
 import { useSchoolComparison } from '@/components/schools/compare/provider';
-import { CalendarDays, ChartNoAxesCombined, ChevronRight, Compare, ScoreSheet, type Icon } from '@/components/ui/icons';
+import { CalendarDays, ChartNoAxesCombined, Compare, ScoreSheet, type Icon } from '@/components/ui/icons';
 
 function Tool({ icon: Icon, title, detail }: { icon: Icon; title: string; detail: string }) {
   return (
     <>
       <Icon className="shortcut-icon" size={26} aria-hidden />
       <span><strong>{title}</strong><small>{detail}</small></span>
-      <ChevronRight size={16} aria-hidden />
     </>
   );
 }

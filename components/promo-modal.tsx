@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FilterOptions } from '@/components/ui/filter-options';
-import { BookOpen, Check, ChevronRight, Copy, MessageCircle } from '@/components/ui/icons';
+import { BookOpen, Check, Copy, MessageCircle } from '@/components/ui/icons';
 import { AdaptiveDialog } from '@/components/ui/adaptive-dialog';
 import { withBase } from '@/lib/zsb/base-path';
 
@@ -91,7 +91,7 @@ export function PromoModalHost() {
         <>
           <div className="flex gap-2">
             {!contact && <Button size="lg" className="min-w-0 flex-1" asChild>
-              <a href={SHOP_URL} target="_blank" rel="noopener noreferrer sponsored">去自动小铺下单<ChevronRight size={15} aria-hidden /></a>
+              <a href={SHOP_URL} target="_blank" rel="noopener noreferrer sponsored">去自动小铺下单</a>
             </Button>}
             <Button size="lg" variant={contact ? 'default' : 'outline'} className={contact ? 'w-full' : ''} onClick={copy}>
               {copyStatus === 'done' ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}

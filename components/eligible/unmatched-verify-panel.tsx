@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FilterOptions } from '@/components/ui/filter-options';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
-import { ArrowRight, ExternalLink } from '@/components/ui/icons';
+import { ExternalLink } from '@/components/ui/icons';
 import { AdmissionsPhone } from '@/components/zsb/admissions-phone';
 import type { SchoolContact } from '@/lib/zsb/data';
 import { formatNumber, formatPercent } from '@/lib/zsb/metrics';
@@ -78,7 +78,7 @@ export function UnmatchedVerifyPanel({ vague, unavailable, conditional, schoolBy
                   )}
                   <Link prefetch={false} href={`/schools/${row.schoolId}/?tab=overview&year=${year}&${search}`}
                     className="inline-flex min-h-11 items-center gap-1 font-medium text-secondary-foreground hover:text-primary">
-                    报考提示<ArrowRight size={14} aria-hidden />
+                    报考提示
                   </Link>
                 </div>
               </li>

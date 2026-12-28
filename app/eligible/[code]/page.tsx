@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { VocationalTable } from '@/components/eligible/vocational-table';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, SlidersHorizontal } from '@/components/ui/icons';
+import { SlidersHorizontal } from '@/components/ui/icons';
 import { PageHeader } from '@/components/ui/page-header';
 import { PageShell } from '@/components/ui/page-shell';
 import { formatNumber } from '@/lib/zsb/metrics';
@@ -98,13 +98,13 @@ export default async function VocationalGuidePage({ params }: GuideProps) {
             <p>按教育部《职业教育专业目录（2021年）》，{major.name}属于{major.category}的{major.majorClass}。</p>
             <p>对照各校报考范围，{listed} 条列出专业名称、旧称或代码，{byCategory} 条按专业类或大类接收。表中优先展示有直接列名的本科专业。</p>
             <p>表中只列专业课。公共课和报考资格请查阅年度通知，第三方资料请向招生院校核实。</p>
-            <Link prefetch={false} href="/trends/2026/">2026 年招生政策<ArrowRight size={15} /></Link>
+            <Link prefetch={false} href="/trends/2026/">2026 年招生政策</Link>
           </section>
           <section>
             <h2>其他报考范围</h2>
             <p>另有 {unrestricted} 条不限专科专业，{exceptions} 条仅排除其他大类。还有 {conditional} 条附带资格或专业限制，须向学校核实。</p>
-            <Link prefetch={false} href={`/eligible/?${query}&tab=unrestricted`}>不限专业计划<ArrowRight size={15} /></Link>
-            <Link prefetch={false} href={`/eligible/?${query}&tab=all`}>全部匹配计划<ArrowRight size={15} /></Link>
+            <Link prefetch={false} href={`/eligible/?${query}&tab=unrestricted`}>不限专业计划</Link>
+            <Link prefetch={false} href={`/eligible/?${query}&tab=all`}>全部匹配计划</Link>
           </section>
           <nav aria-label="其他专科专业对照表">
             <h2>其他专科专业</h2>

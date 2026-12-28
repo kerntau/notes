@@ -10,7 +10,7 @@ import type { SchoolLineRow, SiteInsights } from '@/lib/zsb/data';
 import { formatRange } from '@/lib/zsb/metrics';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
 import { FilterOptions } from '@/components/ui/filter-options';
-import { ChevronRight, ExternalLink, Search } from '@/components/ui/icons';
+import { ExternalLink, Search } from '@/components/ui/icons';
 import { SearchField } from '@/components/ui/search-field';
 import { SelectField } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -70,7 +70,7 @@ export function ScoreExplorer({ data, params, update, archive = false, navigatio
 
   function minimumLink(row: SchoolLineRow) {
     if (!row.minScoreRange) return null;
-    const content = <>普通最低分 {formatRange(row.minScoreRange)} 分 <ChevronRight size={14} /></>;
+    const content = `查看普通最低分 ${formatRange(row.minScoreRange)} 分`;
     const subject = program?.label ?? '';
     if (!archive) {
       return <button type="button" className="score-link" onClick={() => update({ scores: 'scores', subject })}>{content}</button>;
@@ -90,7 +90,7 @@ export function ScoreExplorer({ data, params, update, archive = false, navigatio
         <nav className="score-jumps" aria-label="分数线目录">
           <a href="#lines">各校单科线</a>
           <a href="#minimum">专业最低分</a>
-          <Link prefetch={false} href="/trends/2026/#admission">录取规则<ChevronRight size={15} /></Link>
+          <Link prefetch={false} href="/trends/2026/#admission">录取规则</Link>
         </nav>
       ) : (
         <FilterOptions<'lines' | 'scores'>

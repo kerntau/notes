@@ -3,7 +3,6 @@
 import { formatNumber } from '@/lib/zsb/metrics';
 import { SelectField } from './select';
 import { Button } from './button';
-import { ArrowRight } from './icons';
 
 /** 图表选年与招生清单共用有记录的年份，跳转前保留当前清单的筛选。 */
 export function TrendYear({ years, year, plan, target, onChange, onVisit, label = '总计划' }: {
@@ -22,7 +21,7 @@ export function TrendYear({ years, year, plan, target, onChange, onVisit, label 
         onChange={(value) => onChange(Number(value))} />
       <span>{label} <strong>{formatNumber(plan)}</strong>{plan != null && ' 人'}</span>
       <Button variant="ghost" onClick={() => onVisit(year)} aria-label={'查看 ' + year + ' 年招生' + target}>
-        招生{target}<ArrowRight size={15} aria-hidden />
+        招生{target}
       </Button>
     </div>
   );

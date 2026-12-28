@@ -3,7 +3,7 @@
 import { memo, useCallback, useState } from 'react';
 import Link from 'next/link';
 import { MajorCategoryBadge, SchoolEmblem } from '@/components/ui/domain-badges';
-import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, ChevronRight } from '@/components/ui/icons';
+import { ArrowDown, ArrowUp, BookOpen } from '@/components/ui/icons';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/components/ui/cn';
 import type { SchoolContact } from '@/lib/zsb/data';
@@ -168,7 +168,6 @@ const PlanRows = memo(function PlanRows({
                   </>
                 )}
               </span>
-              <ChevronRight size={15} aria-hidden className="shrink-0 text-muted-foreground" />
               {(item.courseCount > 0 || fee) && (
                 <span className="line-supplement">
                   {item.courseCount > 0 && (
@@ -192,7 +191,7 @@ const PlanRows = memo(function PlanRows({
           {columns.map(({ key, label, visibility }) => {
             const ascending = (key === 'tuition' || key === 'score') !== reverse;
             const active = key === sort;
-            const Icon = active ? ascending ? ArrowUp : ArrowDown : ArrowUpDown;
+            const Icon = ascending ? ArrowUp : ArrowDown;
             const content = key === 'rate' && track === 'all'
               ? <span>普通计划<wbr />报名比</span>
               : key === 'tuition' ? <span>年学费/元</span> : label;
@@ -201,7 +200,7 @@ const PlanRows = memo(function PlanRows({
                 aria-sort={active && onOrder ? ascending ? 'ascending' : 'descending' : undefined}>
                 {onOrder && items.length > 1 && key !== 'regular' && key !== 'previous' ? (
                   <button type="button" aria-label={'按' + label + (key === 'tuition' ? '/元' : '') + '排序'} onClick={() => onOrder(key)}>
-                    <Icon size={13} aria-hidden />{content}
+                    {active && <Icon size={13} aria-hidden />}{content}
                   </button>
                 ) : content}
               </TableHead>
@@ -231,8 +230,8 @@ const PlanRows = memo(function PlanRows({
               );
             })}
             <TableCell className="plan-action">
-              <button type="button" aria-haspopup="dialog" aria-label={`查看${item.row.school}${item.row.major}报考要求与历年数据`}
-                onClick={() => select(item.id)}><ChevronRight size={16} aria-hidden /></button>
+              <button type="button" aria-haspopup="dialog" aria-label={`详情，${item.row.school}${item.row.major}报考要求与历年数据`}
+                onClick={() => select(item.id)}>详情</button>
             </TableCell>
           </TableRow>
         ))}

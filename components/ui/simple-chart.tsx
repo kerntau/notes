@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { formatNumber, formatPercent } from '@/lib/zsb/metrics';
 import { chartChange, chartInk, chartLayout, chartTimeline, type ChartMarkLine, type SeriesInput } from './chart-options';
 import { ChartPlot } from './chart-plot';
-import { ArrowRight, ChevronDown } from './icons';
+import { ChevronDown } from './icons';
 import './simple-chart.css';
 
 export type { ChartMarkLine, SeriesInput } from './chart-options';
@@ -267,8 +267,8 @@ function InteractiveChart({
       )}
       {yearHref ? (
         <div className="chart-data">
-          <details><summary>逐年数值<ChevronDown size={14} aria-hidden /></summary>{dataTable}</details>
-          {canVisit && <Link prefetch={false} href={yearHref(selectedYear)}>{selectedYear} 年招生清单<ArrowRight size={14} aria-hidden /></Link>}
+          <details><summary>逐年数值<span className="disclosure-mark" aria-hidden /></summary>{dataTable}</details>
+          {canVisit && <Link prefetch={false} href={yearHref(selectedYear)}>{selectedYear} 年招生清单</Link>}
         </div>
       ) : <div className="sr-only">{dataTable}</div>}
     </div>

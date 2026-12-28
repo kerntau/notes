@@ -1,5 +1,6 @@
 import { Details } from '@/components/ui/details';
 import { ExternalLink } from '@/components/ui/icons';
+import { formatAnnualFee, formatNumber } from '@/lib/zsb/metrics';
 import type { PlanRow, Track } from '@/lib/zsb/query';
 
 function ReferenceText({ note }: { note: string }) {
@@ -17,14 +18,44 @@ function ReferenceText({ note }: { note: string }) {
 
 /** 附加说明保留原始计划和录取口径，分数整理与当前类别的考试要求分开。 */
 export function PlanNotes({ row, track }: { row: PlanRow; track: Track }) {
+  const dorm = row.year === 2026 ? row.schoolDormFeeRange : null;
+  const tuition = formatAnnualFee(row.tuitionNum) ?? row.tuition;
+  const annualMin = row.tuitionNum != null && dorm ? row.tuitionNum + dorm[0] : null;
+  const hasFees = !!tuition || !!dorm || row.year === 2026;
+  if (!hasFees && !row.note && !row.scoreNote) return null;
   return (
-    <>
-      {row.note && <p className="whitespace-pre-wrap break-words"><strong>招生备注</strong>　<ReferenceText note={row.note} /></p>}
+    <div className="space-y-3 border-t border-border pt-4">
+      {hasFees && (
+        <dl className="tnum space-y-1">
+          <div className="flex gap-3">
+            <dt className="w-14 shrink-0 font-medium text-foreground">学费</dt>
+            <dd>{tuition ?? '—'}</dd>
+          </div>
+          {dorm && (
+            <div className="flex gap-3">
+              <dt className="w-14 shrink-0 font-medium text-foreground">住宿费</dt>
+              <dd>{formatAnnualFee(dorm)}</dd>
+            </div>
+          )}
+          {annualMin != null && (
+            <div className="flex gap-3">
+              <dt className="w-14 shrink-0 font-medium text-foreground">学宿合计</dt>
+              <dd>约 {formatNumber(annualMin)} 元/年起</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {row.note && (
+        <div className="space-y-1">
+          <h4 className="font-semibold text-foreground">招生备注</h4>
+          <p className="whitespace-pre-wrap break-words"><ReferenceText note={row.note} /></p>
+        </div>
+      )}
       {row.scoreNote && (
         <Details inline trigger={track === 'veteran' || track === 'skill' ? '各类考生录取资料与来源' : '分数说明与资料来源'}>
           <p className="whitespace-pre-wrap break-words text-secondary-foreground"><ReferenceText note={row.scoreNote} /></p>
         </Details>
       )}
-    </>
+    </div>
   );
 }

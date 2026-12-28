@@ -8,7 +8,6 @@ import { AdmissionSearch } from '@/components/ui/admission-search';
 import { HomeData } from '@/components/home/home-data';
 import { HomeTools } from '@/components/home/home-tools';
 import { MajorCategoryBadge } from '@/components/ui/domain-badges';
-import { ArrowUpRight, ChevronRight } from '@/components/ui/icons';
 import { Details } from '@/components/ui/details';
 import { PageShell } from '@/components/ui/page-shell';
 import { pageMetadata, StructuredData } from '@/lib/zsb/seo';
@@ -64,7 +63,7 @@ export default function HomePage() {
       </section>
       <HomeTools year={latestYear} />
       <nav className="home-summary tnum" aria-label={latestYear + ' 年全省招生概览'}>
-        <Link prefetch={false} href="/trends/"><strong>{latestYear} 年</strong><span>全省招生<ArrowUpRight size={13} /></span></Link>
+        <Link prefetch={false} href="/trends/"><strong>{latestYear} 年</strong><span>全省招生</span></Link>
         <Link prefetch={false} href="/schools/"><strong>{activeCount}</strong><span>院校（所）</span></Link>
         <Link prefetch={false} href="/majors/"><strong>{activeMajors}</strong><span>专业（个）</span></Link>
         <Link prefetch={false} href="/eligible/quotas/"><strong>{formatNumber(latest?.planTotal)}</strong><span>总计划（人）</span></Link>
@@ -75,7 +74,7 @@ export default function HomePage() {
         <section className="home-majors">
           <div className="home-heading">
             <h2>本科专业招生规模</h2>
-            <Link prefetch={false} href="/majors/" className="home-more">全部专业<ChevronRight /></Link>
+            <Link prefetch={false} href="/majors/" className="home-more">全部专业</Link>
           </div>
           <div className="flex justify-between py-2 text-caption text-muted-foreground">
             <span>{latestYear} 年本科专业</span><span>普通计划（人）</span>
@@ -96,7 +95,7 @@ export default function HomePage() {
         <section className="home-calendar" id="exam-calendar">
           <div className="home-heading">
             <h2>备考日历<span className="ml-2 text-caption font-normal text-muted-foreground">2027 年预估</span></h2>
-            <Link prefetch={false} href={`/trends/${latestYear}/`} className="home-more">报考政策<ChevronRight /></Link>
+            <Link prefetch={false} href={`/trends/${latestYear}/`} className="home-more">报考政策</Link>
           </div>
           <Countdown />
           <ol className="exam-timeline">
@@ -121,7 +120,7 @@ export default function HomePage() {
       <section className="home-guide">
         <div className="home-heading">
           <h2>2027 报考提示</h2>
-          <Link prefetch={false} href="/trends/?tab=policy2026" className="home-more">政策解读<ArrowUpRight /></Link>
+          <Link prefetch={false} href="/trends/?tab=policy2026" className="home-more">政策解读</Link>
         </div>
         <div className="grid gap-x-12 sm:grid-cols-2">
           {insights.guidance2027.map(({ tag, ...original }) => {

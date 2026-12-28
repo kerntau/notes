@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { AdmissionsPhone } from '@/components/zsb/admissions-phone';
 import { AdaptiveDialog } from '@/components/ui/adaptive-dialog';
 
-import { ChevronRight, ExternalLink, Globe, MapPin, Phone, ZoomIn } from '@/components/ui/icons';
+import { ExternalLink, Globe, MapPin, Phone, ZoomIn } from '@/components/ui/icons';
 import type { SchoolEntity, SchoolProfileDetail } from '@/lib/zsb/data';
 import { AdmissionYear, AdmissionFigures, AdmissionNavigation } from '@/components/ui/admission-details';
 import { formatNumber } from '@/lib/zsb/metrics';
@@ -132,7 +132,7 @@ export function SchoolHero({
           {change != null && previous && (
             <span className="school-delta">较 {previous} 年{change === 0 ? '持平' : (change > 0 ? '增招 ' : '减招 ') + formatNumber(Math.abs(change)) + ' 人'}</span>
           )}
-          <button type="button" onClick={showHistory}>历年招生<ChevronRight size={15} /></button>
+          <button type="button" onClick={showHistory}>历年招生</button>
         </div>
         <AdmissionFigures track={track} rows={rows} school={entity.admissionsByYear[year]} year={year} plan={summary.total} regular={summary.regular} applicants={summary.applicants} rate={summary.ratePct} />
         {source && (

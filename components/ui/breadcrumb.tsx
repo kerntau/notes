@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { BrowseLink } from '../browse-link';
-import { ChevronRight } from './icons';
 
 /** 位置导航由链接及当前页组成，可直接返回上一级目录。 */
 export function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
@@ -10,7 +9,7 @@ export function Breadcrumb({ items }: { items: { label: string; href?: string }[
         <li><Link prefetch={false} href="/" className="inline-flex items-center hover:text-primary pointer-coarse:min-h-11 pointer-coarse:min-w-11">首页</Link></li>
         {items.map(({ label, href }) => (
           <li key={href ?? label} className="flex items-center gap-1.5">
-            <ChevronRight size={14} aria-hidden />
+            <span aria-hidden className="px-0.5 text-muted-foreground/50">/</span>
             {href ? <BrowseLink href={href} className="inline-flex items-center hover:text-primary pointer-coarse:min-h-11 pointer-coarse:min-w-11">{label}</BrowseLink> : <span aria-current="page">{label}</span>}
           </li>
         ))}

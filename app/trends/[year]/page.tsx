@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { PageShell } from '@/components/page-shell';
 import { AnnualFigures, LargestPlans } from '@/components/trends/annual-figures';
 import { PolicyParagraphs, policySections, policySource, supplementaryNotice } from '@/components/trends/policy-content';
-import { ArrowLeft, ArrowRight, ArrowUp, ExternalLink } from '@/components/ui/icons';
+import { ArrowUp, ChevronLeft, ChevronRight, ExternalLink } from '@/components/ui/icons';
 import type { AnnualRow } from '@/lib/zsb/data';
 import { formatNumber as fmt } from '@/lib/zsb/metrics';
 import { pageMetadata, StructuredData } from '@/lib/zsb/seo';
@@ -85,8 +85,8 @@ export default async function AnnualArchive({ params }: YearPageProps) {
         <div className="archive-body">
           <nav id="index" aria-label="政策目录">
             <ol>{chapters.map(({ id, title }) => <li key={id}><a href={'#' + id}>{title}</a></li>)}</ol>
-            <Link prefetch={false} href={query}>{year} 年招生清单<ArrowRight size={15} /></Link>
-            {year === 2026 && <Link prefetch={false} href="/trends/scores/">各校分数线<ArrowRight size={15} /></Link>}
+            <Link prefetch={false} href={query}>{year} 年招生清单</Link>
+            {year === 2026 && <Link prefetch={false} href="/trends/scores/">各校分数线</Link>}
           </nav>
           <div className="archive-copy">
             {chapters.map(({ id, title, text }) => (
@@ -100,7 +100,7 @@ export default async function AnnualArchive({ params }: YearPageProps) {
                   <>
                     <AnnualFigures record={record} />
                     <LargestPlans year={year} plans={plans} />
-                    <Link prefetch={false} href={query}>全部院校与专业<ArrowRight size={15} /></Link>
+                    <Link prefetch={false} href={query}>查看全部院校与专业</Link>
                   </>
                 )}
                 {id === 'admission' && year === 2026 && (
@@ -110,9 +110,9 @@ export default async function AnnualArchive({ params }: YearPageProps) {
             ))}
             {docUrl && <a className="archive-source" href={docUrl} target="_blank" rel="noreferrer">{docTitle}<ExternalLink size={15} /></a>}
             <nav aria-label="相邻年份" className="archive-adjacent tnum">
-              {years.includes(year - 1) && <Link prefetch={false} href={`/trends/${year - 1}/`}><ArrowLeft size={15} />{year - 1} 年</Link>}
+              {years.includes(year - 1) && <Link prefetch={false} href={`/trends/${year - 1}/`}><ChevronLeft size={15} />{year - 1} 年</Link>}
               <Link prefetch={false} href={`/trends/?year=${year}`}>历年趋势</Link>
-              {years.includes(year + 1) && <Link prefetch={false} href={`/trends/${year + 1}/`}>{year + 1} 年<ArrowRight size={15} /></Link>}
+              {years.includes(year + 1) && <Link prefetch={false} href={`/trends/${year + 1}/`}>{year + 1} 年<ChevronRight size={15} /></Link>}
             </nav>
           </div>
         </div>

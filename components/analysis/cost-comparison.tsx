@@ -6,7 +6,6 @@ import { SchoolEmblem } from '@/components/ui/domain-badges';
 import { EmptyState } from '@/components/ui/feedback';
 import { FilterOptions } from '@/components/ui/filter-options';
 import { SelectField } from '@/components/ui/select';
-import { ChevronRight } from '@/components/ui/icons';
 import { PlanDetail } from '@/components/zsb/plan-detail';
 import { compareAnnualCosts, type TuitionTierSummary } from '@/lib/zsb/analysis';
 import { calcWeightedRate, schoolCategoryOf, type QueryItem, type Track } from '@/lib/zsb/query';
@@ -56,7 +55,7 @@ export function CostComparison({ items, tiers, settings, update, track, trackSho
           onChange={(budget) => change({ budget })} />
       </div>
       <div className="cost-summary">
-        <h2 role="status">
+        <h2 aria-live="polite" aria-atomic="true">
           {budget ? '预算内' : '有' + label + '记录'} {new Set(considered.map(({ row }) => row.schoolId)).size} 校 · {fmt(considered.length)} 条计划
         </h2>
         <p>
@@ -75,7 +74,7 @@ export function CostComparison({ items, tiers, settings, update, track, trackSho
         <>
           <div className="cost-columns" aria-hidden>
             <span>院校与本科专业</span><span>{track === 'all' ? '总' : trackShort}计划</span>
-            <span>{combined ? '年学费' : '年学宿合计'}</span><span>年住宿费</span><span>{label}（元/年）</span><span />
+            <span>{combined ? '年学费' : '年学宿合计'}</span><span>年住宿费</span><span>{label}（元/年）</span>
           </div>
           {combined && !complete && <p className="mb-2 text-caption text-muted-foreground">该范围没有同时列明学费和住宿费的记录，可切换至“仅学费”逐项核对。</p>}
           <ul className="divide-y divide-border">
@@ -101,7 +100,6 @@ export function CostComparison({ items, tiers, settings, update, track, trackSho
                       </span>}
                       <small>{label} · 元/年</small>
                     </span>
-                    <ChevronRight size={15} aria-hidden />
                     <span className="cost-detail">
                       {track === 'all' ? '总' : trackShort}计划 {fmt(item.plan)} 人
                       {combined && tuition != null && ' · 学费 ' + fmt(tuition)}
