@@ -5,8 +5,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/ui/panel';
 import { Details } from '@/components/ui/details';
-import { AlertTriangle, Check, Copy, Home, MessageCircle, RefreshCw, RotateCcw } from '@/components/ui/icons';
-import { WechatContactButton } from '@/components/promo-modal';
+import { AlertTriangle, Check, Copy, Home, RefreshCw, RotateCcw } from '@/components/ui/icons';
 import { isRecoverableChunkError, recoverFromChunkError } from '@/lib/chunk-recovery';
 
 const QUICK_LINKS = [
@@ -120,7 +119,7 @@ export default function ErrorPage({
         </Panel>
 
         {detailText && (
-          <Details trigger="技术诊断详情与问题反馈" defaultIsOpen={false}>
+          <Details trigger="技术诊断详情" defaultIsOpen={false}>
             <div className="space-y-3 text-xs">
               <p className="break-all rounded-md bg-[var(--c-bg)] px-3 py-2 font-mono leading-5 text-[var(--c-fg-sub)]">
                 {detailText}
@@ -130,11 +129,6 @@ export default function ErrorPage({
                 <Button onClick={handleCopyDiagnostic} variant="outline" size="sm">
                   {copied ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}{copied ? '已复制诊断信息' : '复制诊断信息'}
                 </Button>
-                <span className="inline-flex items-center gap-1 text-[var(--c-muted-fg)]">
-                  <MessageCircle size={12} aria-hidden />
-                  <span>持续异常可反馈：</span>
-                  <WechatContactButton defaultTab="wechat" />
-                </span>
               </div>
             </div>
           </Details>

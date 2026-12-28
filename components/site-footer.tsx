@@ -1,10 +1,9 @@
 import Link from 'next/link';
 import { compilationDate } from '@/lib/zsb/server';
 import { BrandMark } from '@/components/ui/icons';
-import { PromoHeaderTrigger, WechatContactButton } from './promo-modal';
-import { SponsorTrigger } from './sponsor-modal';
+import { PromoHeaderTrigger } from './promo-modal';
 
-/** 页脚保留报考依据和授权说明，联系入口与数据查询分开。 */
+/** 页脚保留报考依据和授权说明。 */
 export function SiteFooter() {
   return (
     <footer className="mt-5 border-t border-[var(--c-border)] bg-white pb-[var(--dock-inset)] lg:pb-0">
@@ -27,8 +26,6 @@ export function SiteFooter() {
             </nav>
             <div className="flex flex-wrap items-center gap-1 sm:gap-2">
               <PromoHeaderTrigger />
-              <WechatContactButton defaultTab="wechat" showIcon />
-              <SponsorTrigger label="赞赏支持" variant="header" />
             </div>
           </div>
         </div>

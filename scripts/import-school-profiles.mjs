@@ -1,13 +1,13 @@
 // 双源 53 校档案导入与融合脚本：
 // 以「湖北专升本53所院校档案_2017-2026」为主数据源，自动抽取融合「...-1」目录中的增量实务字段与来源链接，
 // 输出标准化 JSON 至 content/profiles/schools/<校名>.json 与 content/profiles/methodology.json。
-// 用法：node scripts/import-school-profiles.mjs
+// 设置 PROFILE_MAIN_DIR 和可选的 PROFILE_SUPP_DIR 后执行 node scripts/import-school-profiles.mjs。
 import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const MAIN_DIR = process.env.PROFILE_MAIN_DIR || 'C:/Users/chenv/Desktop/学习与专升本/zsb/湖北专升本53所院校档案_2017-2026/院校档案';
-const SUPP_DIR = process.env.PROFILE_SUPP_DIR || 'C:/Users/chenv/Desktop/学习与专升本/zsb/湖北专升本53所院校档案_2017-2026-1/院校档案';
+const MAIN_DIR = process.env.PROFILE_MAIN_DIR;
+const SUPP_DIR = process.env.PROFILE_SUPP_DIR;
 const OUT_DIR = path.join(ROOT, 'content/profiles');
 const OUT_SCHOOLS_DIR = path.join(OUT_DIR, 'schools');
 
@@ -392,8 +392,9 @@ function normalizeCity(city) {
 }
 
 function main() {
+  if (!MAIN_DIR) throw new Error('请设置主数据源目录 PROFILE_MAIN_DIR');
   const mainFiles = walkMd(MAIN_DIR);
-  const suppFiles = walkMd(SUPP_DIR);
+  const suppFiles = SUPP_DIR ? walkMd(SUPP_DIR) : [];
   if (!mainFiles.length) {
     throw new Error(`主数据源目录未找到档案文件：${MAIN_DIR}`);
   }

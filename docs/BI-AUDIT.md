@@ -18,7 +18,7 @@
 | 呈现 | Tailwind 4.3.3 + CSS 变量；HeroUI 仅全局引 CSS；图表为手写 SVG/CSS；表格 AG Grid 36.3 |
 | 文档 | `next-mdx-remote` + `remark-gfm`；政策/趋势/质量页构建期读 Markdown |
 | 路由 | `/` `/explore` `/policy` `/trends` `/quality` `/sources` `/transitions`；旧地址 `/schools` `/majors` `/exams` `/annual` 跳转；`/docs` 别名 |
-| 数据管线 | `build-data.mjs` 读仓库外 `C:/Users/chenv/Desktop/zsb` 的 CSV/raw，生成 `content/data/**` 与 `lib/data-tables.ts` |
+| 数据管线 | `build-data.mjs` 读仓库外 `<数据源目录>/zsb` 的 CSV/raw，生成 `content/data/**` 与 `lib/data-tables.ts` |
 | 已知问题 | `metrics.json` 覆盖率把「未公布」算作有值；`num` 定义未使用；`transitions.year` 为字符串 |
 
 ## 2. 现有功能保留清单
