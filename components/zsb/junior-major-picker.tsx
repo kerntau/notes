@@ -57,7 +57,7 @@ function CatalogPicker({ groups, selected, onCommit }: {
           label: `${group.categoryCode} ${group.category}（${group.count}）`,
         }))}
         onChange={(code) => {
-          setPath(code ? { category: code } : null);
+          setPath({ category: code });
           if (!code) onCommit('');
         }}
       />
@@ -88,7 +88,11 @@ function CatalogPicker({ groups, selected, onCommit }: {
           value: item.code, label: `${item.code} ${item.name}`,
         })) ?? []}
         onChange={(code) => {
-          if (!code) { onCommit(''); return; }
+          if (!code) {
+            if (category && majorClass) setPath({ category: category.categoryCode, majorClass: majorClass.classCode });
+            onCommit('');
+            return;
+          }
           const major = majorClass?.majors.find((item) => item.code === code);
           if (major) {
             setPath(null);
@@ -103,6 +107,7 @@ function CatalogPicker({ groups, selected, onCommit }: {
 /** 在查可报与择校分析页面共享专业检索、三级目录和非标准名称纠偏。 */
 export function JuniorMajorPicker({
   value,
+  currentMajor = '',
   onCommit,
   vocIndex,
   vocGroups,
@@ -117,6 +122,7 @@ export function JuniorMajorPicker({
   inline = false,
 }: {
   value: string;
+  currentMajor?: string;
   onCommit: (next: string) => void;
   vocIndex: VocationalIndex | null;
   vocGroups: VocationalCategoryGroup[];
@@ -178,10 +184,13 @@ export function JuniorMajorPicker({
     return out;
   }, [extraDict, juniorEntries, vocIndex]);
 
-  const resolved = useMemo(
-    () => (value.trim().length >= 2 ? resolveJuniorMajor(value.trim(), vocIndex) : null),
-    [value, vocIndex],
+  // 切换专业时保留目录路径，搜索框仍可直接输入新的名称或代码。
+  const catalogValue = value.trim() || currentMajor;
+  const catalogSelection = useMemo(
+    () => (catalogValue.length >= 2 ? resolveJuniorMajor(catalogValue, vocIndex) : null),
+    [catalogValue, vocIndex],
   );
+  const resolved = value.trim() ? catalogSelection : null;
 
   /** 回车提交了非标准名称时，给出最接近的教育部标准专科专业一键纠偏候选。 */
   const suggestions = useMemo(() => {
@@ -263,7 +272,7 @@ export function JuniorMajorPicker({
             </Button>
           )}
         </div>
-        {catalogOpen && <CatalogPicker key={value} groups={vocGroups} selected={resolved} onCommit={commit} />}
+        {catalogOpen && <CatalogPicker key={catalogValue} groups={vocGroups} selected={catalogSelection} onCommit={commit} />}
         {value.trim().length >= 2 && vocIndex && resolved && !resolved.isStandard && (
           <Alert
             status="warning"

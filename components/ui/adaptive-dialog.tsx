@@ -54,16 +54,27 @@ export function DialogFrame({ title, open, close, fitContent, children, width = 
     const viewport = window.visualViewport;
     if (!open || !viewport) return;
     // iOS 软键盘只改变可视区域，底部操作栏需跟随可视区域底边。
-    const adjust = () => {
-      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-      sheet.current?.style.setProperty('--keyboard-inset', (viewport.scale === 1 ? inset : 0) + 'px');
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const panel = sheet.current;
+      if (!panel) return;
+      const inset = viewport.scale === 1 ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
+      if (panel.style.getPropertyValue('--keyboard-inset') === (inset ? inset + 'px' : '')) return;
+      if (inset) panel.style.setProperty('--keyboard-inset', inset + 'px');
+      else panel.style.removeProperty('--keyboard-inset');
     };
-    adjust();
-    viewport.addEventListener('resize', adjust);
-    viewport.addEventListener('scroll', adjust);
+    // 聚焦输入框时会连续触发缩放和滚动。同一帧只在浏览器排版前取一次键盘高度。
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    schedule();
+    viewport.addEventListener('resize', schedule);
+    viewport.addEventListener('scroll', schedule);
     return () => {
-      viewport.removeEventListener('resize', adjust);
-      viewport.removeEventListener('scroll', adjust);
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener('resize', schedule);
+      viewport.removeEventListener('scroll', schedule);
     };
   }, [open]);
 
@@ -102,7 +113,20 @@ export function DialogFrame({ title, open, close, fitContent, children, width = 
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            opener.current?.focus({ preventScroll: true });
+            const trigger = opener.current;
+            if (trigger?.isConnected) {
+              trigger.focus({ preventScroll: true });
+              // 键盘收起前父面板可能仍然很矮，露出刚确认的选项并保留其余滚动位置。
+              if (trigger.closest('.adaptive-sheet[data-state=open]')) {
+                trigger.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+              }
+            } else if (trigger?.id) {
+              // 旋转屏幕可能把清单换成表格。按相同记录找回新按钮，避开固定导航。
+              const replacement = document.getElementById(trigger.id);
+              replacement?.focus({ preventScroll: true });
+              replacement?.scrollIntoView({ block: 'center', behavior: 'instant' });
+            }
+            opener.current = null;
           }}
         >
           <div className="sheet-handle" aria-hidden

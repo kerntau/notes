@@ -1,5 +1,14 @@
 .admission-page { padding-top: 4px; }
 .admission-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+@media (max-width: 639px) {
+  .admission-nav { container-type: inline-size; gap: 6px; flex-wrap: wrap; }
+  @container (width < 18rem) {
+    .admission-nav [data-slot='button'] { padding-inline: 5px; gap: 4px; }
+  }
+  @container (width < 14rem) {
+    .admission-nav [data-slot='button'] svg { display: none; }
+  }
+}
 @media (pointer: coarse) {
   .admission-nav nav a { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); }
 }
@@ -13,6 +22,14 @@
 .admission-figures dt { color: var(--c-muted-fg); }
 .admission-figures dd { font-weight: 650; font-size: clamp(1.0625rem, 5vw, 1.25rem); line-height: 1.25; letter-spacing: -.025em; }
 .admission-figures > :last-child { align-items: end; }
+@media (max-width: 639px) {
+  .admission-figures { container-type: inline-size; row-gap: 12px; }
+  .major-trajectory { container-type: inline-size; }
+  @container (width < 17.5rem) {
+    .admission-figures > div { grid-column: span 2; align-items: start; }
+    .admission-figures > :last-child { align-items: start; }
+  }
+}
 .admission-page .page-title { text-wrap: balance; }
 .admission-year .select-field {
   gap: 4px;
@@ -110,6 +127,9 @@
 .major-trajectory button:enabled:hover i { background: var(--c-accent-bar); }
 .major-trajectory button[aria-pressed=true] span { font-weight: 600; color: var(--c-accent); }
 .major-trajectory b { font-weight: 550; color: var(--c-fg-sub); font-size: var(--text-caption); }
+@media (max-width: 639px) {
+  .major-trajectory b { font-size: min(var(--text-caption), 5.75cqi); }
+}
 .major-trajectory button[aria-pressed=true] i { background: var(--c-accent); }
 .major-trajectory button[aria-pressed=true] b { color: var(--c-accent); font-weight: 700; }
 @media (min-width: 640px) {

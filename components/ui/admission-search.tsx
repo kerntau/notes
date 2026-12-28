@@ -175,7 +175,7 @@ export function AdmissionSearch({ home = false, onNavigate }: { home?: boolean; 
   const narrow = useMediaQuery('(max-width: 850px)');
   const current = MODES[mode];
   const hasRecent = Boolean(recent[mode]?.length);
-  const hints = { eligible: '输入专科专业或拼音', school: '输入院校名称或城市', major: '输入本科专业或科目' };
+  const hints = { eligible: '专科专业或拼音', school: '院校名称或城市', major: '本科专业或科目' };
   const storedChoice = mode === 'eligible' && ready && (prefs.year !== 2026 || prefs.track !== 'regular');
   const value = drafts[mode] ?? (mode === 'eligible' && ready && home ? prefs.juniorMajor : '');
 

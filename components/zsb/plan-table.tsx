@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useId, useState } from 'react';
 import Link from 'next/link';
 import { MajorCategoryBadge, SchoolEmblem } from '@/components/ui/domain-badges';
 import { ArrowDown, ArrowUp, BookOpen } from '@/components/ui/icons';
@@ -137,6 +137,7 @@ export function PlanTable(props: PlanTableProps) {
 const PlanRows = memo(function PlanRows({
   items, mode, track, trackShort, sort = 'plan', reverse = false, onOrder, context, layout = 'table', showMatch = false, select,
 }: PlanTableProps & { select: (id: string) => void }) {
+  const listId = useId();
   const planLabel = track === 'all' ? '总计划' : trackShort + '计划';
   const columns = comparisonColumns(items, track, sort, planLabel);
   const comparison = columns.find(({ key, visibility }) => key !== 'plan' && visibility === 'primary');
@@ -152,7 +153,7 @@ const PlanRows = memo(function PlanRows({
         const showRate = sort === 'plan' && (track === 'regular' || track === 'all') && ratio != null;
         return (
           <li key={item.id}>
-            <button type="button" aria-haspopup="dialog" onClick={() => select(item.id)} className="school-line">
+            <button id={listId + item.id} type="button" aria-haspopup="dialog" onClick={() => select(item.id)} className="school-line">
               <PlanIdentity item={item} mode={mode} showMatch={showMatch} />
               <span className="tnum plan-highlight">
                 {sort === 'plan' || !comparison ? (
@@ -230,7 +231,7 @@ const PlanRows = memo(function PlanRows({
               );
             })}
             <TableCell className="plan-action">
-              <button type="button" aria-haspopup="dialog" aria-label={`详情，${item.row.school}${item.row.major}报考要求与历年数据`}
+              <button id={listId + item.id} type="button" aria-haspopup="dialog" aria-label={`详情，${item.row.school}${item.row.major}报考要求与历年数据`}
                 onClick={() => select(item.id)}>详情</button>
             </TableCell>
           </TableRow>

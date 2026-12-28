@@ -140,6 +140,7 @@ export function AnalysisFilters({ major, scope, onMajorChange, onScopeChange, vo
       >
         <JuniorMajorPicker
           majorOnly
+          currentMajor={major}
           value={input}
           onCommit={(value) => {
             setInput(value);

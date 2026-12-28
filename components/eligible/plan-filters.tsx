@@ -71,7 +71,7 @@ export function PlanFilters({ initial, source, vocIndex, close, confirm, quick }
   const [draft, setDraft] = useState(initial);
   const {
     track, year, filters, result, target, selectedSchoolId, schoolOptions, missingSchool, loading, error, retryPlans,
-  } = useEligiblePlans(draft, true, vocIndex, source);
+  } = useEligiblePlans(draft, true, vocIndex, { source, quick });
   const diag = result.diagnostics;
   const withCourses = supportsCourses(track, year);
   const note = trackExamNote(track, year);
@@ -140,7 +140,7 @@ export function PlanFilters({ initial, source, vocIndex, close, confirm, quick }
 
   return (
     <DialogBody footer={footer}>
-      <div className="space-y-4">
+      <div className="@container space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <CandidateOptions track={track} year={year} update={update} />
         </div>
@@ -174,19 +174,18 @@ export function PlanFilters({ initial, source, vocIndex, close, confirm, quick }
             onChange={(type) => update(schoolTypePatch(type, draft.tier))}
           />
         </div>
-        {schoolOptions.length > 0 && (
-          <SelectField
-            label="招生院校"
-            hasSearch
-            searchPlaceholder="搜索院校名称"
-            emptySearchText="未找到可选院校"
-            hasClear
-            placeholder="不限院校"
-            value={missingSchool ? null : selectedSchoolId || null}
-            options={schoolOptions.map((s) => ({ value: s.id, label: `${s.name} · ${s.count} 个专业` }))}
-            onChange={(id) => update({ school: id ?? '' })}
-          />
-        )}
+        <SelectField
+          label="招生院校"
+          hasSearch
+          searchPlaceholder="搜索院校名称"
+          emptySearchText="未找到可选院校"
+          hasClear
+          isDisabled={!schoolOptions.length}
+          placeholder={loading ? '正在查询…' : error ? '院校加载失败' : schoolOptions.length ? '不限院校' : '没有符合条件的院校'}
+          value={missingSchool ? null : selectedSchoolId || null}
+          options={schoolOptions.map((s) => ({ value: s.id, label: `${s.name} · ${s.count} 个专业` }))}
+          onChange={(id) => update({ school: id ?? '' })}
+        />
         {(filters.tier !== 'all' || filters.exactCourse) && (
           <div className="flex flex-wrap gap-1.5">
             {filters.exactCourse && (
@@ -201,7 +200,7 @@ export function PlanFilters({ initial, source, vocIndex, close, confirm, quick }
             )}
           </div>
         )}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 @min-[17.5rem]:grid-cols-2 @max-[21rem]:[&_.select-field]:px-2">
           <SelectField
             label="所在城市"
             hasClear

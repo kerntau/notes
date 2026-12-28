@@ -58,7 +58,7 @@ const shortSortLabels: Record<string, string> = { score: '最低分↑', '-score
 function QueryFrame({ navigation, children, rail }: { navigation: ReactNode; children: ReactNode; rail?: ReactNode }) {
   return (
     <div className={cn('min-w-0', rail && 'lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_17rem] xl:gap-10')}>
-      <div className="relative min-w-0">
+      <div className="relative min-w-0 @container/eligible">
         {navigation}
         {children}
       </div>
@@ -291,9 +291,9 @@ export function EligibleExplorer({ annual }: { annual: AnnualPlanSummary[] }) {
         </Link>
       )}
       <h1 className={cn('eligible-title page-title', target ? 'sr-only' : !startSearch && 'sm:sr-only')}>
-        <span className="max-[374px]:sr-only">湖北</span>专升本可报专业查询
+        <span className="max-[374px]:sr-only @max-[21rem]/eligible:sr-only">湖北</span>专升本<span className="@max-[16.5rem]/eligible:sr-only">可报专业</span>查询
       </h1>
-      {pendingCatalog ? <Skeleton className="ml-auto h-6 w-24 shrink-0" /> : (
+      {pendingCatalog ? <Skeleton className="ml-auto h-6 w-24 max-w-[36%] shrink-0" /> : (
         <button type="button" onClick={() => openFilters(true)} aria-haspopup="dialog" aria-label={`切换年份和考生类别，${year}${narrow ? ' · ' + (track === 'skill' ? '免试' : trackShort) : ' 年 · ' + trackLabel}`}
           className="tnum ml-auto flex min-h-11 shrink-0 items-center gap-1 rounded-md text-xs font-medium text-secondary-foreground hover:text-primary sm:text-sm">
           <span className="sm:hidden">{year} · {track === 'skill' ? '免试' : trackShort}</span>
@@ -423,7 +423,7 @@ export function EligibleExplorer({ annual }: { annual: AnnualPlanSummary[] }) {
                 <SelectField label="展示方式" isLabelHidden value={viewMode} onChange={changeView} options={PLAN_VIEWS}
                   variant="ghost" containerClassName="eligible-view"
                   renderValue={(option) => <span className="flex items-center gap-1"><ViewIcon size={17} aria-hidden />
-                    <span className="max-[374px]:hidden">{option.label === '招生明细' ? '明细' : option.label.slice(1)}</span></span>} />
+                    <span className="max-[374px]:hidden @max-[21rem]/eligible:hidden">{option.label === '招生明细' ? '明细' : option.label.slice(1)}</span></span>} />
               )}
               {!narrow && !target && (
                 <FilterOptions label="展示方式" options={PLAN_VIEWS} value={viewMode} onChange={changeView} size="sm" />
@@ -536,6 +536,7 @@ export function EligibleExplorer({ annual }: { annual: AnnualPlanSummary[] }) {
       >
         <JuniorMajorPicker
           majorOnly
+          currentMajor={juniorMajor}
           value={inputMajor}
           onCommit={chooseMajor}
           vocIndex={vocIndex}

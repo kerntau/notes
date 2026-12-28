@@ -299,3 +299,23 @@
   .home-hot { display: none; }
   .home-hero { padding-bottom: 12px; }
 }
+
+@media (max-width: 720px) {
+  .home-page { container-type: inline-size; }
+  @container (width < 20rem) {
+    .home-skyline { width: 38%; }
+    .home-school-line { grid-template-columns: minmax(0, 1fr) 3rem 3.875rem; gap: 5px; }
+    .home-school-board li .home-school-line { font-size: var(--text-sm); }
+    .home-major-list a { grid-template-columns: auto minmax(0, 1.6fr) minmax(0, 1fr) 2.75rem; }
+  }
+  @container (width < 17.5rem) {
+    .home-skyline { display: none; }
+    .home-search-bar [type=submit] { padding-inline: 10px; }
+    .home-shortcuts, .home-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
+    .home-shortcuts > * { flex-direction: row; gap: 6px; }
+    .home-summary a:first-child { border: 0; justify-items: center; }
+    .home-summary a:last-child span { margin-right: 0; }
+    .home-heading { flex-wrap: wrap; }
+    .home-data { gap: 10px; }
+  }
+}

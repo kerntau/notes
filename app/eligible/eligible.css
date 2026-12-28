@@ -8,7 +8,7 @@
     font-size: clamp(1rem, 4.8vw, 1.25rem);
     line-height: 1.5;
     letter-spacing: -.02em;
-    white-space: nowrap;
+    text-wrap: balance;
   }
 }
 @media (max-width: 349px) {
@@ -164,7 +164,18 @@
   .eligible-filter { padding-inline: 8px; }
   .eligible-view .select-field { font-size: var(--text-caption); }
   .eligible-order .select-field, .eligible-view .select-field { min-width: 44px; }
-  .eligible-tools:has(.eligible-view) { flex-wrap: nowrap; }
+  .eligible-tools .eligible-actions { flex: none; max-width: 100%; flex-wrap: wrap; margin-left: auto; }
+  .eligible-actions > div { flex-shrink: 0; }
+  @container eligible (width < 21rem) {
+    .eligible-tools .eligible-actions { gap: 3px; }
+    .school-kind { padding-inline: 3px; }
+    .eligible-filter > span:not(.filter-badge) { display: none; }
+  }
+  @container eligible (width < 18rem) {
+    .eligible-scopes button { flex-direction: column; gap: 0; padding-block: 6px; line-height: 1.35; }
+    .eligible-tools { column-gap: 0; }
+    .school-kind { padding-inline: 1px; }
+  }
   .eligible-start .eligible-stats { font-size: var(--text-xs); }
   .eligible-start .eligible-stats > span { font-size: var(--text-caption); }
   .eligible-start .eligible-stats > svg { display: none; }

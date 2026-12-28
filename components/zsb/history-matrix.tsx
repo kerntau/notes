@@ -126,6 +126,8 @@ export function HistoryMatrix({ rows, years, bySchool, metric, latestYear, fromY
       },
     })),
   ], [visible, metric, latestYear, bySchool, nameWidth, valueWidth, track]);
+  // 首次测宽前不创建临时单列，避免随即重建整张表和所有单元格。
+  if (!width) return <div ref={root} className="min-w-0" />;
   return (
     <div ref={root} className="min-w-0 max-sm:[&_td]:px-2">
       {last > 0 && (

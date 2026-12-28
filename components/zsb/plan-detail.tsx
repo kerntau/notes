@@ -112,7 +112,7 @@ export function PlanDetail({ open, item, school, track, trackShort, mode, contex
         </div>
       }
     >
-      <div className="flex min-w-0 flex-col gap-4 sm:gap-5 break-words text-sm leading-6 text-secondary-foreground">
+      <div className="plan-detail flex min-w-0 flex-col gap-4 sm:gap-5 break-words text-sm leading-6 text-secondary-foreground">
         <div className="flex items-center gap-3">
           <SchoolEmblem schoolId={row.schoolId} name={row.school} badge={row.schoolBadge} type={row.type}
             size="lg" className="border-0 p-0" />

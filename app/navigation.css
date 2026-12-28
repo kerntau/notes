@@ -78,6 +78,7 @@
   }
   .major-shortcut, .global-search { min-height: var(--tap); }
   .mobile-dock {
+    container-type: inline-size;
     position: fixed;
     z-index: 45;
     bottom: var(--dock-bottom);
@@ -122,7 +123,7 @@
     justify-content: center;
     gap: 2px;
     color: var(--c-fg-sub);
-    font-size: var(--text-xs);
+    font-size: min(var(--text-xs), 4.4cqi);
     font-weight: 500;
     line-height: 1.25;
     border-radius: 28px;
@@ -151,11 +152,16 @@
   .site-brand { font-size: var(--text-md); gap: 6px; }
   .site-brand img { width: 31px; height: 31px; }
   .major-shortcut { padding: 0; gap: 4px; background: none; }
-  .site-bar-inner { gap: 2px; }
+  .site-bar-inner { container-type: inline-size; gap: 2px; }
 }
 @media (max-width: 359px) {
   .site-bar .major-shortcut svg:first-child { display: none; }
   .mobile-dock { width: calc(100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)); }
+}
+@container (width < 18rem) {
+  .site-bar .major-shortcut :is(span, svg:last-child) { display: none; }
+  .site-bar .major-shortcut svg:first-child { display: block; }
+  .site-brand { font-size: min(var(--text-md), 7.4cqi); }
 }
 @media (prefers-reduced-transparency: reduce) {
   .mobile-dock, .site-bar { background: var(--c-card); -webkit-backdrop-filter: none; backdrop-filter: none; }

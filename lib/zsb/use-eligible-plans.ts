@@ -12,6 +12,7 @@ import {
   buildItems,
   parsePlanYear,
   parseQueryFilters,
+  planSchoolOptions,
   resolveScope,
   PLAN_QUERY,
   type PLAN_CONDITIONS,
@@ -54,6 +55,13 @@ type PlanData = {
   schoolById: Map<string, SchoolContact>;
 };
 
+type PreparedPlans = PlanData & {
+  track: QueryFilters['track'];
+  juniorMajor: string;
+  vocIndex: VocationalIndex | null;
+  items: QueryItem[];
+};
+
 const EMPTY_ROWS: PlanRow[] = [];
 const EMPTY_SCHOOLS = new Map<string, SchoolContact>();
 
@@ -76,8 +84,10 @@ export function useEligiblePlans(
   params: EligibleParams,
   ready: boolean,
   vocIndex: VocationalIndex | null,
-  source?: PlanData | null,
+  draft?: { source: PreparedPlans | null; quick?: boolean },
 ) {
+  const source = draft?.source;
+  const includeSchools = !!draft && !draft.quick;
   const { prefs } = useZsbPrefs();
   const year = parsePlanYear(params.year || prefs.year);
   const parsedFilters = useMemo(() => parseQueryFilters({ ...params, year: String(year) }, prefs), [params, prefs, year]);
@@ -100,10 +110,15 @@ export function useEligiblePlans(
     return () => { alive = false; };
   }, [year, ready, data, attempt]);
 
-  const allItems = useMemo(
-    () => buildItems(raw, year, track, juniorMajor, vocIndex),
-    [raw, year, track, juniorMajor, vocIndex],
-  );
+  // 抽屉初始条件沿用清单的专业匹配。年份、类别、专科专业或专业目录变化时重新匹配。
+  const allItems = useMemo(() => {
+    if (source && source.raw === raw && source.year === year && source.track === track
+      && source.juniorMajor === juniorMajor && source.vocIndex === vocIndex) return source.items;
+    return buildItems(raw, year, track, juniorMajor, vocIndex);
+  }, [source, raw, year, track, juniorMajor, vocIndex]);
+  const prepared = useMemo<PreparedPlans | null>(() => data && ({
+    ...data, track, juniorMajor, vocIndex, items: allItems,
+  }), [data, track, juniorMajor, vocIndex, allItems]);
 
   const listed = useMemo(() => sumListed(allItems.map((item) => item.plan)), [allItems]);
 
@@ -133,7 +148,9 @@ export function useEligiblePlans(
   const strictUnrestrictedIds = scopes.strict;
 
   const selectedSchoolId = params.school;
-  const missingSchool = !!data && !!params.school && !allItems.some((item) => item.row.schoolId === params.school);
+  const selectedSchool = useMemo(() => selectedSchoolId
+    ? allItems.find(({ row }) => row.schoolId === selectedSchoolId)?.row : undefined, [allItems, selectedSchoolId]);
+  const missingSchool = !!data && !!selectedSchoolId && !selectedSchool;
   const conditionalUnrestrictedItems = useMemo(() => scopes.conditional.filter((item) =>
     (!selectedSchoolId || item.row.schoolId === selectedSchoolId)
     && (!params.focus || item.row.majorId === params.focus)
@@ -160,21 +177,9 @@ export function useEligiblePlans(
   // 目标专业先于办学性质等筛选生效，零结果时仍保留目标，避免误显示其他专业。
   const target = useMemo(() => params.focus
     ? allItems.find((item) => item.row.majorId === params.focus)?.row : undefined, [params.focus, allItems]);
-  const schoolOptions = useMemo(() => {
-    const schools = new Map<string, { id: string; name: string; count: number }>();
-    for (const item of tabScopedItems) {
-      if (target && item.row.majorId !== target.majorId || !testFilter(item, activeFilters)) continue;
-      const { schoolId: id, school: name } = item.row;
-      const entry = schools.get(id) ?? { id, name, count: 0 };
-      entry.count += 1;
-      schools.set(id, entry);
-    }
-    if (selectedSchoolId && !schools.has(selectedSchoolId)) {
-      const found = allItems.find(({ row }) => row.schoolId === selectedSchoolId);
-      if (found) schools.set(selectedSchoolId, { id: selectedSchoolId, name: found.row.school, count: 0 });
-    }
-    return [...schools.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'));
-  }, [tabScopedItems, target, activeFilters, selectedSchoolId, allItems]);
+  const schoolOptions = useMemo(() => includeSchools
+    ? planSchoolOptions(tabScopedItems, activeFilters, params.focus, selectedSchool) : [],
+  [includeSchools, tabScopedItems, activeFilters, params.focus, selectedSchool]);
   const result = useMemo(() => runQuery(
     selectedSchoolId ? tabScopedItems.filter(({ row }) => row.schoolId === selectedSchoolId) : tabScopedItems,
     activeFilters, params.focus,
@@ -191,7 +196,7 @@ export function useEligiblePlans(
     }
     if (!filters.onlyPositive) add('includeEmpty', '1', '含零名额及未公布');
     if (params.focus) search.focus = params.focus;
-    add('school', selectedSchoolId, schoolOptions.find((s) => s.id === selectedSchoolId)?.name || '所选院校');
+    add('school', selectedSchoolId, selectedSchool?.school || '所选院校');
     if (filters.computingOnly) add('subject', 'cs', '计算机相关专业');
     add('city', filters.city, filters.city);
     add('category', filters.category, filters.category);
@@ -214,10 +219,10 @@ export function useEligiblePlans(
     const band = RATE_BANDS.find((item) => item.level === filters.rateBand);
     if (band) add('rateBand', band.level, '普通计划报名比 · ' + band.range);
     return { search, tags, labels: tags.map((item) => item.label) };
-  }, [filters, selectedSchoolId, schoolOptions, params.focus]);
+  }, [filters, selectedSchoolId, selectedSchool, params.focus]);
 
   return {
-    data, raw, schoolById: data?.schoolById ?? EMPTY_SCHOOLS, loading: !data && !error, error,
+    data: prepared, raw, schoolById: data?.schoolById ?? EMPTY_SCHOOLS, loading: !data && !error, error,
     conditions, retryPlans: () => setAttempt((n) => n + 1),
     year, track, juniorMajor, filters, scopeTab, result, target, allItems, listed, strictUnrestrictedIds,
     schoolOptions, selectedSchoolId, conditionalUnrestrictedItems,

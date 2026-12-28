@@ -213,7 +213,6 @@ body {
 }
 :is([aria-expanded='true'], details[open] > summary) > .disclosure-mark { color: var(--c-accent); }
 :is([aria-expanded='true'], details[open] > summary) > .disclosure-mark::after { transform: rotate(0); opacity: 0; }
-[data-slot='details-body'][data-state='open'] { animation: softReveal var(--normal) var(--ease-out); }
 [data-slot='details-body'][data-state='closed'] { animation: fade-out var(--fast) ease; }
 [data-slot='table-container'] { scrollbar-width: thin; overscroll-behavior-x: contain; }
 [data-slot='dropdown-menu-item'][aria-current] { background: var(--c-accent-soft); color: var(--c-accent); }
@@ -248,6 +247,10 @@ body {
   animation: sheet-in var(--sheet-time) var(--ease-sheet);
 }
 .adaptive-sheet[data-state=closed] { animation: sheet-out var(--normal) var(--ease-out); }
+@media screen and (max-width: 639px) {
+  /* 仅延后详情中屏外长文本的排版，首屏数字、历史表格和操作栏始终按实际尺寸布局。 */
+  .plan-detail > section { content-visibility: auto; contain-intrinsic-block-size: auto 12rem; }
+}
 .sheet-handle { display: grid; place-items: center; height: 20px; touch-action: none; flex: none; }
 .sheet-handle::before { content: ''; width: 36px; height: 4px; background: var(--c-border-strong); border-radius: 4px; }
 @keyframes sheet-in { from { transform: translateY(100%); } }
@@ -323,6 +326,12 @@ body {
 .data-band dt { font-size: var(--text-xs); color: var(--c-fg-sub); }
 .data-band dd { font-size: var(--text-figure); line-height: 1.25; margin-top: 5px; font-weight: 650; letter-spacing: var(--tracking-figure); }
 .data-band small { margin-left: 3px; color: var(--c-muted-fg); font-size: var(--text-xs); font-weight: 400; }
+@media (max-width: 639px) {
+  .data-band { container-type: inline-size; row-gap: 12px; }
+  @container (width < 17.5rem) {
+    .data-band:has(> :nth-child(4)) > div { grid-column: span 2; }
+  }
+}
 @media (min-width: 640px) {
   .data-band { padding-block: 4px; }
   .data-band > div + div { border-left: 1px solid var(--c-border); padding-left: clamp(20px, 3.25vw, 48px); }

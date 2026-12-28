@@ -24,6 +24,7 @@ import {
   cleanCourse,
   extractJuniorMajors,
   INITIAL_FILTERS,
+  planSchoolOptions,
   runQuery,
   type PlanRow,
 } from '@/lib/zsb/query';
@@ -125,6 +126,10 @@ describe('zsb query engine', () => {
     expect(empty).toMatchObject({ schools: 0, seats: 0, list: [] });
     expect(empty.majorPool.map((item) => item.row.major)).toEqual(['软件工程']);
     expect(empty.typeCounts.公办).toBe(1);
+    expect(planSchoolOptions(items, INITIAL_FILTERS, 'maj_hl')).toEqual([{ id: 'sch_a', name: '甲校', count: 1 }]);
+    expect(planSchoolOptions(items, INITIAL_FILTERS, 'maj_unlisted')).toEqual([]);
+    expect(planSchoolOptions(items, INITIAL_FILTERS, 'maj_unlisted', matches.list[0].row))
+      .toEqual([{ id: 'sch_a', name: '甲校', count: 0 }]);
   });
 
   it('学费按已公布金额排序，人数对照随考生类别切换，同校多专业一起汇总', () => {

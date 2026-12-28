@@ -674,6 +674,23 @@ function sortedFacets(counts: Map<string, number>) {
     .sort((a, b) => b.count - a.count || compareNames(a.name, b.name));
 }
 
+/** 院校候选仅放宽院校条件。即使该年没有目标专业，也不能计入其他专业。 */
+export function planSchoolOptions(items: QueryItem[], filters: QueryFilters, targetMajorId: string, selected?: PlanRow) {
+  const schools = new Map<string, { id: string; name: string; count: number }>();
+  for (const item of items) {
+    if (targetMajorId && item.row.majorId !== targetMajorId) continue;
+    if (!testFilter(item, filters)) continue;
+    const { schoolId: id, school: name } = item.row;
+    const entry = schools.get(id) ?? { id, name, count: 0 };
+    entry.count += 1;
+    schools.set(id, entry);
+  }
+  if (selected && !schools.has(selected.schoolId)) {
+    schools.set(selected.schoolId, { id: selected.schoolId, name: selected.school, count: 0 });
+  }
+  return [...schools.values()].sort((a, b) => b.count - a.count || compareNames(a.name, b.name));
+}
+
 /** 目标专业限制清单与统计，专业导航保留相同条件下的其他选择。 */
 export function runQuery(items: QueryItem[], filters: QueryFilters, targetMajorId?: string) {
   const list: QueryItem[] = [];
