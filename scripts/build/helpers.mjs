@@ -87,20 +87,7 @@ export function majorCategory(code) {
   return cats.length ? cats[0] : null;
 }
 
-export function cleanCourseShort(raw) {
-  if (!raw) return null;
-  const s = String(raw)
-    .replace(/[《》〈〉「」『』""'']/g, '')
-    .replace(/[（(][^）)]*[）)]/g, '')
-    .replace(/^(专业课[12一二]?|科目[12一二]?|考试科目)\s*[:：]?\s*/i, '')
-    .replace(/\d+(?:\.\d+)?\s*分(?:\s*[/／]\s*\d+\s*分钟)?/g, '')
-    .replace(/\d+\s*分钟/g, '')
-    .replace(/[/／\s\u3000]+$/g, '')
-    .replace(/[\s\u3000]+/g, '')
-    .trim();
-  if (!s || /^(未公布|无|-|—|暂无|不考|免试)$/.test(s)) return null;
-  return s;
-}
+export { cleanCourse as cleanCourseShort } from '../../lib/zsb/major-topics.mjs';
 
 export const normMatchKey = (s) =>
   String(s ?? '')
@@ -250,7 +237,7 @@ const CHAR_PINYIN_OVERRIDES = {
   智: 'zhi', 能: 'neng', 安: 'an', 全: 'quan', 联: 'lian', 气: 'qi', 自: 'zi', 动: 'dong',
   化: 'hua', 械: 'xie', 制: 'zhi', 造: 'zao', 土: 'tu', 木: 'mu', 建: 'jian', 筑: 'zhu',
   价: 'jia', 管: 'guan', 视: 'shi', 觉: 'jue', 达: 'da', 环: 'huan', 境: 'jing', 艺: 'yi',
-  术: 'shu', 服: 'fu', 装: 'zhuang', 产: 'chan', 品: 'pin', 语: 'yu', 言: 'yan', 前: 'qian',
+  术: 'shu', 服: 'fu', 装: 'zhuang', 助: 'zhu', 产: 'chan', 品: 'pin', 语: 'yu', 言: 'yan', 前: 'qian',
   教: 'jiao', 小: 'xiao', 英: 'ying', 临: 'lin', 床: 'chuang', 口: 'kou', 腔: 'qiang', 检: 'jian',
   验: 'yan', 影: 'ying', 像: 'xiang', 康: 'kang', 复: 'fu', 治: 'zhi', 疗: 'liao', 财: 'cai',
   务: 'wu', 场: 'chang', 营: 'ying', 销: 'xiao', 力: 'li', 资: 'zi', 源: 'yuan', 子: 'zi',

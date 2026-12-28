@@ -8,6 +8,7 @@ import type {
   ProfileMethodology,
   SchoolEntity,
   SchoolProfileDetail,
+  SearchIndexData,
   SiteInsights,
   TransitionRow,
 } from './data';
@@ -29,9 +30,25 @@ function read<T>(rel: string): T {
   return parsed;
 }
 
+/** 数据资料的汇编日期与页面构建时间分开记录。 */
+export function compilationDate() {
+  return read<{ generatedAt: string }>('manifest.json').generatedAt.slice(0, 10);
+}
+
 export const readSchools = () => read<SchoolEntity[]>('schools.json');
+/** 目录页在构建时仅选取对应索引，避免客户端再请求全站搜索数据。 */
+export const readSearchIndex = () => read<SearchIndexData>('search-index.json');
 export const readMajors = () => read<MajorEntity[]>('majors.json');
 export const readAnnual = () => read<AnnualRow[]>('annual.json');
+/** 查询与分析只需要按年的数值，不将整套政策长文打入页面。 */
+export function readPlanSummaries() {
+  return readAnnual().map(({ year, planTotal, planRegular, planSpecial, planVeteran, planSkill,
+    planRegularPublic, planRegularPrivate, publicSharePct, applicantsRegular }) => ({
+    year, planTotal, planRegular, planSpecial, planVeteran, planSkill,
+    planRegularPublic, planRegularPrivate, publicSharePct, applicantsRegular,
+  }));
+}
+
 export const readTransitions = () => read<TransitionRow[]>('transitions.json');
 export const readInsights = () => read<SiteInsights>('insights.json');
 export const readVocationalCatalog = () => read<VocationalCatalog>('vocational.json');

@@ -1,363 +1,276 @@
 'use client';
 
-// 按需懒加载 ECharts 6：仅当图表接近视口时动态加载 echarts/core，支持政策节点 markLine 与 Tooltip 同比增减。
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import Link from 'next/link';
+import { formatNumber, formatPercent } from '@/lib/zsb/metrics';
+import { chartChange, chartInk, chartLayout, chartTimeline, type ChartMarkLine, type SeriesInput } from './chart-options';
+import { ChartPlot } from './chart-plot';
+import { ArrowRight, ChevronDown } from './icons';
+import './simple-chart.css';
 
-import { useEffect, useRef, useState } from 'react';
-import type { ECharts } from 'echarts/core';
+export type { ChartMarkLine, SeriesInput } from './chart-options';
 
-const PALETTE = ['#1c5bd6', '#0f8564', '#d46b17', '#94a3b8', '#cf342b'];
-
-export type SeriesInput = {
-  name: string;
-  data: (number | null)[];
-  type?: 'line' | 'bar';
-  color?: string;
-  stack?: string;
-  yAxisIndex?: 0 | 1;
-  unit?: string;
-  dashed?: boolean;
-};
-
-export type ChartMarkLine = {
-  x: string | number;
-  label: string;
-  color?: string;
-};
-
-let echartsPromise: Promise<typeof import('echarts/core')> | null = null;
-
-function loadECharts(): Promise<typeof import('echarts/core')> {
-  if (!echartsPromise) {
-    echartsPromise = Promise.all([
-      import('echarts/core'),
-      import('echarts/charts'),
-      import('echarts/components'),
-      import('echarts/renderers'),
-    ]).then(([echarts, { BarChart, LineChart }, { GridComponent, LegendComponent, MarkLineComponent, TooltipComponent }, { CanvasRenderer }]) => {
-      echarts.use([LineChart, BarChart, GridComponent, LegendComponent, MarkLineComponent, TooltipComponent, CanvasRenderer]);
-      return echarts;
-    }).catch((err) => {
-      echartsPromise = null;
-      throw err;
-    });
-  }
-  return echartsPromise;
-}
-
-export function SimpleChart({
-  xData,
-  series,
-  height = 280,
-  unit = '人',
-  rightUnit,
-  markLines,
-  showYoY = true,
-}: {
+type Props = {
   xData: (string | number)[];
   series: SeriesInput[];
   height?: number;
   unit?: string;
-  rightUnit?: string;
   markLines?: ChartMarkLine[];
   showYoY?: boolean;
+  showLegend?: boolean;
+  activeYear?: number;
+  onYearSelect?: (year: number) => void;
+  onYearPreview?: (year: number | null) => void;
+  yearHref?: (year: number) => string;
+  range?: boolean;
+};
+
+const ranges = [0, 5, 3];
+const emptyMarks: ChartMarkLine[] = [];
+const format = (value: number | null, unit: string) =>
+  value == null ? '—' : unit === '%' ? formatPercent(value) : formatNumber(value) + ' ' + unit;
+
+/** 无需滑动或悬停也能查阅每个年份的数值。 */
+function ChartValues({ years, series, unit, yearHref }: {
+  years: (string | number)[];
+  series: SeriesInput[];
+  unit: string;
+  yearHref?: (year: number) => string;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(false);
-  const [ready, setReady] = useState(false);
+  return (
+    <table className="w-full table-fixed text-right text-caption">
+      <caption className="sr-only">各年{series.map(({ name }) => name).join('、')}，横线表示无数据</caption>
+      <thead><tr>
+        <th className="w-14 text-left">年份</th>
+        {series.map(({ name, unit: suffix }) => <th key={name}>{name}{(suffix ?? unit) === '人' && '（人）'}</th>)}
+      </tr></thead>
+      <tbody>
+        {years.map((year, i) => (
+          <tr key={year}>
+            <th scope="row" className="text-left">
+              {yearHref && series.some((item) => item.data[i] != null)
+                ? <Link prefetch={false} className="inline-flex min-h-11 min-w-11 items-center text-primary" href={yearHref(Number(year))} aria-label={year + ' 年招生清单'}>{year}</Link>
+                : year}
+            </th>
+            {series.map(({ name, data, unit: suffix }) => (
+              <td key={name}>{(suffix ?? unit) === '%' ? formatPercent(data[i]) : formatNumber(data[i])}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || inView) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      setInView(true);
-      return;
-    }
-    const rect = el.getBoundingClientRect();
-    if (rect.width > 0 && rect.top < window.innerHeight + 220 && rect.bottom > -220) {
-      setInView(true);
-      return;
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setInView(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: '220px 0px' },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [inView]);
+/** 同一坐标系只显示同单位的数据。点选、键盘和触摸共用年份定位，读数不遮挡绘图区。 */
+export function SimpleChart(props: Props) {
+  const identity = props.series.map((item) => item.name).join('|') + ':' + props.xData.join(',');
+  return <InteractiveChart key={identity} {...props} />;
+}
 
-  useEffect(() => {
-    if (!inView) return;
-    const el = canvasRef.current;
-    if (!el) return;
+function InteractiveChart({
+  xData: categories, series: input, height = 280, unit = '人', markLines = emptyMarks, showYoY = true,
+  showLegend = true, activeYear, onYearSelect, onYearPreview, yearHref, range,
+}: Props) {
+  const timeline = useMemo(() => chartTimeline({ xData: categories, series: input }), [categories, input]);
+  const [windowSize, setSpan] = useState(0);
+  const span = activeYear && windowSize && activeYear < Number(timeline.xData.at(-windowSize)) ? 0 : windowSize;
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [point, setPoint] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [width, setWidth] = useState(460);
+  const [dimension, setDimension] = useState(unit);
+  const units = [...new Set(input.map((item) => item.unit ?? unit))];
+  const currentUnit = units.includes(dimension) ? dimension : units[0] ?? unit;
+  const plotRef = useRef<HTMLDivElement>(null);
+  const offset = Math.max(0, span ? timeline.xData.length - span : 0);
+  const { years, series } = useMemo(() => ({
+    years: timeline.xData.slice(offset),
+    series: timeline.series.map((item, index) => ({
+      ...item, color: chartInk(item, index), data: item.data.slice(offset), unit: item.unit ?? unit,
+    })).filter((item) => item.unit === currentUnit),
+  }), [timeline, currentUnit, unit, offset]);
+  const visible = useMemo(() => series.filter((item) => !hidden.includes(item.name)), [series, hidden]);
+  const selected = years.findIndex((year) => Number(year) === (activeYear ?? picked));
+  const index = point ?? (selected >= 0 ? selected : years.length - 1);
+  const year = Number(years[index]);
+  const legend = showLegend && series.length > 0;
+  const plotHeight = Math.max(155, height - (legend ? 46 : 0));
+  const frame = useMemo(() => chartLayout({
+    xData: years, series: visible, unit: currentUnit, width, height: plotHeight, marks: markLines,
+  }), [years, visible, currentUnit, width, plotHeight, markLines]);
+  const hasRange = range && timeline.xData.length > 3;
+  const spans = ranges.filter((value) => value < timeline.xData.length);
+  const hasData = visible.some((item) => item.data.some((value) => value != null));
 
-    let disposed = false;
-    let chart: ECharts | null = null;
-    let ro: ResizeObserver | null = null;
-
-    loadECharts().then((echarts) => {
-      if (disposed || !canvasRef.current) return;
-      chart = echarts.init(canvasRef.current);
-      const hasRightAxis = Boolean(rightUnit) || series.some((s) => s.yAxisIndex === 1);
-      const isNarrow = canvasRef.current.clientWidth > 0 && canvasRef.current.clientWidth < 460;
-
-      const xStrings = xData.map((v) => String(v));
-      const activeMarks = (markLines ?? []).filter((m) => xStrings.includes(String(m.x)));
-      const markNoteByX = new Map(activeMarks.map((m) => [String(m.x), m.label]));
-
-      const formatY = (v: number, u: string) => {
-        if (u === '%') return `${v}%`;
-        if (Math.abs(v) >= 10000) return `${(v / 10000).toFixed(v % 10000 === 0 ? 0 : 1)}万`;
-        return String(v);
-      };
-
-      const markLineOption =
-        activeMarks.length > 0 && !isNarrow
-          ? {
-              silent: true,
-              symbol: ['none', 'none'],
-              lineStyle: { type: 'dashed' as const, width: 1.2, color: '#94a3b8' },
-              label: {
-                show: true,
-                position: 'end' as const,
-                rotate: 0,
-                distance: 6,
-                fontSize: 11,
-                fontWeight: 500 as const,
-                color: '#5c6b82',
-                backgroundColor: 'rgba(248, 250, 252, 0.94)',
-                borderRadius: 4,
-                padding: [2, 6],
-              },
-              data: activeMarks.map((m) => {
-                const idx = xStrings.indexOf(String(m.x));
-                const align =
-                  idx >= xStrings.length - 1
-                    ? ('right' as const)
-                    : idx <= 0
-                      ? ('left' as const)
-                      : ('center' as const);
-                return {
-                  xAxis: String(m.x),
-                  lineStyle: m.color ? { color: m.color, type: 'dashed' as const, width: 1.2 } : undefined,
-                  label: {
-                    formatter: m.label,
-                    color: m.color ?? '#5c6b82',
-                    align,
-                  },
-                };
-              }),
-            }
-          : activeMarks.length > 0
-            ? {
-                silent: true,
-                symbol: ['none', 'none'],
-                lineStyle: { type: 'dashed' as const, width: 1, color: '#cbd5e1' },
-                label: { show: false },
-                data: activeMarks.map((m) => ({ xAxis: String(m.x) })),
-              }
-            : undefined;
-
-      chart.setOption({
-        color: PALETTE,
-        animationDuration: 420,
-        animationEasing: 'cubicOut',
-        grid: {
-          left: isNarrow ? 4 : 8,
-          right: hasRightAxis ? (isNarrow ? 6 : 10) : (isNarrow ? 8 : 14),
-          top: activeMarks.length > 0 && !isNarrow ? (series.length > 1 ? 62 : 44) : 36,
-          bottom: 6,
-          containLabel: true,
-        },
-        legend: {
-          show: series.length > 1,
-          top: 0,
-          left: 0,
-          icon: 'roundRect',
-          itemWidth: 10,
-          itemHeight: 6,
-          itemGap: isNarrow ? 10 : 16,
-          textStyle: { color: '#435066', fontSize: isNarrow ? 11 : 12 },
-        },
-        tooltip: {
-          trigger: 'axis',
-          confine: true,
-          backgroundColor: 'rgba(255,255,255,0.98)',
-          borderColor: '#cfd8e5',
-          borderWidth: 1,
-          padding: [10, 14],
-          extraCssText: 'border-radius: 8px; box-shadow: 0 10px 26px -6px rgba(15,37,66,0.14);',
-          textStyle: { color: '#141b29', fontSize: 12 },
-          axisPointer: {
-            type: series.some((s) => s.type === 'bar') ? 'shadow' : 'line',
-            shadowStyle: { color: 'rgba(28, 91, 214, 0.05)' },
-            lineStyle: { color: 'rgba(28, 91, 214, 0.3)', width: 1.5, type: 'dashed' },
-          },
-          formatter: (params: unknown) => {
-            const items = Array.isArray(params) ? params : [];
-            if (!items.length) return '';
-            const first = items[0] as { axisValueLabel?: string; dataIndex?: number };
-            const title = String(first.axisValueLabel ?? '');
-            const idx = typeof first.dataIndex === 'number' ? first.dataIndex : -1;
-            const note = markNoteByX.get(title);
-            const lines = items.map((p) => {
-              const item = p as { seriesName: string; value: unknown; color: string; seriesIndex: number };
-              const s = series[item.seriesIndex];
-              const u = s?.unit ?? (s?.yAxisIndex === 1 ? (rightUnit ?? '%') : unit);
-              const val = typeof item.value === 'number' && Number.isFinite(item.value) ? item.value : null;
-              const valStr = val !== null
-                ? `${val.toLocaleString('zh-CN')}${u === '%' ? '%' : ` ${u}`}`
-                : '未公布';
-
-              let yoyHtml = '';
-              if (showYoY && val !== null && idx > 0 && s) {
-                const prev = s.data[idx - 1];
-                if (typeof prev === 'number' && Number.isFinite(prev)) {
-                  if (u === '%') {
-                    const diff = Math.round((val - prev) * 10) / 10;
-                    if (diff !== 0) {
-                      const cls = diff > 0 ? '#0f8564' : '#d46b17';
-                      yoyHtml = `<span style="margin-left:6px;font-size:11px;color:${cls};">${diff > 0 ? `+${diff}` : diff}pp</span>`;
-                    }
-                  } else if (prev > 0) {
-                    const pct = Math.round(((val - prev) / prev) * 1000) / 10;
-                    if (pct !== 0) {
-                      const cls = pct > 0 ? '#0f8564' : '#d46b17';
-                      yoyHtml = `<span style="margin-left:6px;font-size:11px;color:${cls};">${pct > 0 ? `+${pct}%` : `${pct}%`}</span>`;
-                    }
-                  }
-                }
-              }
-
-              return `<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:4px;">
-                <span style="display:inline-flex;align-items:center;gap:6px;color:#435066;">
-                  <span style="width:8px;height:8px;border-radius:2px;background:${item.color};display:inline-block;"></span>
-                  ${item.seriesName}
-                </span>
-                <span style="font-variant-numeric:tabular-nums;white-space:nowrap;">
-                  <strong style="color:#141b29;">${valStr}</strong>${yoyHtml}
-                </span>
-              </div>`;
-            });
-            const noteHtml = note
-              ? `<div style="margin-top:6px;padding-top:5px;border-top:1px dashed #e5eaf1;font-size:11px;color:#d46b17;">政策节点：${note}</div>`
-              : '';
-            const headerLabel = /^\d{4}$/.test(title) ? `${title} 年` : title;
-            return `<div style="font-weight:600;color:#141b29;margin-bottom:4px;border-bottom:1px solid #e5eaf1;padding-bottom:4px;">${headerLabel}</div>${lines.join('')}${noteHtml}`;
-          },
-        },
-        xAxis: {
-          type: 'category',
-          data: xStrings,
-          boundaryGap: series.some((s) => s.type === 'bar'),
-          axisTick: { show: false },
-          axisLine: { lineStyle: { color: '#cfd8e5' } },
-          axisLabel: { color: '#707d92', fontSize: isNarrow ? 10 : 11 },
-        },
-        yAxis: hasRightAxis
-          ? [
-              {
-                type: 'value',
-                axisLabel: { color: '#707d92', fontSize: isNarrow ? 10 : 11, formatter: (v: number) => formatY(v, unit) },
-                splitLine: { lineStyle: { color: '#edf1f6', type: 'dashed' } },
-              },
-              {
-                type: 'value',
-                max: (rightUnit ?? '%') === '%' ? 100 : undefined,
-                axisLabel: { color: '#707d92', fontSize: isNarrow ? 10 : 11, formatter: (v: number) => formatY(v, rightUnit ?? '%') },
-                splitLine: { show: false },
-              },
-            ]
-          : {
-              type: 'value',
-              axisLabel: { color: '#707d92', fontSize: isNarrow ? 10 : 11, formatter: (v: number) => formatY(v, unit) },
-              splitLine: { lineStyle: { color: '#edf1f6', type: 'dashed' } },
-            },
-        series: series.map((s, idx) => {
-          const color = s.color ?? PALETTE[idx % PALETTE.length];
-          const attachMarkLine = idx === 0 && markLineOption ? { markLine: markLineOption } : {};
-          if (s.type === 'bar') {
-            return {
-              name: s.name,
-              type: 'bar',
-              stack: s.stack,
-              yAxisIndex: s.yAxisIndex ?? 0,
-              barMaxWidth: isNarrow ? 16 : 24,
-              data: s.data,
-              itemStyle: {
-                color,
-                borderRadius: s.stack ? [0, 0, 0, 0] : [4, 4, 0, 0],
-              },
-              ...attachMarkLine,
-            };
-          }
-          return {
-            name: s.name,
-            type: 'line',
-            yAxisIndex: s.yAxisIndex ?? 0,
-            data: s.data,
-            smooth: 0.15,
-            showSymbol: xData.length <= 16,
-            symbol: 'circle',
-            symbolSize: isNarrow ? 5 : 6,
-            connectNulls: false,
-            lineStyle: { width: 2.2, color, type: s.dashed ? 'dashed' : 'solid' },
-            itemStyle: { color, borderColor: '#ffffff', borderWidth: 1.5 },
-            ...attachMarkLine,
-          };
-        }),
-      });
-
-      setReady(true);
-      requestAnimationFrame(() => {
-        if (!disposed && canvasRef.current && canvasRef.current.clientWidth > 0) {
-          chart?.resize();
-        }
-      });
-      if (typeof ResizeObserver !== 'undefined') {
-        ro = new ResizeObserver((entries) => {
-          const rect = entries[0]?.contentRect;
-          if (rect && rect.width > 0 && rect.height > 0) {
-            chart?.resize();
-          }
-        });
-        ro.observe(canvasRef.current);
-      }
-    }).catch(() => {});
-
-    return () => {
-      disposed = true;
-      ro?.disconnect();
-      chart?.dispose();
+  useLayoutEffect(() => {
+    const plot = plotRef.current;
+    if (!plot) return;
+    const measure = () => {
+      if (plot.clientWidth > 0) setWidth(plot.clientWidth);
     };
-  }, [inView, xData, series, unit, rightUnit, markLines, showYoY]);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(plot);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!onYearPreview) return;
+    onYearPreview(point == null || !Number.isInteger(year) ? null : year);
+  }, [onYearPreview, point, year]);
+
+  const inspecting = point != null;
+  useEffect(() => {
+    if (!inspecting) return;
+    function dismiss(event: PointerEvent) {
+      if (!plotRef.current?.contains(event.target as Node)) setPoint(null);
+    }
+    document.addEventListener('pointerdown', dismiss, true);
+    return () => document.removeEventListener('pointerdown', dismiss, true);
+  }, [inspecting]);
+
+  function choose(next: number, commit: boolean) {
+    const position = Math.max(0, Math.min(next, years.length - 1));
+    if (point !== position) setPoint(position);
+    if (!commit) return;
+    const value = Number(years[position]);
+    if (!Number.isInteger(value) || !categories.some((category) => Number(category) === value)) return;
+    if (!onYearSelect) setPicked(value);
+    else if (value !== activeYear) onYearSelect(value);
+  }
+
+  function inspect(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || (event.pointerType !== 'mouse' && event.type === 'pointermove' && !event.buttons)) return;
+    const offset = event.clientX - event.currentTarget.getBoundingClientRect().left;
+    const position = Math.round((offset - frame.start) / frame.step);
+    choose(position, event.type === 'pointerup' && event.button === 0);
+  }
+
+  function toggle(name: string) {
+    setPoint(null);
+    setHidden((prev) => {
+      const next = prev.includes(name) ? prev.filter((entry) => entry !== name) : [...prev, name];
+      return series.every((item) => next.includes(item.name)) ? [] : next;
+    });
+  }
+
+  function chooseSpan(value: number) {
+    setSpan(value);
+    setPoint(null);
+    if (value && activeYear && activeYear < Number(timeline.xData.at(-value))) onYearSelect?.(Number(timeline.xData.at(-1)));
+  }
+
+  const note = markLines.find((mark) => Number(mark.x) === year)?.label.replace(/^\d{4}\s*/, '');
+  const readings = visible.map(({ name, data, color }) => {
+    const previous = timeline.series.find((entry) => entry.name === name)?.data[offset + index - 1] ?? null;
+    const change = showYoY && year === Number(timeline.xData[offset + index - 1]) + 1
+      ? chartChange(data[index], previous, currentUnit) : null;
+    return { name, color, change, value: data[index] == null ? '未公布' : format(data[index], currentUnit) };
+  });
+  const dataTable = <ChartValues years={years} series={series} unit={currentUnit} yearHref={yearHref} />;
+  const selectedYear = activeYear ?? Number(years[selected < 0 ? years.length - 1 : selected]);
+  const canVisit = Number.isInteger(selectedYear) && categories.some((category) => Number(category) === selectedYear);
 
   return (
-    <div ref={containerRef} className="relative w-full" style={{ height }}>
-      {!ready && (
-        <div
-          aria-hidden
-          className="absolute inset-0 flex items-end gap-2.5 rounded-md bg-[var(--c-bg)]/70 p-4"
-        >
-          {[38, 52, 46, 68, 76, 62, 84, 72].map((pct, i) => (
-            <div
-              key={i}
-              className="flex-1 animate-pulse rounded-t-sm bg-[var(--c-border)]"
-              style={{ height: `${pct}%` }}
-            />
+    <div className="series-chart tnum">
+      {(hasRange || units.length > 1) && (
+        <div className="chart-switches">
+          {units.length > 1 && (
+            <div role="group" aria-label="图表单位">
+              {units.map((value) => {
+                const group = input.filter((item) => (item.unit ?? unit) === value);
+                return <button key={value} type="button" aria-pressed={value === currentUnit}
+                  onClick={() => { setPoint(null); setHidden([]); setDimension(value); }}>
+                  {value === '人' ? '人数' : group.length === 1 ? group[0].name : '百分比'}
+                </button>;
+              })}
+            </div>
+          )}
+          {hasRange && (
+            <div role="group" aria-label="图表年份范围" className={units.length > 1 ? 'chart-periods' : undefined}>
+              {spans.map((value) => (
+                <button type="button" key={value} aria-pressed={value === span}
+                  onClick={() => chooseSpan(value)}>{value ? `近 ${value} 年` : '全部年份'}</button>
+              ))}
+              {units.length > 1 && (
+                <span className="chart-period">
+                  {span ? `近 ${span} 年` : '全部年份'}<ChevronDown size={14} aria-hidden />
+                  <select value={span} aria-label="图表年份范围" onChange={(event) => chooseSpan(Number(event.target.value))}>
+                    {spans.map((value) => <option key={value} value={value}>{value ? `近 ${value} 年` : '全部年份'}</option>)}
+                  </select>
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+      {legend && (
+        <div className="chart-legend" role="group" aria-label="显示数据系列">
+          {series.map((item) => (
+            <button key={item.name} type="button" disabled={series.length === 1} aria-pressed={!hidden.includes(item.name)}
+              onClick={() => toggle(item.name)}>
+              <i aria-hidden data-line={item.type === 'bar' ? 'bar' : item.dashed ? 'dashed' : 'solid'} style={{ color: item.color }} />
+              {item.name}
+            </button>
           ))}
         </div>
       )}
       <div
-        ref={canvasRef}
-        className="h-full w-full transition-opacity duration-300"
-        style={{ opacity: ready ? 1 : 0 }}
-      />
+        ref={plotRef}
+        className="chart-plot"
+        style={{ height: plotHeight }}
+        role="group"
+        aria-roledescription="趋势图"
+        aria-label={`${years[0] ?? ''} 至 ${years.at(-1) ?? ''} 年，${visible.map((item) => item.name).join('、')}。按左右方向键逐年查看`}
+        tabIndex={hasData ? 0 : -1}
+        onPointerDown={inspect}
+        onPointerMove={inspect}
+        onPointerUp={inspect}
+        onPointerLeave={(event) => { if (event.pointerType === 'mouse') setPoint(null); }}
+        onPointerCancel={() => setPoint(null)}
+        onFocus={(event) => { if (event.currentTarget.matches(':focus-visible')) choose(index, false); }}
+        onBlur={() => setPoint(null)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowLeft') choose(index - 1, true);
+          else if (event.key === 'ArrowRight') choose(index + 1, true);
+          else if (event.key === 'Home') choose(0, true);
+          else if (event.key === 'End') choose(years.length - 1, true);
+          else if (event.key === 'Escape' && inspecting) {
+            setPoint(null);
+            event.stopPropagation();
+          } else return;
+          event.preventDefault();
+        }}
+      >
+        {hasData ? <ChartPlot frame={frame} years={years} width={width} height={plotHeight} index={index} inspecting={inspecting} />
+          : <p className="grid h-full place-items-center text-sm text-muted-foreground">所选年份暂无该指标数据</p>}
+      </div>
+      <span className="sr-only" aria-live="polite" aria-atomic="true">
+        {inspecting && year + ' 年，' + readings.map(({ name, value, change }) => name + value + (change ? '，同比' + change : '')).join('，')}
+      </span>
+      {!onYearPreview && inspecting && (
+        <div className="chart-inspector" role="tooltip">
+          <div>
+            <strong>{year} 年</strong>
+            {note && <span className="chart-note">{note}</span>}
+            {readings.some((reading) => reading.change) && <span>较上年</span>}
+          </div>
+          {readings.map(({ name, color, value, change }) => (
+            <div key={name}>
+              <span><i style={{ backgroundColor: color }} />{name}</span>
+              <b>{value}</b>
+              {change && <small>{change}</small>}
+            </div>
+          ))}
+        </div>
+      )}
+      {yearHref ? (
+        <div className="chart-data">
+          <details><summary>逐年数值<ChevronDown size={14} aria-hidden /></summary>{dataTable}</details>
+          {canVisit && <Link prefetch={false} href={yearHref(selectedYear)}>{selectedYear} 年招生清单<ArrowRight size={14} aria-hidden /></Link>}
+        </div>
+      ) : <div className="sr-only">{dataTable}</div>}
     </div>
   );
 }

@@ -6,7 +6,9 @@ export function num(v: unknown): number | null {
   if (v === null || v === undefined) return null;
   const s = String(v).trim();
   if (!s || s === '未公布' || s === '—' || s === '-') return null;
-  const n = Number(s.replace(/[^\d.-]/g, ''));
+  const values = s.split(/[（(]/)[0].match(/-?\d[\d,]*(?:\.\d+)?/g);
+  if (values?.length !== 1) return null;
+  const n = Number(values[0].replace(/,/g, ''));
   return Number.isFinite(n) ? n : null;
 }
 

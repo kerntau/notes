@@ -15,14 +15,11 @@ export function ChunkRecovery() {
   useEffect(() => {
     clearRecoveryParam();
 
-    // 生产静态站点注册并强制更新 SW v2（不缓存 HTML/JS/CSS/RSC），确保老旧 SW 立即淘汰
+    // 浏览器注册时同步检查更新，不额外重复请求脚本。
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
       navigator.serviceWorker
         .register(withBase('/sw.js'), { scope: withBase('/'), updateViaCache: 'none' })
-        .then((reg) => {
-          void reg.update().catch(() => {});
-        })
-        .catch(() => {});
+        .catch(() => { /* 禁用离线存储时继续通过网络访问。 */ });
     }
 
     const handleError = (event: Event) => {

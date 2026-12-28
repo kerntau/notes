@@ -1,214 +1,66 @@
-// 理学(12) + 教育学(9) + 农学(4) + 法学(4) + 历史学(1) = 30 个专业 + 14 学科门类专属独立图形。
-export const SCI_EDU_OTHER_ICONS = {
-  // === 理学 (12) ===
-  数学与应用数学: {
-    palette: 'cobalt',
-    body: `<path d="M11 13.5h18M15.5 13.5v13.5c0 1.5-.8 2.5-2 2.5M24.5 13.5v12.5c0 1.8 1 2.8 2.6 2.8" stroke="url(#fg)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="20" cy="21" r="2.8" fill="url(#ac)"/>`,
-  },
-  数据计算及应用: {
-    palette: 'indigo',
-    body: `<rect x="9.5" y="10" width="8.5" height="8.5" rx="2.2" fill="url(#fg)"/>
-<rect x="22" y="10" width="8.5" height="8.5" rx="2.2" fill="url(#ac)"/>
-<rect x="9.5" y="21.5" width="8.5" height="8.5" rx="2.2" fill="url(#ac)"/>
-<rect x="22" y="21.5" width="8.5" height="8.5" rx="2.2" fill="url(#fg)"/>
-<path d="M12.2 14.2h3.1M13.8 12.7v3.1M24.5 25.8h3.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>`,
-  },
-  应用物理学: {
-    palette: 'cyan',
-    body: `<ellipse cx="20" cy="20" rx="11" ry="4.5" transform="rotate(35 20 20)" fill="url(#ac)" stroke="url(#fg)" stroke-width="1.9"/>
-<ellipse cx="20" cy="20" rx="11" ry="4.5" transform="rotate(-35 20 20)" stroke="url(#fg)" stroke-width="1.9"/>
-<circle cx="20" cy="20" r="3" fill="url(#fg)"/>`,
-  },
-  化学: {
-    palette: 'teal',
-    body: `<polygon points="20,9.5 29,14.8 29,25.2 20,30.5 11,25.2 11,14.8" fill="url(#ac)" stroke="url(#fg)" stroke-width="2.3" stroke-linejoin="round"/>
-<circle cx="20" cy="20" r="4.5" stroke="url(#fg)" stroke-width="2"/>`,
-  },
-  应用化学: {
-    palette: 'emerald',
-    body: `<path d="M15 9.5h10M17 9.5v6l-6 11a2.5 2.5 0 0 0 2.2 3.8h13.6a2.5 2.5 0 0 0 2.2-3.8l-6-11v-6" fill="url(#fg)"/>
-<circle cx="18" cy="24.5" r="1.6" fill="#fff"/><circle cx="22.5" cy="22" r="1.3" fill="url(#ac)"/>`,
-  },
-  生物科学: {
-    palette: 'emerald',
-    body: `<circle cx="20" cy="20" r="10.5" fill="url(#ac)"/>
-<circle cx="17.5" cy="18.5" r="4.5" fill="url(#fg)"/>
-<circle cx="24.5" cy="24" r="2.2" fill="url(#fg)"/>
-<circle cx="25" cy="15" r="1.6" fill="#fff"/>`,
-  },
-  生物技术: {
-    palette: 'teal',
-    body: `<path d="M16 9.5h8v8.5l-4 3.5-4-3.5V9.5Z" fill="url(#fg)"/>
-<path d="M13 28.5h14M20 21.5v7M23.5 14c4 1 6 4.5 5 9.5" stroke="url(#fg)" stroke-width="2.4" stroke-linecap="round"/>
-<circle cx="20" cy="14" r="2" fill="url(#ac)"/>`,
-  },
-  地理科学: {
-    palette: 'azure',
-    body: `<circle cx="20" cy="18.5" r="8.5" fill="url(#fg)"/>
-<path d="M13.5 16.5c2 0 3 2 5 2s3-2.5 5.5-2.5M14 22c3-1 6 1 9 0" stroke="url(#ac)" stroke-width="2.2" stroke-linecap="round"/>
-<path d="M12.5 25a10 10 0 0 0 15 0M20 28.5v2.5M15.5 31h9" stroke="url(#fg)" stroke-width="2.1" stroke-linecap="round"/>`,
-  },
-  地理信息科学: {
-    palette: 'cobalt',
-    body: `<path d="M20 10L30.5 15.5 20 21 9.5 15.5 20 10Z" fill="url(#fg)"/>
-<path d="M9.5 20.5L20 26l10.5-5.5" stroke="url(#ac)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M9.5 25.5L20 31l10.5-5.5" stroke="url(#fg)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`,
-  },
-  人文地理与城乡规划: {
-    palette: 'jade',
-    body: `<path d="M9.5 29l7-12 4.5 6.5 3-4.5 6.5 10h-21Z" fill="url(#ac)"/>
-<circle cx="25.5" cy="14" r="3.8" fill="url(#fg)"/>
-<circle cx="25.5" cy="14" r="1.4" fill="#fff"/>`,
-  },
-  地质学: {
-    palette: 'amber',
-    body: `<path d="M9.5 28.5L17 12l5 8 3.5-5 5 13.5h-21Z" fill="url(#fg)"/>
-<path d="M13 24.5h15.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>
-<path d="M15.5 20h9.5" stroke="url(#ac)" stroke-width="1.8" stroke-linecap="round"/>`,
-  },
-  应用心理学: {
-    palette: 'violet',
-    body: `<path d="M12 12c0 6 3.5 9.5 8 9.5s8-3.5 8-9.5M20 10v20.5M16.5 30.5h7" stroke="url(#fg)" stroke-width="2.6" stroke-linecap="round"/>
-<circle cx="20" cy="16" r="4" fill="url(#ac)" opacity="0.7"/>`,
-  },
+import { box, circle, pen } from './renderer.mjs';
 
-  // === 教育学 (9) ===
-  教育学: {
-    palette: 'emerald',
-    body: `<path d="M20 10L8.5 15.8 20 21.5l11.5-5.7L20 10Z" fill="url(#fg)"/>
-<path d="M13 18.2v6.3c0 2 3.1 3.8 7 3.8s7-1.8 7-3.8v-6.3l-7 3.5-7-3.5Z" fill="url(#ac)"/>
-<path d="M30 16.5v7.5" stroke="url(#fg)" stroke-width="2.2" stroke-linecap="round"/>`,
-  },
-  学前教育: {
-    palette: 'pink',
-    body: `<rect x="14.5" y="9.5" width="11" height="9" rx="2.5" fill="url(#fg)"/>
-<rect x="9.5" y="20.5" width="9.5" height="9" rx="2.5" fill="url(#ac)"/>
-<rect x="21" y="20.5" width="9.5" height="9" rx="2.5" fill="url(#fg)"/>
-<circle cx="20" cy="14" r="1.8" fill="#fff"/>`,
-  },
-  小学教育: {
-    palette: 'amber',
-    body: `<rect x="9.5" y="10.5" width="21" height="19" rx="3.2" fill="url(#ac)"/>
-<path d="M23.5 14l3 3-8.5 8.5-3.5.5.5-3.5L23.5 14Z" fill="url(#fg)"/>`,
-  },
-  教育技术学: {
-    palette: 'cobalt',
-    body: `<rect x="9.5" y="11" width="21" height="15" rx="3.2" fill="url(#fg)"/>
-<path d="M14 29.5h12M20 26v3.5" stroke="url(#fg)" stroke-width="2.3" stroke-linecap="round"/>
-<path d="M17.5 15.5l6.5 3-6.5 3v-6Z" fill="#fff"/>`,
-  },
-  艺术教育: {
-    palette: 'rose',
-    body: `<circle cx="17" cy="20" r="7.5" fill="url(#ac)"/>
-<path d="M20 10l2.2 4.5 5 .7-3.6 3.5.8 5-4.4-2.3-4.4 2.3.8-5-3.6-3.5 5-.7L20 10Z" fill="url(#fg)"/>`,
-  },
-  体育教育: {
-    palette: 'orange',
-    body: `<circle cx="23.5" cy="11.5" r="2.8" fill="url(#fg)"/>
-<path d="M12 20.5l4.5-3.5 4.5 2 4.5-3M16.5 24l4.5-5 4 5.5 3.5-1M12.5 28.5l5.5-4.5" stroke="url(#fg)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="13" cy="14" r="2.2" fill="url(#ac)"/>`,
-  },
-  社会体育指导与管理: {
-    palette: 'emerald',
-    body: `<circle cx="20" cy="20" r="10.5" fill="url(#ac)"/>
-<circle cx="20" cy="20" r="6" stroke="url(#fg)" stroke-width="2.2"/>
-<path d="M20 9.5v21M9.5 20h21" stroke="url(#fg)" stroke-width="1.8"/>`,
-  },
-  休闲体育: {
-    palette: 'azure',
-    body: `<circle cx="20" cy="14" r="5" fill="url(#ac)"/>
-<path d="M9.5 23.5c3.5-3 7-3 10.5 0s7 3 10.5 0" stroke="url(#fg)" stroke-width="2.6" stroke-linecap="round"/>
-<path d="M9.5 28.5c3.5-3 7-3 10.5 0s7 3 10.5 0" stroke="url(#ac)" stroke-width="2.4" stroke-linecap="round"/>`,
-  },
-  运动康复: {
-    palette: 'teal',
-    body: `<circle cx="20" cy="20" r="10.5" fill="url(#fg)"/>
-<path d="M12.5 20.5h3.5l2-4.5 3 8.5 2-4h4.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
-  },
+const science = pen('blue');
+const earth = pen('teal');
+const green = pen('green');
+const learn = pen('amber');
+const law = pen('indigo');
+const health = pen('rose');
+const art = pen('violet');
+const orb = circle(12, 12, 9);
+const scales = 'M12 2v19m-5 0h10M4 6l16-2M5 6l-3 8q3 4 6 0Zm14-1-3 8q3 4 6 0Z';
+const book = 'M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 1-5-3-10-1ZM12 6v14';
+const sapling = 'M12 21v-7Q3 14 3 6q9 0 9 8Zm0-3Q12 7 21 7q0 9-9 9';
+const bulb = 'M9 18q0-2-2-4a7 7 0 1 1 10 0q-2 2-2 4ZM10 21h4';
+const cap = 'M2 8 12 3l10 5-10 5ZM6 10v7q6 5 12 0v-7';
 
-  // === 农学 (4) ===
-  农学: {
-    palette: 'jade',
-    body: `<path d="M20 30V11" stroke="url(#fg)" stroke-width="2.4" stroke-linecap="round"/>
-<ellipse cx="15" cy="15.5" rx="3.2" ry="1.8" transform="rotate(-35 15 15.5)" fill="url(#fg)"/>
-<ellipse cx="25" cy="15.5" rx="3.2" ry="1.8" transform="rotate(35 25 15.5)" fill="url(#ac)"/>
-<ellipse cx="15" cy="22" rx="3.4" ry="1.9" transform="rotate(-35 15 22)" fill="url(#ac)"/>
-<ellipse cx="25" cy="22" rx="3.4" ry="1.9" transform="rotate(35 25 22)" fill="url(#fg)"/>`,
-  },
-  园艺: {
-    palette: 'pink',
-    body: `<circle cx="20" cy="14" r="4" fill="url(#fg)"/>
-<circle cx="14.5" cy="19.5" r="4" fill="url(#ac)"/>
-<circle cx="25.5" cy="19.5" r="4" fill="url(#ac)"/>
-<circle cx="20" cy="19" r="3" fill="#fff"/>
-<path d="M20 22v8.5" stroke="url(#fg)" stroke-width="2.4" stroke-linecap="round"/>`,
-  },
-  植物科学与技术: {
-    palette: 'emerald',
-    body: `<path d="M29 10.5c-9.5 0-16.5 5.5-16.5 14.5 0 1.8.5 3.2 1 4h1c9.5 0 14.5-6.5 14.5-18.5Z" fill="url(#fg)"/>
-<path d="M11 29.5C15.5 24 20 19.5 25.5 15" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/>`,
-  },
-  园林: {
-    palette: 'teal',
-    body: `<path d="M10.5 17.5L20 11l9.5 6.5H10.5Z" fill="url(#fg)"/>
-<path d="M14 17.5V28M26 17.5V28M10 28h20" stroke="url(#fg)" stroke-width="2.3" stroke-linecap="round"/>
-<rect x="15.5" y="19.5" width="9" height="8.5" rx="1.5" fill="url(#ac)"/>`,
-  },
-  林学: {
-    palette: 'jade',
-    body: `<path d="M20 9l7.5 10h-4l5 8h-17l5-8h-4L20 9Z" fill="url(#fg)"/>
-<path d="M20 27v4" stroke="url(#fg)" stroke-width="2.8" stroke-linecap="round"/>`,
-  },
-
-  // === 法学 (4) ===
-  法学: {
-    palette: 'violet',
-    body: `<path d="M20 9.5v20M14.5 29.5h11M11.5 14h17" stroke="url(#fg)" stroke-width="2.4" stroke-linecap="round"/>
-<path d="M12.5 14L9.5 21.5a3.3 3.3 0 0 0 6 0L12.5 14Z" fill="url(#ac)"/>
-<path d="M27.5 14L24.5 21.5a3.3 3.3 0 0 0 6 0L27.5 14Z" fill="url(#fg)"/>`,
-  },
-  知识产权: {
-    palette: 'indigo',
-    body: `<circle cx="20" cy="20" r="10" fill="url(#fg)"/>
-<path d="M23.5 16.5a5 5 0 1 0 0 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>`,
-  },
-  '法学(知识产权方向)': {
-    palette: 'purple',
-    body: `<path d="M20 9l9.5 3.5v7.2c0 5.4-4 9.2-9.5 11.2-5.5-2-9.5-5.8-9.5-11.2v-7.2L20 9Z" fill="url(#ac)"/>
-<path d="M23 17a4.2 4.2 0 1 0 0 6" stroke="url(#fg)" stroke-width="2.5" stroke-linecap="round"/>`,
-  },
-  社会工作: {
-    palette: 'rose',
-    body: `<circle cx="15" cy="16" r="3.6" fill="url(#fg)"/>
-<circle cx="25" cy="16" r="3.6" fill="url(#ac)"/>
-<path d="M9.5 28.5a5.5 5.5 0 0 1 11 0H9.5Z" fill="url(#fg)"/>
-<path d="M19.5 28.5a5.5 5.5 0 0 1 11 0h-11Z" fill="url(#ac)"/>`,
-  },
-
-  // === 历史学 (1) ===
-  历史学: {
-    palette: 'ochre',
-    body: `<path d="M12 10h16M12 30h16" stroke="url(#fg)" stroke-width="2.6" stroke-linecap="round"/>
-<path d="M14 10v4.5c0 3 2.8 4.8 6 5.5 3.2-.7 6-2.5 6-5.5V10H14Z" fill="url(#fg)"/>
-<path d="M14 30v-4.5c0-3 2.8-4.8 6-5.5 3.2.7 6 2.5 6 5.5V30H14Z" fill="url(#ac)"/>`,
-  },
+export const CATEGORY_ICONS = {
+  '工学': science('M12 2 3 7v10l9 5 9-5V7Z' + circle(12, 12, 4), circle(12, 12, 4)),
+  '理学': science('M8 3h8m-6 0v7L3 21h18L14 10V3M7 15h10', 'M7 15h10l4 6H3Z'),
+  '医学': health('M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z', 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z'),
+  '管理学': law(box(2, 7, 20, 14) + 'M8 7V3h8v4M2 12h20m-10 0v4', 'M2 7h20v5H2Z'),
+  '经济学': learn(orb + 'M9 8l3 4 3-4M8 12h8m-4 0v5', orb),
+  '文学': art(book, 'M12 6q5-3 10-1v14q-5-2-10 1Z'),
+  '教育学': learn(cap + 'M22 8v7', 'M2 8 12 3l10 5-10 5Z'),
+  '艺术学': art('M4 21q8 0 8-8L21 4l-1-2-12 8q-6 1-4 11Zm4-11 4 3', 'M4 21q8 0 8-8l-4-3q-6 1-4 11Z'),
+  '法学': law(scales, 'M5 6l-3 8q3 4 6 0Zm14-1-3 8q3 4 6 0Z'),
+  '农学': green(sapling, 'M12 14Q3 14 3 6q9 0 9 8Z'),
+  '历史学': learn('M3 8 12 3l9 5ZM6 11v6m6-6v6m6-6v6M3 21h18', 'M3 8 12 3l9 5Z'),
+  '哲学': art(orb + 'M9 3q9 9 0 18M15 3q-9 9 0 18M3 12h18'),
+  '军事学': law('M12 2 4 5v7q0 6 8 10 8-4 8-10V5ZM8 14l4-5 4 5', 'M12 2 4 5v7q0 6 8 10Z'),
+  '交叉学科': science(circle(8, 12, 6) + circle(16, 12, 6), circle(8, 12, 6)),
 };
 
-// 14 个教育部学科门类独立微立体图标
-export const CATEGORY_ICONS = {
-  工学: { palette: 'cobalt', body: `<rect x="11.5" y="11.5" width="17" height="17" rx="3.5" fill="url(#ac)"/><rect x="15.5" y="15.5" width="9" height="9" rx="2" fill="url(#fg)"/><path d="M16 8.5v3M24 8.5v3M16 28.5v3M24 28.5v3M8.5 16h3M8.5 24h3M28.5 16h3M28.5 24h3" stroke="url(#fg)" stroke-width="2.3" stroke-linecap="round"/>` },
-  理学: { palette: 'cyan', body: `<ellipse cx="20" cy="20" rx="11" ry="4.5" transform="rotate(35 20 20)" fill="url(#ac)" stroke="url(#fg)" stroke-width="1.9"/><ellipse cx="20" cy="20" rx="11" ry="4.5" transform="rotate(-35 20 20)" stroke="url(#fg)" stroke-width="1.9"/><circle cx="20" cy="20" r="3" fill="url(#fg)"/>` },
-  医学: { palette: 'rose', body: `<path d="M20 8.5l10 3.8v7.6c0 5.8-4.2 9.8-10 11.8-5.8-2-10-6-10-11.8v-7.6l10-3.8Z" fill="url(#fg)"/><path d="M20 14.5v10M15 19.5h10" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>` },
-  管理学: { palette: 'amber', body: `<rect x="15.5" y="9" width="9" height="6" rx="2" fill="url(#fg)"/><rect x="9" y="24.5" width="8.5" height="6" rx="2" fill="url(#ac)"/><rect x="22.5" y="24.5" width="8.5" height="6" rx="2" fill="url(#fg)"/><path d="M20 15v5M13.2 24.5V20h13.6v4.5" stroke="url(#fg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` },
-  经济学: { palette: 'teal', body: `<path d="M9.5 29h21" stroke="url(#fg)" stroke-width="2.2" stroke-linecap="round"/><path d="M11 24l5.5-5.5 4 3 7.5-9.5v17H11v-5Z" fill="url(#ac)"/><path d="M11 24l5.5-5.5 4 3 7.5-9.5" stroke="url(#fg)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` },
-  文学: { palette: 'indigo', body: `<path d="M28.5 9.5c-6 .6-11.2 4.2-14.2 9.5l4.7 4.7c5.3-3 8.9-8.2 9.5-14.2Z" fill="url(#fg)"/><path d="M14.3 19l-4.8 9.5 9.5-4.8" fill="url(#ac)"/><path d="M15 29.5h13" stroke="url(#fg)" stroke-width="2.2" stroke-linecap="round"/>` },
-  教育学: { palette: 'emerald', body: `<path d="M20 10L8.5 15.8 20 21.5l11.5-5.7L20 10Z" fill="url(#fg)"/><path d="M13 18.2v6.3c0 2 3.1 3.8 7 3.8s7-1.8 7-3.8v-6.3l-7 3.5-7-3.5Z" fill="url(#ac)"/><path d="M30 16.5v7.5" stroke="url(#fg)" stroke-width="2.2" stroke-linecap="round"/>` },
-  艺术学: { palette: 'pink', body: `<path d="M20 9.5a10.5 10.5 0 1 0 0 21c1.6 0 2.7-1 2.7-2.4 0-.7-.3-1.3-.7-1.8-.4-.5-.5-.9-.5-1.4 0-1.1.9-2 2-2h2c2.8 0 5-2.2 5-5 0-4.6-4.6-8.4-10.5-8.4Z" fill="url(#fg)"/><circle cx="15" cy="17.5" r="1.7" fill="#fff"/><circle cx="19.5" cy="14" r="1.7" fill="#fff"/><circle cx="24.8" cy="16" r="1.7" fill="#fff"/>` },
-  法学: { palette: 'violet', body: `<path d="M20 9.5v20M14.5 29.5h11M11.5 14h17" stroke="url(#fg)" stroke-width="2.4" stroke-linecap="round"/><path d="M12.5 14L9.5 21.5a3.3 3.3 0 0 0 6 0L12.5 14Z" fill="url(#ac)"/><path d="M27.5 14L24.5 21.5a3.3 3.3 0 0 0 6 0L27.5 14Z" fill="url(#fg)"/>` },
-  农学: { palette: 'jade', body: `<path d="M29 10.5c-9.5 0-16.5 5.5-16.5 14.5 0 1.8.5 3.2 1 4h1c9.5 0 14.5-6.5 14.5-18.5Z" fill="url(#fg)"/><path d="M11 29.5C15.5 24 20 19.5 25.5 15" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/>` },
-  历史学: { palette: 'ochre', body: `<path d="M12 10h16M12 30h16" stroke="url(#fg)" stroke-width="2.6" stroke-linecap="round"/><path d="M14 10v4.5c0 3 2.8 4.8 6 5.5 3.2-.7 6-2.5 6-5.5V10H14Z" fill="url(#fg)"/><path d="M14 30v-4.5c0-3 2.8-4.8 6-5.5 3.2.7 6 2.5 6 5.5V30H14Z" fill="url(#ac)"/>` },
-  哲学: { palette: 'slate', body: `<circle cx="20" cy="20" r="10.5" fill="url(#ac)"/><path d="M24.8 15.2l-2.8 7.6-7.6 2.8 2.8-7.6 7.6-2.8Z" fill="url(#fg)"/><circle cx="20" cy="20" r="1.8" fill="#fff"/>` },
-  军事学: { palette: 'steel', body: `<path d="M20 8.5l10 3.8v7.6c0 5.8-4.2 9.8-10 11.8-5.8-2-10-6-10-11.8v-7.6l10-3.8Z" fill="url(#fg)"/><path d="M20 14.2l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5 1.6-3.3Z" fill="#fff"/>` },
-  交叉学科: { palette: 'indigo', body: `<circle cx="20" cy="15.5" r="6" fill="url(#fg)" opacity="0.88"/><circle cx="15.5" cy="23.2" r="6" fill="url(#ac)" opacity="0.88"/><circle cx="24.5" cy="23.2" r="6" fill="url(#fg)" opacity="0.65"/>` },
+export const SCI_EDU_OTHER_ICONS = {
+  '数学与应用数学': science('M3 7h7M6.5 3.5v7M15 7h6M4 15l6 6m-6 0 6-6m5 1h6m-6 4h6'),
+  '数据计算及应用': science('M3 5v14h18M6 14q3 4 6-4t8-5' + circle(12, 10, 1.5), circle(12, 10, 1.5)),
+  '应用物理学': science('M4 4c4-4 20 12 16 16S0 8 4 4Zm16 0c4 4-12 20-16 16S16 0 20 4Z' + circle(12, 12, 1.5)),
+  '化学': science('M8 2h8M10 2v7a7 7 0 1 0 4 0V2M6 14h12', 'M5 14h14a7 7 0 0 1-14 0Z'),
+  '应用化学': science('M2 3h8M4 3v15a2 2 0 0 0 4 0V3M4 12h4m5-6h8m-6 0v12a2 2 0 0 0 4 0V6m-4 9h4', 'M4 12h4v8H4Zm11 3h4v5h-4Z'),
+  '生物科学': earth(orb + circle(10, 11, 4) + 'M15 16h1m0-8h1', circle(10, 11, 4)),
+  '生物技术': earth('M7 2c0 10 10 10 10 20M17 2C17 12 7 12 7 22M7 4h10M9 9h6m-6 6h6m-8 5h10'),
+  '地理科学': earth(orb + 'M4 9l6 1 3 3-4 7M15 4l-2 4 7 2-2 5 2 1', 'M4 9l6 1 3 3-4 7Z'),
+  '地理信息科学': earth('M12 17C3 9 6 3 12 3s9 6 0 14ZM4 14 2 21h20l-2-7' + circle(12, 8, 2), 'M4 14l-2 7h20l-2-7-8 3Z'),
+  '人文地理与城乡规划': earth('M2 21 9 7l5 9 4-6 4 11ZM7 12l3 2 2-2' + circle(16, 5, 2.5), 'M7 12l2-5 3 5-2 2Z'),
+  '地质学': earth('M2 6l10-4 10 4-10 4ZM2 11l10 4 10-4M2 16l10 5 10-5', 'M2 6l10-4 10 4-10 4Z'),
+  '应用心理学': art('M9 21v-3H5v-5H2l3-4q1-7 8-7c8 0 10 10 5 14v5M13 7q4 5-1 7-5-2 1-7Z', 'M13 7q4 5-1 7-5-2 1-7Z'),
+  '教育学': learn(cap, 'M2 8 12 3l10 5-10 5Z'),
+  '学前教育': learn('M6 11 12 2l6 9ZM3 14h7v7H3Z' + circle(17.5, 17.5, 3.5), 'M6 11 12 2l6 9Z'),
+  '小学教育': learn('M4 4h16v13H4ZM12 17v4m-4 0h8M8 13l4-6 4 6M9 11h6', 'M4 4h16v3H4Z'),
+  '教育技术学': learn(box(2, 3, 20, 15) + 'M12 18v3m-5 0h10M9 7v7l6-3.5Z', 'M9 7v7l6-3.5Z'),
+  '艺术教育': art(book + 'M6 9l2 3m9-3-2 3', 'M2 5q5-2 10 1v14q-5-3-10-1Z'),
+  '体育教育': learn(orb + 'M3 12h18M12 3v18M6 5q7 7 0 14M18 5q-7 7 0 14'),
+  '社会体育指导与管理': earth(circle(15, 4, 2) + 'M3 12l5-4 5 1 4 4 5-2m-9-2-4 6 6 2 1 5m-7-7-6 5'),
+  '休闲体育': earth(orb + 'M4 9l6-1 5 4-2 6-6 1M10 8l1-5m4 9 6-2m-8 8 3 2', 'M4 9l6-1 5 4-2 6-6 1Z'),
+  '运动康复': health('M2 12h5l2-5 5 10 2-5h6M3 8q2-8 9-2 7-6 9 2M4 16l8 6 8-6'),
+  '农学': green(sapling, 'M12 18Q12 7 21 7q0 9-9 9Z'),
+  '园艺': green('M5 13h14l-2 8H7Zm7 0V6M12 11Q2 10 5 4q7 0 7 7Zm0-2q0-7 7-7 2 7-7 7Z', 'M5 13h14l-2 8H7Z'),
+  '植物科学与技术': green('M4 21 17 8M6 18Q-1 4 21 3q1 20-15 15ZM11 14h5m-5 0V9', 'M6 18Q-1 4 21 3Z'),
+  '园林': green('M2 21h20M6 21v-6m-4 0 4-9 4 9Zm14 6v-7' + circle(16, 9, 5), circle(16, 9, 5)),
+  '林学': green('M3 17 9 3l6 14ZM9 17v4m4-11 3-6 6 13h-5v4', 'M3 17 9 3l6 14Z'),
+  '法学': law(scales),
+  '知识产权': law(bulb + 'M12 17v-5L9 9m3 3 3-3', 'M5 9h14l-4 9H9Z'),
+  '法学(知识产权方向)': law(bulb + circle(12, 10, 3), circle(12, 10, 3)),
+  '社会工作': law('M3 21v-7l5 4 4-3 4 3 5-4v7M12 12C0 5 12 0 12 5c2-5 12 0 0 7Z', 'M12 12C0 5 12 0 12 5c2-5 12 0 0 7Z'),
+  '历史学': learn('M3 3h18M3 21h18M6 3v4l6 5-6 5v4m12-18v4l-6 5 6 5v4', 'M6 7h12l-6 5Zm0 10h12v4H6Z'),
 };

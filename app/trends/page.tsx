@@ -1,12 +1,15 @@
 import { readAnnual, readInsights, readTransitions } from '@/lib/zsb/server';
+import { absoluteUrl, pageMetadata, StructuredData } from '@/lib/zsb/seo';
 import { PageShell } from '@/components/page-shell';
 import { TrendExplorer } from '@/components/trends/trend-explorer';
 
-export const metadata = {
-  title: '政策与趋势',
-  description: '2016—2026 年湖北省普通专升本招生趋势、公办民办分化、补录走势、2026 政策细则、院校变迁与 2027 备考研判。',
-};
+export const metadata = pageMetadata({
+  path: '/trends/',
+  title: '湖北专升本历年政策、招生计划与报名人数（2016—2026）',
+  description: '逐年对照湖北普通专升本招生计划、报名人数、公民办院校及补录情况。查阅各年度省教育厅通知、院校变迁、2026 年单科控制线和已公开的专业最低分。',
+});
 
+/** 招考数据按年度与原始政策材料关联。 */
 export default function TrendsPage() {
   const annual = readAnnual();
   const transitions = readTransitions();
@@ -14,9 +17,16 @@ export default function TrendsPage() {
   return (
     <PageShell
       fluid
-      title="历年趋势与 2027 政策参考"
-      description="整合 2016—2026 年省教育厅年度文件、公办民办结构逆转、补录爆发、院校停招转设变迁与 2027 届核心备考研判。"
+      title="政策与趋势"
+      actions={<span className="tnum text-sm font-medium text-[var(--c-muted-fg)]">{annual[0]?.year}—{annual.at(-1)?.year} 年</span>}
     >
+      <StructuredData path="/trends/" name="政策与趋势"
+        schema={{
+          '@type': 'ItemList', name: '历年招考数据', numberOfItems: annual.length,
+          itemListElement: annual.slice().reverse().map(({ year }, index) => ({
+            '@type': 'ListItem', position: index + 1, name: year + ' 年湖北专升本政策', url: absoluteUrl(`/trends/${year}/`),
+          })),
+        }} />
       <TrendExplorer rows={annual} transitions={transitions} insights={insights} />
     </PageShell>
   );

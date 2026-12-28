@@ -7,6 +7,7 @@ export type SearchMatchKind =
   | 'exact'
   | 'prefix'
   | 'code'
+  | 'course'
   | 'short_alias'
   | 'old_alias'
   | 'pinyin'
@@ -46,6 +47,21 @@ export function normalizeQuery(raw: string): string {
 
 function compact(raw: string): string {
   return normalizeQuery(raw).replace(/\s+/g, '');
+}
+
+/** 回车和点击查询只自动接受唯一的完整名称、代码、别名或拼音，重名时保留原文供选择。 */
+export function resolveSearchEntry(entries: SearchIndexEntry[], raw: string): SearchIndexEntry | null {
+  const key = compact(raw);
+  if (!key) return null;
+  const exact = entries.filter((entry) => compact(entry.name) === key || entry.code?.toLowerCase() === key
+    || entry.codes?.some((code) => code.toLowerCase() === key));
+  if (exact.length) return exact.length === 1 ? exact[0] : null;
+  const aliases = entries.filter((entry) =>
+    entry.shortAliases.some((value) => compact(value) === key)
+    || entry.oldAliases.some((value) => compact(value) === key)
+    || entry.py === key || entry.pyInit === key
+    || entry.aliasPy.includes(key) || entry.aliasPyInit.includes(key));
+  return aliases.length === 1 ? aliases[0] : null;
 }
 
 /** 计算有序子序列命中位置（例如 "湖理" 命中 "湖北理工学院" 的 [0, 2]）。 */
@@ -119,8 +135,7 @@ function contiguousIndices(start: number, length: number): number[] {
 }
 
 /** 针对单个词条计算单个检索词的最高匹配分。 */
-function scoreSingleToken(entry: SearchIndexEntry, token: string): Omit<SearchHit<SearchIndexEntry>, 'item'> | null {
-  const q = compact(token);
+function scoreSingleToken(entry: SearchIndexEntry, q: string): Omit<SearchHit<SearchIndexEntry>, 'item'> | null {
   if (!q) return null;
 
   const nameLower = entry.name.toLowerCase();
@@ -133,11 +148,9 @@ function scoreSingleToken(entry: SearchIndexEntry, token: string): Omit<SearchHi
   if (nameLower.startsWith(q)) {
     return { score: 95, matchKind: 'prefix', matchIndices: contiguousIndices(0, q.length) };
   }
-  if (entry.code) {
-    const codeLower = entry.code.toLowerCase();
-    if (codeLower === q || codeLower.startsWith(q)) {
-      return { score: 94, matchKind: 'code', matchedTerm: entry.code };
-    }
+  if (entry.code?.toLowerCase().startsWith(q)) return { score: 94, matchKind: 'code', matchedTerm: entry.code };
+  for (const code of entry.codes ?? []) {
+    if (code.toLowerCase().startsWith(q)) return { score: 94, matchKind: 'code', matchedTerm: code };
   }
 
   // T2: 常用简称与官方旧称/曾用名
@@ -187,7 +200,15 @@ function scoreSingleToken(entry: SearchIndexEntry, token: string): Omit<SearchHi
     }
   }
 
-  // 附加字段命中（城市、性质、大类、主要科目、亮点标签）
+  // 完整科目名优先于长名称里的片段，保留原始课名用于打开对应院校清单。
+  let partial: string | undefined;
+  for (const course of entry.courses ?? []) {
+    const text = compact(course);
+    if (text === q) return { score: 79, matchKind: 'course', matchedTerm: course };
+    if (!partial && text.includes(q)) partial = course;
+  }
+  if (partial) return { score: 66, matchKind: 'course', matchedTerm: partial };
+  // 附加字段命中（城市、性质、大类、亮点标签）
   for (const extra of entry.extraTokens ?? []) {
     const el = extra.toLowerCase();
     if (el === q) return { score: 72, matchKind: 'contains', matchedTerm: extra };
@@ -227,11 +248,10 @@ function scoreSingleToken(entry: SearchIndexEntry, token: string): Omit<SearchHi
 
 /** 对搜索索引条目打分，支持空格拆分多关键词（AND 组合）。 */
 export function scoreSearchEntry(entry: SearchIndexEntry, rawQuery: string): SearchHit<SearchIndexEntry> | null {
-  const normalized = normalizeQuery(rawQuery);
-  if (!normalized) return null;
-  const tokens = normalized.split(' ').filter(Boolean);
-  if (tokens.length === 0) return null;
+  return scoreTokens(entry, normalizeQuery(rawQuery).split(' '));
+}
 
+function scoreTokens(entry: SearchIndexEntry, tokens: string[]): SearchHit | null {
   if (tokens.length === 1) {
     const single = scoreSingleToken(entry, tokens[0]);
     if (!single) return null;
@@ -242,6 +262,7 @@ export function scoreSearchEntry(entry: SearchIndexEntry, rawQuery: string): Sea
   const joinedHit = scoreSingleToken(entry, tokens.join(''));
   let sumScore = 0;
   let allHit = true;
+  let course: string | undefined;
   const combinedIndices = new Set<number>();
   for (const t of tokens) {
     const h = scoreSingleToken(entry, t);
@@ -250,6 +271,7 @@ export function scoreSearchEntry(entry: SearchIndexEntry, rawQuery: string): Sea
       break;
     }
     sumScore += h.score;
+    if (h.matchKind === 'course') course = h.matchedTerm;
     h.matchIndices?.forEach((idx) => combinedIndices.add(idx));
   }
 
@@ -259,8 +281,8 @@ export function scoreSearchEntry(entry: SearchIndexEntry, rawQuery: string): Sea
     return {
       item: entry,
       score: multiScore,
-      matchKind: joinedHit && joinedHit.score >= avg + 4 ? joinedHit.matchKind : 'multi',
-      matchedTerm: joinedHit?.matchedTerm,
+      matchKind: joinedHit && joinedHit.score >= avg + 4 ? joinedHit.matchKind : course ? 'course' : 'multi',
+      matchedTerm: joinedHit?.matchedTerm ?? course,
       matchIndices: combinedIndices.size > 0 ? [...combinedIndices].sort((a, b) => a - b) : joinedHit?.matchIndices,
     };
   }
@@ -274,8 +296,10 @@ export function searchEntries<T extends SearchIndexEntry>(
   limit = 8,
 ): SearchHit<T>[] {
   const hits: SearchHit<T>[] = [];
+  const tokens = normalizeQuery(rawQuery).split(' ');
+  if (!tokens[0]) return hits;
   for (const entry of entries) {
-    const scored = scoreSearchEntry(entry, rawQuery);
+    const scored = scoreTokens(entry, tokens);
     if (scored) hits.push(scored as SearchHit<T>);
   }
   hits.sort((a, b) => {

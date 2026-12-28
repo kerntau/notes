@@ -1,0 +1,169 @@
+.plan-results { container: plans / inline-size; }
+.plan-table tr { border-color: var(--c-border); }
+.plan-table thead tr { border: 0; }
+.plan-table th {
+  height: 42px;
+  font-size: var(--text-caption);
+  color: var(--c-fg-sub);
+  background: var(--c-surface);
+  white-space: normal;
+}
+.plan-table :is(th, td) { padding: 9px 8px; }
+.plan-table th.plan-value:has(button) { padding-block: 0; }
+.plan-table th.plan-value button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  gap: 2px;
+  color: inherit;
+  font-size: inherit;
+  line-height: 1.35;
+  text-align: right;
+  text-wrap: balance;
+}
+.plan-table th[aria-sort] button, .plan-table th.plan-value button:hover { color: var(--c-accent); }
+.plan-table th.plan-value button svg { flex: none; }
+.plan-table th.plan-value[aria-sort] { font-weight: 650; }
+.plan-table td { height: 78px; }
+.plan-table th:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.plan-table th:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.plan-identity { display: flex; gap: 13px; align-items: center; min-width: 0; }
+.plan-emblem { width: 40px; height: 40px; }
+.plan-name { display: block; text-wrap: balance; font-size: var(--text-md); color: var(--c-fg); font-weight: 600; line-height: 1.45; }
+.plan-identity a:hover { color: var(--c-accent); text-decoration: underline; text-underline-offset: 3px; }
+.plan-subline { display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 7px; margin-top: 3px; font-size: var(--text-caption); color: var(--c-muted-fg); text-wrap: pretty; }
+.plan-annotations { display: inline-flex; flex-wrap: wrap; }
+.plan-annotations > span { white-space: nowrap; }
+.plan-annotations > span + span::before { content: '·'; color: var(--c-muted-fg); padding-inline: 3px; }
+@media (pointer: coarse) {
+  .plan-table a.plan-name { display: flex; align-items: center; min-height: var(--tap); padding-block: 12px; margin-block: -12px; }
+  .plan-table .plan-identity:has(.plan-subline a) { margin-block: -8px; }
+  .plan-table .plan-identity:has(.plan-subline a) a.plan-name { align-items: flex-end; padding-block: 8px 3px; margin: 0; }
+  .plan-table .plan-subline:has(a) { min-height: var(--tap); margin-top: 0; padding-block: 3px; }
+  .plan-table .plan-subline a { position: relative; }
+  .plan-table .plan-subline a::after { position: absolute; content: ''; inset: -3px -6px 0; min-height: var(--tap); min-width: var(--tap); }
+}
+.plan-courses svg { display: none; }
+.plan-courses { width: 19%; color: var(--c-fg-sub); white-space: normal; text-wrap: pretty; }
+.plan-value { width: 9%; text-align: right; }
+.plan-table td.plan-value { font-size: var(--text-base); font-weight: 500; }
+.plan-table td.value-plan { font-size: var(--text-title); font-weight: 650; color: var(--c-accent); }
+.plan-table .value-tuition { width: 10%; }
+.plan-table .plan-action { width: 44px; padding: 0; }
+.plan-action button { display: grid; place-items: center; width: 44px; height: 44px; color: var(--c-muted-fg); }
+.plan-action button:hover { color: var(--c-accent); }
+.plan-results .school-line {
+  --seal: 40px;
+  --name-gap: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 15px;
+  align-items: center;
+  min-height: 84px;
+  width: 100%;
+  gap: 7px 5px;
+  text-align: left;
+  padding-block: 15px;
+  transition: background-color var(--fast);
+}
+.school-line .plan-identity { gap: var(--name-gap); }
+.school-line .plan-emblem { width: var(--seal); height: var(--seal); }
+.school-line .plan-name { font-size: var(--text-base); }
+.line-supplement {
+  grid-column: 1 / 3;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  padding-left: calc(var(--seal) + var(--name-gap));
+  color: var(--c-fg-sub);
+  font-size: var(--text-caption);
+  line-height: 1.55;
+}
+.line-supplement > :first-child:not(.tnum) { display: flex; align-items: start; gap: 5px; overflow-wrap: anywhere; text-wrap: pretty; }
+.line-supplement svg { margin-top: 3px; color: var(--c-muted-fg); }
+.line-supplement .tnum { margin-left: auto; font-size: var(--text-xs); color: var(--c-muted-fg); }
+.school-line .plan-subline { font-size: var(--text-xs); }
+.plan-highlight { display: flex; align-items: end; flex-direction: column; gap: 3px; color: var(--c-muted-fg); font-size: var(--text-xs); }
+.plan-highlight b { font-weight: 600; }
+.plan-highlight strong { font-size: var(--text-title); font-weight: 650; color: var(--c-accent); }
+.plan-highlight strong span { margin-left: 4px; color: var(--c-fg-sub); font-weight: 500; font-size: var(--text-xs); }
+@container plans (820px <= width < 1060px) {
+  .plan-table:has(.value-rate):not(:has(.value-regular)):not(:has(.value-yoy)) .wide { display: table-cell; }
+}
+@container plans (width < 1060px) {
+  .plan-table .wide { display: none; }
+  .plan-table th.plan-value:not([aria-sort]) button svg { display: none; }
+  .plan-table .plan-value { width: 10%; }
+}
+@container plans (width < 885px) {
+  .plan-table .expanded { display: none; }
+  .plan-table .plan-value { width: 11%; }
+  .plan-table .value-tuition { width: 12%; }
+  .plan-table .plan-courses { width: 20%; }
+  .plan-table :is(th, td):not(.plan-action) { padding-inline: 6px; }
+  .plan-identity { gap: 10px; }
+  .plan-name { font-size: var(--text-base); }
+}
+@container plans (width < 695px) {
+  .plan-table .secondary { display: none; }
+  .plan-table .plan-value button svg { display: none; }
+  .plan-table .plan-value { width: 14%; }
+}
+@container plans (width < 570px) {
+  .plan-table :is(thead, tbody), .plan-table { display: block; }
+  .plan-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 56px 68px 30px;
+    align-items: center;
+    row-gap: 4px;
+    padding-block: 12px;
+  }
+  .plan-table.plan-only tr { grid-template-columns: minmax(0, 1fr) 56px 30px; }
+  .plan-table thead tr { background: var(--c-surface); border-radius: var(--radius-sm); padding-block: 0; }
+  .plan-table :is(th, td):not(.plan-action), .plan-table .plan-action { height: auto; width: auto; padding: 0; }
+  .plan-table thead th:not(.plan-action) { background: transparent; font-size: var(--text-xs); padding-block: 9px; }
+  .plan-table thead th:first-child { padding-left: 10px; }
+  .plan-table thead th.plan-value:has(button) { padding-block: 0; }
+  .plan-table th.value-rate { line-height: 1.3; text-wrap: balance; }
+  .plan-table td.plan-value { font-size: var(--text-sm); }
+  .plan-table td.value-plan { font-size: var(--text-md); }
+  .plan-table .plan-identity { gap: 7px; }
+  .plan-table .plan-identity > :first-child { width: 32px; height: 32px; }
+  .plan-table .plan-subline { font-size: var(--text-xs); }
+  .plan-table .plan-name { font-size: var(--text-base); }
+  .plan-table a.plan-name { display: flex; align-items: center; min-height: 44px; padding-block: 12px; margin-block: -12px; }
+  .plan-action button { margin-left: -14px; justify-items: end; }
+  .plan-table th.plan-courses { display: none; }
+  .plan-table tbody td.plan-courses { grid-row: 2; grid-column: 1 / -1; padding: 1px 4px 0 39px; font-size: var(--text-caption); }
+  .plan-table td.plan-courses:not(:has(svg)) { display: none; }
+  .plan-table tbody .plan-courses { overflow-wrap: anywhere; }
+  .plan-courses svg { display: inline-block; color: var(--c-muted-fg); margin-right: 5px; vertical-align: -.14em; }
+}
+@container plans (width < 330px) {
+  .plan-table .plan-identity > :first-child { display: none; }
+  .plan-table tbody td.plan-courses { padding-left: 0; }
+  .plan-results .school-line { --seal: 32px; --name-gap: 7px; }
+  .plan-highlight strong span { margin-left: 3px; }
+  .plan-highlight { max-width: 112px; text-align: right; }
+  .plan-highlight strong { font-size: var(--text-md); }
+  .plan-highlight strong[data-kind=rate] span, .plan-highlight strong[data-kind=score] span { display: block; }
+  .plan-inline-rate b { display: inline-block; }
+}
+
+@container plans (width < 1280px) {
+  .plan-table th.plan-value button { white-space: nowrap; }
+  .plan-table th.value-rate button { white-space: normal; }
+  .plan-table th.value-rate button span { word-break: keep-all; line-height: 1.2; }
+}
+@container plans (width < 1050px) {
+  .plan-table th.plan-value { font-size: var(--text-xs); }
+  .plan-table th.value-rate { padding-inline: 2px; }
+  .plan-table th.plan-value button svg { display: none; }
+}
+@container plans (width < 570px) {
+  .plan-table th.plan-value button { min-width: min(44px, 100%); }
+  .plan-table th.value-rate button { white-space: normal; }
+  .plan-table td.value-rate { font-weight: 600; }
+}

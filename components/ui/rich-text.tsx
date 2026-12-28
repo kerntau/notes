@@ -1,9 +1,13 @@
 'use client';
 
-// 安全富文本行渲染：支持成对 **加粗**，并自动清理孤立星号或反引号等原始符号残留。
+import { formatNumber } from '@/lib/zsb/metrics';
 
+// 只处理明确附带“元”或“人”的金额与人数，保留年份、电话和专业代码。
+const quantity = /(?<![\d.,])(\d{4,6})(?=(?:[–—~-]\d{4,6})?\s*[元人])/g;
+
+/** 解析院校说明中的强调文字并规范数量格式。 */
 export function RichLine({ text }: { text: string }) {
-  const cleaned = text.replace(/`/g, '').trim();
+  const cleaned = text.replace(/`/g, '').replace(quantity, (value) => formatNumber(Number(value))).trim();
   const parts = cleaned.split(/(\*\*[^*]+\*\*)/g);
   return (
     <>

@@ -3,15 +3,16 @@
 // 轻量本地状态：记住当前查询的专科专业与考生类别，跨页浏览院校、专业与趋势时自动联动，无需重复输入。
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { Track } from './query';
+import { parsePlanYear, parseTrack, resolveScope, type ScopeTab, type Track } from './query';
 
 export type UserPrefs = {
   juniorMajor: string;
   track: Track;
   year: number;
+  scope: ScopeTab;
 };
 
-const DEFAULT_PREFS: UserPrefs = { juniorMajor: '', track: 'regular', year: 2026 };
+const DEFAULT_PREFS: UserPrefs = { juniorMajor: '', track: 'regular', year: 2026, scope: 'matched' };
 const STORAGE_KEY = 'zsb_2027_prefs';
 
 type PrefsCtx = {
@@ -33,15 +34,9 @@ export function ZsbProvider({ children }: { children: React.ReactNode }) {
         const parsed = JSON.parse(raw) as Partial<UserPrefs>;
         setState({
           juniorMajor: typeof parsed.juniorMajor === 'string' ? parsed.juniorMajor : DEFAULT_PREFS.juniorMajor,
-          track:
-            parsed.track === 'regular' ||
-            parsed.track === 'special' ||
-            parsed.track === 'veteran' ||
-            parsed.track === 'skill' ||
-            parsed.track === 'all'
-              ? parsed.track
-              : DEFAULT_PREFS.track,
-          year: typeof parsed.year === 'number' && Number.isFinite(parsed.year) ? parsed.year : DEFAULT_PREFS.year,
+          track: parseTrack(parsed.track ?? ''),
+          year: parsePlanYear(parsed.year ?? ''),
+          scope: resolveScope(parsed.scope ?? '', typeof parsed.juniorMajor === 'string' ? parsed.juniorMajor : ''),
         });
       }
     } catch {}

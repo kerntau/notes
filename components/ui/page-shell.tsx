@@ -6,6 +6,7 @@ const widths = {
   wide: 'w-wide',
 } as const;
 
+/** 内容、目录和文章页共用版心和安全边距。 */
 export function PageShell({
   width = 'content',
   className,
@@ -16,7 +17,7 @@ export function PageShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn(widths[width], 'soft-reveal px-3.5 py-5 sm:px-6 sm:py-8', className)}>
+    <div className={cn(widths[width], 'page-frame site-gutter min-w-0', className)}>
       {children}
     </div>
   );

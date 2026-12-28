@@ -8,6 +8,7 @@ import {
   normalizeMajorCode,
   parseNum,
 } from './helpers.mjs';
+import { cleanScoreNote, resolveApplicants, resolveExamScore, splitCourses } from './plan-fields.mjs';
 
 /** 解析院校备注中的分项计划（如 "普通570+专项167+技能23+退役40=800人"）。 */
 function parseSchoolNoteTracks(note) {
@@ -17,10 +18,10 @@ function parseSchoolNoteTracks(note) {
     return m ? Number(m[1]) : null;
   };
   return {
-    regular: pick(/普通(?:考生)?\s*(\d+)/),
-    special: pick(/专项(?:计划)?\s*(\d+)/),
-    veteran: pick(/退役(?:士兵)?\s*(\d+)/),
-    skill: pick(/技能(?:免试)?\s*(\d+)/),
+    regular: pick(/普通(?:考生)?(?:计划)?\s*(\d+)/),
+    special: pick(/(?<!退役士兵)专项(?:计划)?\s*(\d+)/),
+    veteran: pick(/退役(?:大学生)?(?:士兵)?(?:专项|计划)?\s*(\d+)/),
+    skill: pick(/技能(?:大赛)?(?:免试)?\s*(\d+)/),
     applicantsRegular: pick(/普通考生报名\s*(\d+)/),
     applicantsVeteran: pick(/退役士兵报名\s*(\d+)/),
   };
@@ -31,6 +32,38 @@ const addNum = (a, b) => {
   const hb = typeof b === 'number';
   return !ha && !hb ? null : (ha ? a : 0) + (hb ? b : 0);
 };
+
+/**
+ * 院校表在 2022、2024 年的计划栏只列普通名额。原列保留，展示与对比另取同口径字段。
+ * 先取学校明确给出的同类计划和报名，否则只对分专业表两列都存在的行求比。
+ */
+function enrollmentYear(year, school, rows) {
+  const tracks = school?.tracks ?? {};
+  const regularOnly = (year === 2022 || year === 2024) && school?.planNum != null && school.planNum === tracks.regular;
+  const sum = (list, key) => list.reduce((total, row) => addNum(total, row[key]), null);
+  const schoolPair = tracks.regular > 0 && tracks.applicantsRegular > 0;
+  const comparable = rows.filter((row) => row.planRegularNum > 0 && row.applicantsNum > 0);
+  const planned = schoolPair ? tracks.regular : sum(comparable, 'planRegularNum');
+  const applied = schoolPair ? tracks.applicantsRegular : sum(comparable, 'applicantsNum');
+  const listed = sum(rows, 'planTotalNum');
+  const otherSource = regularOnly ? school?.note?.match(/[^；。]*总计划\s*\d+[^；。]*/)?.[0] : null;
+  const regular = schoolPair ? tracks.regular : sum(rows, 'planRegularNum') ?? tracks.regular ?? null;
+  return {
+    total: regularOnly ? null : school?.planNum ?? listed,
+    listed,
+    regular,
+    ...(year >= 2020 && tracks.special != null && { special: tracks.special }),
+    ...(year >= 2020 && tracks.veteran != null && { veteran: tracks.veteran }),
+    ...(year >= 2024 && tracks.skill != null && { skill: tracks.skill }),
+    ...(tracks.applicantsVeteran != null && { veteranApplicants: tracks.applicantsVeteran }),
+    applicants: schoolPair ? tracks.applicantsRegular : sum(rows, 'applicantsNum'),
+    ratePct: applied > 0 && planned > 0 ? Math.round(planned / applied * 1000) / 10 : null,
+    sample: schoolPair ? null : comparable.length,
+    ...(regularOnly && { regularOnly: true }),
+    ...(otherSource && { otherSource }),
+    ...(!schoolPair && tracks.regular != null && tracks.regular !== regular && { schoolRegular: tracks.regular }),
+  };
+}
 
 const extractBookTitles = (raw) => {
   if (!raw) return [];
@@ -95,7 +128,12 @@ export function buildEntitiesAndPlans({
   for (const r of schoolsRaw) {
     const canonical = canonicalSchool(r.school);
     const id = schoolIdByName.get(canonical);
+    const tracks = parseSchoolNoteTracks(r.note);
+    if (tracks.applicantsRegular == null && /报名.{0,14}普通考生/.test(r.note)) {
+      tracks.applicantsRegular = parseNum(r.applicants);
+    }
     schoolYearInfo.set(`${r.year}|${id}`, {
+      tracks,
       type: cleanText(r.type),
       location: cleanText(r.location),
       authority: cleanText(r.authority),
@@ -117,9 +155,7 @@ export function buildEntitiesAndPlans({
     const major = String(e.major ?? '').trim();
     if (!sid || !major) continue;
     examByKey.set(`${Number(e.year)}|${sid}|${major}`, {
-      publicCourse: cleanText(e.publicCourse),
-      course1: cleanText(e.course1),
-      course2: cleanText(e.course2),
+      ...splitCourses(e),
       books: cleanText(e.books),
       totalScoreNum: parseNum(e.totalScore),
       questionLimit: cleanText(e.questionLimit),
@@ -151,13 +187,9 @@ export function buildEntitiesAndPlans({
       suppMinScore: typeof s.suppMinScore === 'number' && Number.isFinite(s.suppMinScore) ? s.suppMinScore : null,
       singleCourseLine: cleanText(s.singleCourseLine),
       sourceUrl: cleanText(s.sourceUrl),
-      note: cleanText(s.note),
+      note: cleanScoreNote(s.note),
     };
     scoreByKey.set(`${year}|${normMatchKey(school)}|${normMatchKey(major)}`, rec);
-    if (schoolId) {
-      if (!scoresBySchoolId.has(schoolId)) scoresBySchoolId.set(schoolId, []);
-      scoresBySchoolId.get(schoolId).push(rec);
-    }
   }
 
   const mergedPlanMap = new Map();
@@ -173,28 +205,50 @@ export function buildEntitiesAndPlans({
     const prof = profileHotById.get(schoolId) ?? null;
     const key = `${year}|${schoolId}|${majorId}`;
     const prev = mergedPlanMap.get(key);
-    const total = parseNum(r.planTotal);
-    const reg = parseNum(r.planRegular);
+    const originalTotal = parseNum(r.planTotal);
     const spec = parseNum(r.planSpecial);
     const vet = parseNum(r.planVeteran);
     const skill = parseNum(r.planSkill);
+    // 2020 年公办分专业表合列普通和建档立卡专项，不能反推各专业的普通人数。
+    const mixedPlan = year === 2020 && /建档立卡专项\d+人/.test(sy?.note) && spec == null;
+    const reg = mixedPlan ? null : parseNum(r.planRegular) ?? (skill > 0 && skill === originalTotal ? 0 : null);
+    // 荆楚理工学院原表的总数只含普通和专项，分专业技能数合计与学校单列的 98 人相符。
+    const omittedSkill = year === 2026 && school === '荆楚理工学院' && skill > 0 &&
+      originalTotal === reg + spec && !vet;
+    const total = omittedSkill ? originalTotal + skill : originalTotal;
     const tuitionNum = parseNum(r.tuition);
-    const rawApplicants = parseNum(r.applicants);
-    const lookupApplicants = majorApplicantsMap[`${year}|${normMatchKey(school)}|${normMatchKey(major)}`] ?? null;
-    const applicantsNum = rawApplicants ?? lookupApplicants;
-    const applicantsSource = rawApplicants != null
-      ? (/官方|简章|省厅|教育厅|院校/.test(String(r.sourceType ?? '')) ? 'official' : 'third_party')
-      : lookupApplicants != null
-        ? 'third_party'
-        : null;
-    const sc = scoreByKey.get(`${year}|${normMatchKey(school)}|${normMatchKey(major)}`) ?? null;
-    const admittedNum = parseNum(r.admitted) ?? sc?.regularAdmitted ?? null;
+    const lookupKey = `${year}|${normMatchKey(school)}|${normMatchKey(major)}`;
+    const { applicantsNum, applicantsSource, finalReviewNum, note: applicantNote } =
+      resolveApplicants(r, majorApplicantsMap[lookupKey]);
+    const sc = scoreByKey.get(lookupKey) ?? null;
+    const admittedNum = parseNum(r.admitted);
     const minScoreNum = parseNum(r.minScore) ?? sc?.regularMinScore ?? null;
     const rawType = cleanText(r.type) ?? sy?.type ?? (prof?.schoolCategory === '公办' ? '公办' : '民办');
     const schoolCategory = prof?.schoolCategory ?? (rawType === '公办' ? '公办' : '民办');
 
     if (!prev) {
       const ex = examByKey.get(`${year}|${schoolId}|${major}`);
+      const scoreFields = resolveExamScore(ex, sc, r);
+      // 只聚合当年在招专业，避免分数线资料中停招的专业改变总分范围。
+      if (year === 2026) {
+        if (!scoresBySchoolId.has(schoolId)) scoresBySchoolId.set(schoolId, []);
+        scoresBySchoolId.get(schoolId).push({
+          ...sc,
+          totalScore: scoreFields.examTotalScoreNum,
+          regularMinScore: minScoreNum,
+          singleCourseLine: scoreFields.examLine ?? sc?.singleCourseLine,
+          note: scoreFields.scoreNote,
+        });
+      }
+      const source = cleanText(r.sourceUrl);
+      const reprint = source?.match(/转载\s+(https?:\/\/\S+)$/)?.[1];
+      const notes = [
+        mixedPlan && '该专业总计划含建档立卡专项，普通与专项人数未分列。',
+        omittedSkill && `原表合计 ${originalTotal} 人，计入另列的技能免试 ${skill} 人后为 ${total} 人。`,
+        applicantNote,
+        cleanText(r.note)?.replace('applicants为考场安排统计的终审人数；', ''),
+        reprint && '省教育厅原文链接已失效，来源链接为湖北工业职业技术学院转载。',
+      ];
       const badgeFile = badgeManifest[schoolId] ?? null;
       const normCode = normalizeMajorCode(r.code, major);
       mergedPlanMap.set(key, {
@@ -204,7 +258,7 @@ export function buildEntitiesAndPlans({
         schoolBadge: badgeFile ? `/badges/${badgeFile}` : null,
         type: rawType,
         schoolCategory,
-        schoolDormFeeRange: prof?.dormFeeRange ?? null,
+        schoolDormFeeRange: year === 2026 ? prof?.dormFeeRange ?? null : null,
         location: sy?.location ?? null,
         major,
         majorId,
@@ -217,7 +271,9 @@ export function buildEntitiesAndPlans({
         planSkillNum: skill,
         applicantsNum,
         applicantsSource,
+        ...(finalReviewNum != null && { finalReviewNum }),
         admittedNum,
+        ...(sc?.regularAdmitted != null && { regularAdmittedNum: sc.regularAdmitted }),
         specialAdmittedNum: sc?.specialAdmitted ?? null,
         minScoreNum,
         minEnglishNum: sc?.regularMinEnglish ?? null,
@@ -229,17 +285,16 @@ export function buildEntitiesAndPlans({
         tuitionNum,
         scope: cleanText(r.scope),
         sourceType: cleanText(r.sourceType),
-        sourceUrl: cleanText(r.sourceUrl),
-        note: cleanText(r.note),
+        sourceUrl: reprint ?? source,
+        note: notes.filter(Boolean).join(' ') || null,
         examPublicCourse: ex?.publicCourse ?? null,
         examCourse1: cleanBookText(ex?.course1),
         examCourse2: cleanBookText(ex?.course2),
         examBooks: cleanBookText(ex?.books) ?? cleanBookText(r.books),
-        examTotalScoreNum: ex?.totalScoreNum ?? sc?.totalScore ?? null,
         examQuestionLimit: ex?.questionLimit ?? null,
         examLine: sc?.singleCourseLine ?? ex?.line ?? null,
-        scoreNote: sc?.note ?? null,
         scoreSourceUrl: sc?.sourceUrl ?? null,
+        ...scoreFields,
       });
     } else {
       prev.planTotalNum = addNum(prev.planTotalNum, total);
@@ -274,12 +329,30 @@ export function buildEntitiesAndPlans({
   }
   const allPlans = [...mergedPlanMap.values()];
 
+  // 部分院校未列专业代码。同一专业历年门类唯一时使用该门类检索，保留原代码和跨门类记录。
+  const categories = new Map();
+  for (const { majorId, majorCategory } of allPlans) {
+    if (!majorCategory) continue;
+    const known = categories.get(majorId);
+    categories.set(majorId, known === undefined || known === majorCategory ? majorCategory : null);
+  }
+  for (const plan of allPlans) {
+    if (!plan.code && !plan.majorCategory) plan.majorCategory = categories.get(plan.majorId) ?? null;
+  }
+
   const pairHistoryMap = new Map();
   const pairExamHistoryMap = new Map();
   for (const p of allPlans) {
     const k = `${p.schoolId}::${p.majorId}`;
     if (!pairHistoryMap.has(k)) pairHistoryMap.set(k, []);
-    const entry = { year: p.year, total: p.planTotalNum, regular: p.planRegularNum };
+    const entry = {
+      year: p.year,
+      total: p.planTotalNum,
+      regular: p.planRegularNum,
+      special: p.planSpecialNum,
+      veteran: p.planVeteranNum,
+      skill: p.planSkillNum,
+    };
     if (p.applicantsNum != null) entry.applicants = p.applicantsNum;
     if (p.admittedNum != null) entry.admitted = p.admittedNum;
     if (p.minScoreNum != null) entry.minScore = p.minScoreNum;
@@ -301,22 +374,22 @@ export function buildEntitiesAndPlans({
 
   for (const p of allPlans) {
     const sy = schoolYearInfo.get(`${p.year}|${p.schoolId}`);
-    const noteTracks = parseSchoolNoteTracks(sy?.note);
+    const noteTracks = sy?.tracks ?? {};
     const pairKey = `${p.schoolId}::${p.majorId}`;
     p.history = pairHistoryMap.get(pairKey) ?? [];
 
     const examHist = (pairExamHistoryMap.get(pairKey) ?? []).filter((e) => e.year <= p.year);
     const curExam = examHist.find((e) => e.year === p.year) ?? null;
     const prevExams = examHist.filter((e) => e.year < p.year);
-    if (curExam && prevExams.length > 0) {
-      const prev = prevExams[prevExams.length - 1];
+    const prev = prevExams.at(-1);
+    if (curExam && prev?.year === p.year - 1) {
       if (curExam.courseKey !== prev.courseKey) {
         p.examStability = 'course_changed';
         p.examStabilityNote = `较 ${prev.year} 年更换专业课（原：${prev.courses.join(' + ')}）`;
       } else {
         let streak = 1;
         for (let i = prevExams.length - 1; i >= 0; i -= 1) {
-          if (prevExams[i].courseKey === curExam.courseKey) streak += 1;
+          if (prevExams[i].year === p.year - streak && prevExams[i].courseKey === curExam.courseKey) streak += 1;
           else break;
         }
         const hasBookOverlap =
@@ -331,15 +404,15 @@ export function buildEntitiesAndPlans({
           p.examStabilityNote = streak >= 3 ? `近 ${streak} 年专业课稳定` : `连续 ${streak} 年专业课一致`;
         }
       }
-    } else if (curExam && p.history.length === 1 && p.year >= 2023) {
+    } else if (curExam && p.history[0]?.year === p.year && p.year >= 2023) {
       p.examStability = 'new';
-      p.examStabilityNote = `${p.year} 年新增招生，暂无往年科目对照`;
+      p.examStabilityNote = `${p.year} 年首次收录该校该专业，暂无往年科目对照`;
     } else {
       p.examStability = null;
       p.examStabilityNote = null;
     }
 
-    const basePlan = p.planRegularNum ?? p.planTotalNum;
+    const basePlan = p.planRegularNum;
     if (basePlan != null && basePlan > 0 && p.applicantsNum != null && p.applicantsNum > 0) {
       p.planRatePct = Math.round((basePlan / p.applicantsNum) * 1000) / 10;
       p.applyRatio = Math.round((p.applicantsNum / basePlan) * 100) / 100;
@@ -349,8 +422,6 @@ export function buildEntitiesAndPlans({
     }
     if (noteTracks.regular != null && noteTracks.applicantsRegular != null && noteTracks.applicantsRegular > 0) {
       p.schoolPlanRate = Math.round((noteTracks.regular / noteTracks.applicantsRegular) * 1000) / 10;
-    } else if (sy?.planNum != null && sy?.applicantsNum != null && sy.applicantsNum > 0) {
-      p.schoolPlanRate = Math.round((sy.planNum / sy.applicantsNum) * 1000) / 10;
     } else {
       p.schoolPlanRate = null;
     }
@@ -434,8 +505,9 @@ export function buildEntitiesAndPlans({
     e.majors.add(p.major);
     if (!e.type && p.type) e.type = p.type;
     if (!e.location && p.location) e.location = p.location;
-    if (e.planByYear[p.year] == null && p.planTotalNum != null) {
+    if (schoolYearInfo.get(`${p.year}|${p.schoolId}`)?.planNum == null && p.planTotalNum != null) {
       e.planByYear[p.year] = (e.planByYear[p.year] ?? 0) + p.planTotalNum;
+      e.planTotal += p.planTotalNum;
     }
   }
 
@@ -444,42 +516,39 @@ export function buildEntitiesAndPlans({
     const lastYear = years[years.length - 1] ?? null;
     const isActive2026 = lastYear === 2026;
     const syLatest = lastYear ? schoolYearInfo.get(`${lastYear}|${e.id}`) : null;
-    const latestPlans = lastYear ? allPlans.filter((p) => p.schoolId === e.id && p.year === lastYear) : [];
+    const plansByYear = Object.groupBy(allPlans.filter((p) => p.schoolId === e.id), (row) => row.year);
+    const latestPlans = plansByYear[lastYear] ?? [];
+    const admissionsByYear = Object.fromEntries(years.map((year) => [
+      year, enrollmentYear(year, schoolYearInfo.get(`${year}|${e.id}`), plansByYear[year] ?? []),
+    ]));
+    const latest = admissionsByYear[lastYear];
     const prof = profileHotById.get(e.id) ?? null;
 
     const tuitions = latestPlans.map((p) => p.tuitionNum).filter((n) => typeof n === 'number' && n > 0);
     const tuitionRange = tuitions.length ? [Math.min(...tuitions), Math.max(...tuitions)] : null;
 
-    const dormFeeRange = prof?.dormFeeRange ?? null;
+    const dormFeeRange = isActive2026 ? prof?.dormFeeRange ?? null : null;
     let estimatedAnnualCostRange = null;
     if (tuitionRange && dormFeeRange) {
       estimatedAnnualCostRange = [tuitionRange[0] + dormFeeRange[0], tuitionRange[1] + dormFeeRange[1]];
-    } else if (tuitionRange) {
-      estimatedAnnualCostRange = [tuitionRange[0], tuitionRange[1]];
     }
 
-    const noteTracks = parseSchoolNoteTracks(syLatest?.note);
+    const noteTracks = syLatest?.tracks ?? {};
     const sumField = (k) => {
       const vals = latestPlans.map((p) => p[k]).filter((n) => typeof n === 'number');
       return vals.length ? vals.reduce((a, b) => a + b, 0) : null;
     };
 
-    const latestPlan = lastYear ? (e.planByYear[lastYear] ?? null) : null;
+    const latestPlan = latest?.total ?? null;
     const latestApplicants = lastYear ? (e.applicantsByYear[lastYear] ?? null) : null;
-    const latestPlanRegular = noteTracks.regular ?? sumField('planRegularNum');
+    const latestPlanRegular = latest?.regular ?? null;
     const latestPlanSpecial = noteTracks.special ?? sumField('planSpecialNum');
     const latestPlanVeteran = noteTracks.veteran ?? sumField('planVeteranNum');
     const latestPlanSkill = noteTracks.skill ?? sumField('planSkillNum');
 
-    let latestPlanRate = null;
-    let latestApplyRatio = null;
-    if (noteTracks.regular != null && noteTracks.applicantsRegular != null && noteTracks.applicantsRegular > 0) {
-      latestPlanRate = Math.round((noteTracks.regular / noteTracks.applicantsRegular) * 1000) / 10;
-      latestApplyRatio = Math.round((noteTracks.applicantsRegular / Math.max(1, noteTracks.regular)) * 100) / 100;
-    } else if (latestPlan != null && latestApplicants != null && latestApplicants > 0) {
-      latestPlanRate = Math.round((latestPlan / latestApplicants) * 1000) / 10;
-      latestApplyRatio = Math.round((latestApplicants / Math.max(1, latestPlan)) * 100) / 100;
-    }
+    const latestPlanRate = latest?.ratePct ?? null;
+    const latestApplyRatio = latestPlanRate != null && latest.regular > 0 && (latest.sample == null || latest.sample === latestPlans.length)
+      ? Math.round(latest.applicants / latest.regular * 100) / 100 : null;
 
     const schoolScoreList = scoresBySchoolId.get(e.id) ?? [];
     const schoolMinScores = schoolScoreList.map((s) => s.regularMinScore).filter((n) => typeof n === 'number');
@@ -518,13 +587,16 @@ export function buildEntitiesAndPlans({
       }
     }
     const scoreSourceUrl2026 = schoolScoreList.find((s) => s.sourceUrl)?.sourceUrl ?? null;
-    const scoreNote2026 = schoolScoreList.find((s) => s.note)?.note ?? null;
+    const scoreNotes = new Set(schoolScoreList.map((s) => s.note).filter(Boolean));
+    const scoreNote2026 = scoreNotes.size > 1
+      ? '不同专业的考试或分数要求有差异，请查看招生专业明细。'
+      : [...scoreNotes][0] ?? null;
 
     const prevYear = years.length >= 2 ? years[years.length - 2] : null;
-    const prevYearPlans = prevYear ? allPlans.filter((p) => p.schoolId === e.id && p.year === prevYear) : [];
+    const prevYearPlans = plansByYear[prevYear] ?? [];
     let latestChanges = null;
     if (lastYear && prevYear && prevYear === lastYear - 1) {
-      const prevPlanTotal = e.planByYear[prevYear] ?? null;
+      const prevPlanTotal = admissionsByYear[prevYear]?.total ?? null;
       const planDelta = latestPlan != null && prevPlanTotal != null ? latestPlan - prevPlanTotal : null;
       const planDeltaPct =
         planDelta != null && prevPlanTotal && prevPlanTotal > 0
@@ -541,8 +613,8 @@ export function buildEntitiesAndPlans({
         if (!prev) {
           addedMajors.push(cur.major);
         } else {
-          const curN = cur.planRegularNum ?? cur.planTotalNum;
-          const prevN = prev.planRegularNum ?? prev.planTotalNum;
+          const curN = cur.planRegularNum;
+          const prevN = prev.planRegularNum;
           if (curN != null && prevN != null) {
             if (curN > prevN) expandedMajors += 1;
             else if (curN < prevN) shrunkMajors += 1;
@@ -605,7 +677,7 @@ export function buildEntitiesAndPlans({
       latestPlanVeteran,
       latestPlanSkill,
       latestApplicants,
-      latestApplicantsRegular: noteTracks.applicantsRegular ?? null,
+      latestApplicantsRegular: latest?.applicants ?? null,
       latestPlanRate,
       latestApplyRatio,
       admitRate2025: e.admitRateByYear[2025] ?? null,
@@ -617,6 +689,7 @@ export function buildEntitiesAndPlans({
       scoreNote2026,
       latestChanges,
       latestNote: syLatest?.note ?? null,
+      admissionsByYear,
       planByYear: e.planByYear,
       applicantsByYear: e.applicantsByYear,
       admitRateByYear: e.admitRateByYear,
@@ -667,35 +740,35 @@ export function buildEntitiesAndPlans({
     const latestRows = lastYear ? allPlans.filter((p) => p.majorId === e.id && p.year === lastYear) : [];
     const pubRows = latestRows.filter((p) => p.type === '公办');
     const priRows = latestRows.filter((p) => p.type !== '公办');
-    const sumPlan = (rows, k) => rows.reduce((s, r) => s + (typeof r[k] === 'number' ? r[k] : 0), 0);
+    const sumPlan = (rows, k) => rows.reduce((s, r) => addNum(s, r[k]), null);
     const tuitions = latestRows.map((p) => p.tuitionNum).filter((n) => typeof n === 'number' && n > 0);
     const tuitionRange = tuitions.length ? [Math.min(...tuitions), Math.max(...tuitions)] : null;
-    const latestAppRows = latestRows.filter((p) => typeof p.applicantsNum === 'number' && p.applicantsNum > 0);
+    const latestAppRows = latestRows.filter((p) => typeof p.applicantsNum === 'number');
     const latestApplicants = latestAppRows.length ? sumPlan(latestAppRows, 'applicantsNum') : null;
-    const latestAppBasePlan = latestAppRows.length
-      ? latestAppRows.reduce((s, r) => s + (r.planRegularNum ?? r.planTotalNum ?? 0), 0)
-      : null;
+    const comparable = latestAppRows.filter((p) => p.planRegularNum > 0 && p.applicantsNum > 0);
+    const latestAppBasePlan = sumPlan(comparable, 'planRegularNum');
+    const comparableApplicants = sumPlan(comparable, 'applicantsNum');
     const latestPlanRate =
-      latestApplicants && latestAppBasePlan && latestAppBasePlan > 0
-        ? Math.round((latestAppBasePlan / latestApplicants) * 1000) / 10
+      comparableApplicants > 0 && latestAppBasePlan > 0
+        ? Math.round((latestAppBasePlan / comparableApplicants) * 1000) / 10
         : null;
 
     const courseFreq = new Map();
     for (const r of latestRows) {
-      for (const raw of [r.examCourse1, r.examCourse2]) {
-        const c = cleanCourseShort(raw);
+      for (const c of new Set([r.examCourse1, r.examCourse2].map(cleanCourseShort))) {
         if (c) courseFreq.set(c, (courseFreq.get(c) ?? 0) + 1);
       }
     }
-    const topCourses = [...courseFreq.entries()]
+    const examCourses = [...courseFreq.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
-      .slice(0, 3)
       .map(([name]) => name);
+    const codes = [...new Set(latestRows.map((row) => row.code).filter(Boolean))];
 
     return {
       id: e.id,
       name: e.name,
-      code: e.code,
+      code: codes.includes(e.code) ? e.code : codes[0] ?? e.code,
+      codes,
       majorCategory: e.majorCategory,
       years,
       firstYear: years[0] ?? null,
@@ -714,7 +787,9 @@ export function buildEntitiesAndPlans({
       latestApplicants,
       latestPlanRate,
       tuitionRange,
-      topCourses,
+      topCourses: examCourses.slice(0, 3),
+      examCourses,
+      courseCounts: examCourses.map((name) => courseFreq.get(name)),
       planByYear: e.planByYear,
       publicPlanByYear: e.publicPlanByYear,
       privatePlanByYear: e.privatePlanByYear,

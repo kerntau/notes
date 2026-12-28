@@ -8,7 +8,7 @@ import { cn } from './cn';
 export function RateLegend({ className }: { className?: string }) {
   return (
     <div className={cn('tnum flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--c-muted-fg)]', className)}>
-      <span className="font-medium text-[var(--c-fg-sub)]">计划/报名比色阶：</span>
+      <span className="font-medium text-[var(--c-fg-sub)]">普通计划 / 普通报名</span>
       {RATE_LEGEND_ITEMS.map((item) => (
         <span key={item.label} className="inline-flex items-center gap-1.5">
           <span className={cn('inline-block h-2 w-2 shrink-0 rounded-full', item.dotClass)} aria-hidden />

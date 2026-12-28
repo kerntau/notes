@@ -12,6 +12,13 @@ if (!fs.existsSync(OUT)) {
   process.exit(0);
 }
 
+// 文件内容变化后浏览器安装新 SW，未变化的图片或数据仍可沿用上一版缓存。
+const { version, mediaVersion } = JSON.parse(fs.readFileSync(path.join(OUT, 'data/manifest.json'), 'utf8'));
+const worker = fs.readFileSync(path.join(OUT, '../public/sw.js'), 'utf8')
+  .replace(/zsb-data-v\d+/, (id) => id + Number.parseInt(version, 16))
+  .replace(/zsb-media-v\d+/, (id) => id + Number.parseInt(mediaVersion, 16));
+fs.writeFileSync(path.join(OUT, 'sw.js'), worker);
+
 function walk(dir, acc = []) {
   for (const name of fs.readdirSync(dir)) {
     const p = path.join(dir, name);

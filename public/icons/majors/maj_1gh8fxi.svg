@@ -1,15 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" fill="none">
-<defs>
-<linearGradient id="bg" x1="4" y1="2" x2="36" y2="38" gradientUnits="userSpaceOnUse"><stop stop-color="#FDF2F8"/><stop offset="1" stop-color="#FAD8EC"/></linearGradient>
-<linearGradient id="fg" x1="8" y1="7" x2="32" y2="33" gradientUnits="userSpaceOnUse"><stop stop-color="#EC4899"/><stop offset="1" stop-color="#BE185D"/></linearGradient>
-<linearGradient id="ac" x1="8" y1="8" x2="32" y2="32" gradientUnits="userSpaceOnUse"><stop stop-color="#FBCFE8"/><stop offset="1" stop-color="#F472B6"/></linearGradient>
-<linearGradient id="gl" x1="20" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF" stop-opacity="0.72"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
-</defs>
-<rect x="0" y="0" width="40" height="40" rx="10" fill="url(#bg)"/>
-<rect x="0" y="0" width="40" height="20" rx="10" fill="url(#gl)" opacity="0.5"/>
-<circle cx="20" cy="14" r="4" fill="url(#fg)"/>
-<circle cx="14.5" cy="19.5" r="4" fill="url(#ac)"/>
-<circle cx="25.5" cy="19.5" r="4" fill="url(#ac)"/>
-<circle cx="20" cy="19" r="3" fill="#fff"/>
-<path d="M20 22v8.5" stroke="url(#fg)" stroke-width="2.4" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="-4 -4 32 32" color="#287845" fill="none">
+<rect x="-4" y="-4" width="32" height="32" rx="8" fill="#E6F6EB"/>
+<path d="M5 13h14l-2 8H7Z" fill="currentColor" opacity=".18"/>
+<path d="M5 13h14l-2 8H7Zm7 0V6M12 11Q2 10 5 4q7 0 7 7Zm0-2q0-7 7-7 2 7-7 7Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

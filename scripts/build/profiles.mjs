@@ -24,15 +24,10 @@ export function loadSchoolProfiles(schoolIdByName, canonicalSchool) {
     }
 
     const shortAliases = SCHOOL_SHORT_ALIASES[canon] ?? [];
-    // 提取前 2 条精炼避坑警示，供查可报与院校卡片透出
+    // 详情面板按需展开完整提醒，避免在资格限制中间截断。
     const topWarnings = (raw.sections?.tips ?? [])
       .slice(0, 2)
-      .map((t) => {
-        const clean = String(t).replace(/\*\*/g, '').trim();
-        const colonIdx = clean.search(/[：:]/);
-        if (colonIdx > 2 && colonIdx <= 28) return clean.slice(0, colonIdx);
-        return clean.length > 36 ? `${clean.slice(0, 36)}…` : clean;
-      })
+      .map((t) => String(t).replace(/\*\*/g, '').trim())
       .filter(Boolean);
 
     hotById.set(schoolId, {

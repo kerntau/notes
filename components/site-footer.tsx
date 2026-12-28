@@ -1,54 +1,40 @@
 import Link from 'next/link';
-import { Tag } from 'antd';
-import { MessageCircle } from 'lucide-react';
-import { withBase } from '@/lib/zsb/base-path';
-import { WechatContactButton } from './promo-modal';
+import { compilationDate } from '@/lib/zsb/server';
+import { BrandMark } from '@/components/ui/icons';
+import { PromoHeaderTrigger, WechatContactButton } from './promo-modal';
 import { SponsorTrigger } from './sponsor-modal';
 
+/** 页脚保留报考依据和授权说明，联系入口与数据查询分开。 */
 export function SiteFooter() {
   return (
-    <footer className="mt-14 border-t border-[var(--c-border)] bg-[var(--c-card)] pb-[calc(88px+env(safe-area-inset-bottom))] md:pb-[env(safe-area-inset-bottom)]">
-      <div className="w-wide space-y-4 px-3.5 py-6 sm:px-6 sm:py-7">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <img
-              src={withBase('/logo.svg?v=8')}
-              alt=""
-              width={20}
-              height={20}
-              className="h-5 w-5 shrink-0"
-            />
-            <span className="text-sm font-bold text-[var(--c-fg)]">2027 湖北专升本招考实录</span>
-            <Tag color="red" className="m-0 font-mono text-xs font-semibold">CC BY-NC-SA 4.0</Tag>
-            <span className="hidden text-xs text-[var(--c-muted-fg)] md:inline">
-              · 开源免费 · 湖北省普通全日制专升本 2016—2026 招考数据整理
-            </span>
+    <footer className="mt-5 border-t border-[var(--c-border)] bg-white pb-[var(--dock-inset)] lg:pb-0">
+      <div className="w-wide site-gutter py-6 sm:py-8">
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:gap-8">
+          <div className="max-w-xl">
+            <Link prefetch={false} href="/" className="inline-flex min-h-11 items-center gap-2 text-md font-bold">
+              <BrandMark size={28} aria-hidden />湖北专升本实录
+            </Link>
+            <p className="mt-1 text-pretty text-sm leading-6 text-[var(--c-fg-sub)]">
+              招生计划、考试科目与分数线整理自湖北省教育厅和各高校公开资料。报考资格及招生安排以当年官方公告为准。
+            </p>
+            <p className="mt-2 text-xs text-muted-foreground">招生数据汇编于 <time className="tnum" dateTime={compilationDate()}>{compilationDate()}</time></p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--c-fg-sub)]">
-            <Link href="/eligible" className="transition-colors hover:text-[var(--c-accent)]">查可报</Link>
-            <Link href="/analysis" className="transition-colors hover:text-[var(--c-accent)]">择校分析</Link>
-            <Link href="/schools" className="transition-colors hover:text-[var(--c-accent)]">院校库</Link>
-            <Link href="/majors" className="transition-colors hover:text-[var(--c-accent)]">专业库</Link>
-            <Link href="/trends" className="transition-colors hover:text-[var(--c-accent)]">政策与趋势</Link>
-            <SponsorTrigger label="赞赏支持" size="small" />
+          <div className="flex shrink-0 flex-col gap-1 md:items-end">
+            <nav aria-label="查询与政策" className="flex flex-wrap gap-x-5 text-sm font-semibold">
+              <Link prefetch={false} className="inline-flex min-h-11 min-w-11 items-center hover:text-[var(--c-accent)]" href="/eligible/">查可报</Link>
+              <Link prefetch={false} className="inline-flex min-h-11 items-center hover:text-[var(--c-accent)]" href="/analysis/">择校分析</Link>
+              <Link prefetch={false} className="inline-flex min-h-11 items-center hover:text-[var(--c-accent)]" href="/trends/">政策与趋势</Link>
+            </nav>
+            <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+              <PromoHeaderTrigger />
+              <WechatContactButton defaultTab="wechat" showIcon />
+              <SponsorTrigger label="赞赏支持" variant="header" />
+            </div>
           </div>
         </div>
-
-        <div className="space-y-2 rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] px-3.5 py-3 text-xs leading-5 text-[var(--c-muted-fg)]">
-          <p className="text-pretty font-semibold text-[var(--c-danger)]">
-            开源协议声明（CC BY-NC-SA 4.0 · 署名-非商业性使用-相同方式共享）：本项目全部源码与整理数据完全开源免费，严禁任何个人、机构或培训班用于商业用途、付费引流、打包售卖或二次贩卖；转载、引用或二次开发必须保留原作者署名并以相同协议开源，违者保留追究法律责任的权利。
-          </p>
-          <p className="text-pretty">
-            <strong className="font-semibold text-[var(--c-fg-sub)]">数据来源说明：</strong>
-            全站院校、专业、计划、考试科目与分数线信息均整理自湖北省教育厅、各招生高校公开简章及全网公开渠道，仅供备考检索参考；数据量较大，如有个别遗漏或统计偏差敬请见谅，最终报考请以当年官方公布为准。
-          </p>
-          <p className="flex flex-wrap items-center gap-1.5 text-[var(--c-fg-sub)]">
-            <MessageCircle size={13} strokeWidth={1.9} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
-            <span>数据纠错、建议反馈或交流联系：</span>
-            <WechatContactButton defaultTab="wechat" />
-          </p>
-        </div>
+        <p className="mt-5 border-t border-[var(--c-border)] pt-4 text-xs leading-5 text-[var(--c-muted-fg)]">
+          本站源码及整理数据遵循 CC BY-NC-SA 4.0 协议。校徽和校园照片的权利归原权利人所有。转载及二次开发须保留署名并以相同协议开源，禁止商用、付费引流或二次售卖。
+        </p>
       </div>
     </footer>
   );

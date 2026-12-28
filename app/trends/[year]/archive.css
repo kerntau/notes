@@ -1,0 +1,84 @@
+.annual-archive { --archive-gap: clamp(24px, 4vw, 44px); }
+.annual-archive a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  color: var(--c-accent);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.annual-archive a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.archive-byline, .archive-adjacent, .archive-copy header {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+.archive-byline { color: var(--c-muted-fg); font-size: var(--text-caption); justify-content: flex-start; }
+.archive-byline > span:first-child { color: var(--c-fg-sub); font-weight: 550; }
+.annual-archive .data-band {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 8px 0 16px;
+  padding-block: 18px;
+  border-block: 1px solid var(--c-border);
+}
+.annual-archive .data-band > div:first-child dd { color: var(--c-accent); }
+.archive-summary { font-size: var(--text-base); line-height: 1.8; color: var(--c-fg-sub); }
+.archive-summary strong { color: var(--c-fg); font-weight: 600; }
+.archive-body { display: grid; align-items: start; margin-top: 12px; }
+.archive-body > nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+.archive-body > nav ol {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--c-border);
+}
+.archive-body > nav li a { color: var(--c-fg); width: 100%; }
+.archive-copy { min-width: 0; }
+.archive-copy section { margin: 16px 0 var(--archive-gap); }
+.archive-copy header { margin-bottom: 10px; }
+.archive-copy header a { font-size: var(--text-caption); color: var(--c-muted-fg); }
+.archive-copy h2 { font-size: var(--text-title); font-weight: 650; }
+.archive-copy h2:target { color: var(--c-accent); }
+.archive-copy h2:focus:not(:focus-visible) { outline: none; }
+.archive-copy p { color: var(--c-fg-sub); font-size: var(--text-base); line-height: 1.94; }
+.archive-copy p + p { margin-top: 12px; }
+.archive-copy .archive-note { font-size: var(--text-caption); line-height: 1.76; color: var(--c-muted-fg); }
+.archive-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-block: 20px; }
+.archive-figures dt { color: var(--c-muted-fg); font-size: var(--text-caption); }
+.archive-figures dd { font-size: var(--text-md); font-weight: 600; margin-top: 3px; }
+.archive-plans { width: 100%; table-layout: fixed; font-size: var(--text-sm); text-align: left; margin-top: 20px; }
+.archive-plans caption { text-align: left; font-size: var(--text-md); font-weight: 600; margin-bottom: 8px; }
+.archive-plans :is(th, td) { border-bottom: 1px solid var(--c-border); padding-block: 4px; }
+.archive-plans :is(th, td):not(:last-child) { padding-right: 10px; }
+.archive-plans :is(th, td):last-child { width: 5.5em; text-align: right; }
+.archive-plans thead th { font-weight: 500; font-size: var(--text-caption); color: var(--c-muted-fg); padding-block: 8px; }
+.archive-plans a { text-wrap: pretty; }
+.archive-source { text-wrap: pretty; line-height: 1.7; }
+.archive-adjacent { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--c-border); }
+@media (min-width: 640px) {
+  .archive-body > nav ol { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .archive-copy h2 { font-size: var(--text-lg); }
+  .archive-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .archive-figures > div { grid-column: span 2; }
+  .archive-figures:has(> :nth-child(4)) > div { grid-column: auto; }
+  .archive-byline a { margin-left: auto; }
+  .archive-plans a, .archive-copy p { font-size: var(--text-md); }
+}
+@media (min-width: 920px) {
+  .archive-body { grid-template-columns: minmax(0, 1fr) minmax(200px, 25%); gap: var(--archive-gap); margin-top: 28px; }
+  .archive-body > nav { grid-column: 2; position: sticky; top: calc(var(--header-h) + 20px); padding-left: var(--archive-gap); border-left: 1px solid var(--c-border); }
+  .archive-body > nav ol { grid-template-columns: minmax(0, 1fr); padding-bottom: 12px; margin-bottom: 12px; }
+  .archive-body > nav > a { width: 100%; }
+  .archive-copy { grid-column: 1; grid-row: 1; }
+  .archive-copy p { max-width: 43em; }
+  .archive-copy section:first-child { margin-top: 0; }
+  .archive-copy header a { display: none; }
+}
+@media (max-width: 420px) {
+  .archive-byline { gap: 2px 10px; }
+  .archive-byline a { margin-left: auto; }
+}

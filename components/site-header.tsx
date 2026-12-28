@@ -1,132 +1,84 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, Compass, GraduationCap } from 'lucide-react';
-import { cn } from '@/components/ui/cn';
-import { withBase } from '@/lib/zsb/base-path';
+import { AdaptiveDialog } from './ui/adaptive-dialog';
+import { AdmissionSearch } from './ui/admission-search';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger,
+} from './ui/dropdown-menu';
+import { BrandMark, ChevronDown, Compass, GraduationCap, ChartNoAxesCombined, Search } from './ui/icons';
 import { useZsbPrefs } from '@/lib/zsb/store';
-import { PromoHeaderTrigger, openPromoModal } from './promo-modal';
-import { SponsorTrigger } from './sponsor-modal';
+import { navigation, isRouteActive } from './navigation';
+import { BrowseLink, useBrowseMemory } from './browse-link';
+import { cn } from './ui/cn';
 
-const NAV = [
-  { href: '/', label: '首页' },
-  { href: '/eligible', label: '查可报' },
-  { href: '/analysis', label: '择校分析' },
-  { href: '/schools', label: '院校库' },
-  { href: '/majors', label: '专业库' },
-  { href: '/trends', label: '政策与趋势' },
-];
-
-function isActive(pathname: string, href: string): boolean {
-  return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
-}
-
+/** 导航保留考生上下文，手机上的查可报页使用独立查询栏。 */
 export function SiteHeader() {
-  const pathname = usePathname();
+  useBrowseMemory();
+  const path = usePathname();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [modifier, setModifier] = useState('Ctrl');
   const { ready, prefs } = useZsbPrefs();
-
-  const activeJunior = ready && prefs.juniorMajor.trim().length >= 2 ? prefs.juniorMajor.trim() : '';
+  const current = ready ? prefs.juniorMajor.trim() : '';
+  const query = new URLSearchParams({ ...(current ? { major: current } : { allMajors: '1' }), track: prefs.track, year: String(prefs.year), tab: current ? prefs.scope : 'all' });
+  const closeSearch = () => setSearchOpen(false);
+  useEffect(() => {
+    if (/Mac|iPhone|iPad|iPod/.test(navigator.platform)) setModifier('⌘');
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey) || event.isComposing) return;
+      if (document.querySelector('[role="dialog"][data-state="open"]')) return;
+      event.preventDefault();
+      setSearchOpen(true);
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
+  const links = [
+    { href: '/eligible/#major-search', label: current ? '切换专科专业' : '选择专科专业', icon: GraduationCap },
+    { href: '/eligible/?' + query, label: current ? '查看可报院校' : '查看招生计划', icon: Compass },
+    { href: '/analysis/?' + query, label: '查看择校分析', icon: ChartNoAxesCombined },
+  ];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--c-border)] bg-[var(--c-card)]/90 backdrop-blur-md">
-      <div className="w-wide flex h-[var(--header-h)] items-center gap-2 px-3.5 sm:gap-4 sm:px-6">
-        {/* 左：极简品牌标识 */}
-        <Link href="/" className="group flex shrink-0 items-center gap-2 whitespace-nowrap">
-          <img
-            src={withBase('/logo.svg?v=8')}
-            alt=""
-            width={26}
-            height={26}
-            className="h-[26px] w-[26px] shrink-0 rounded-md transition-transform duration-150 group-hover:scale-105"
-          />
-          <span className="flex items-baseline gap-1.5">
-            <span className="text-base font-bold tracking-tight text-[var(--c-fg)] sm:text-md">
-              湖北专升本实录
-            </span>
-            <span className="tnum hidden font-mono text-xs font-medium text-[var(--c-muted-fg)] min-[380px]:inline">
-              2027
-            </span>
-          </span>
+    <header className={cn('site-bar', path.replace(/\/$/, '') === '/eligible' && 'max-sm:hidden')}>
+      <div className="site-bar-inner site-gutter w-wide">
+        <Link prefetch={false} href="/" className="site-brand">
+          <BrandMark size={36} aria-hidden />
+          <span>湖北专升本实录</span>
         </Link>
-
-        {/* 中左：无外框、无横线的克制编辑级主导航 */}
-        <nav aria-label="主导航" className="ml-3 hidden items-center gap-0.5 md:flex lg:ml-6 lg:gap-1">
-          {NAV.map((link) => {
-            const active = isActive(pathname, link.href);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'flex h-8 shrink-0 items-center whitespace-nowrap rounded-md px-2.5 text-sm transition-colors duration-150 lg:px-3',
-                  active
-                    ? 'bg-[var(--c-accent-soft)]/75 font-semibold text-[var(--c-accent)]'
-                    : 'font-medium text-[var(--c-fg-sub)] hover:bg-[var(--c-bg)] hover:text-[var(--c-fg)]',
-                )}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
+        <nav aria-label="主导航" className="site-nav hidden items-center lg:flex">
+          {navigation.map(({ href, label }) => (
+            <BrowseLink key={href} href={href} aria-current={isRouteActive(path, href) ? 'page' : undefined}>{label}</BrowseLink>
+          ))}
         </nav>
-
-        {/* 右：资料、赞赏与动态专科联动状态 */}
-        <div className="ml-auto hidden shrink-0 items-center gap-1 md:flex">
-          <PromoHeaderTrigger />
-          <SponsorTrigger label="赞赏" size="small" variant="header" />
-          <span aria-hidden className="mx-1 hidden h-3.5 w-px bg-[var(--c-border-strong)] xl:inline-block" />
-          <Link
-            href="/eligible"
-            title={activeJunior ? `当前联动专科：${activeJunior}（点击切换）` : '选择你的专科专业，全站联动可报院校'}
-            className={cn(
-              'hidden h-7 max-w-[156px] items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors duration-150 xl:inline-flex',
-              activeJunior
-                ? 'border-[var(--c-accent)]/25 bg-[var(--c-accent-soft)] text-[var(--c-accent)] hover:border-[var(--c-accent)]/50'
-                : 'border-[var(--c-border-strong)] bg-[var(--c-card)] text-[var(--c-fg-sub)] hover:border-[var(--c-accent)] hover:text-[var(--c-accent)]',
-            )}
-          >
-            {activeJunior ? (
-              <>
-                <GraduationCap size={13} strokeWidth={2} className="shrink-0" aria-hidden />
-                <span className="truncate">{activeJunior}</span>
-              </>
-            ) : (
-              <>
-                <Compass size={13} strokeWidth={1.9} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
-                <span className="whitespace-nowrap">定位我的专科</span>
-              </>
-            )}
-          </Link>
-        </div>
-
-        {/* 移动端右侧轻操作：主导航位于底部拟态玻璃 Dock */}
-        <div className="ml-auto flex shrink-0 items-center gap-1.5 md:hidden">
-          <button
-            type="button"
-            onClick={() => openPromoModal('preview')}
-            aria-label="查看 C 语言自编资料"
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--c-border)] bg-[var(--c-bg)] px-2 text-xs font-medium text-[var(--c-fg-sub)] transition-colors active:bg-[var(--c-surface)]"
-          >
-            <BookOpen size={13} strokeWidth={1.9} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
-            <span>资料</span>
+        <div className="flex min-w-0 items-center justify-self-end gap-1 sm:gap-3">
+          <button type="button" className={cn('global-search', path === '/' && 'max-sm:hidden')} aria-label={`站内搜索 ${modifier} K`}
+            title="站内搜索 (Ctrl / ⌘ + K)" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" onClick={() => setSearchOpen(true)}>
+            <Search size={20} /><kbd aria-hidden>{modifier} K</kbd>
           </button>
-          <Link
-            href="/eligible"
-            title={activeJunior ? `当前联动专科：${activeJunior}` : '定位我的专科专业'}
-            className={cn(
-              'inline-flex h-7 max-w-[112px] items-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors',
-              activeJunior
-                ? 'border-[var(--c-accent)]/25 bg-[var(--c-accent-soft)] text-[var(--c-accent)]'
-                : 'border-[var(--c-border-strong)] bg-[var(--c-card)] text-[var(--c-fg-sub)]',
-            )}
-          >
-            <GraduationCap size={13} strokeWidth={2} className="shrink-0 text-[var(--c-accent)]" aria-hidden />
-            <span className="truncate">{activeJunior || '选专科'}</span>
-          </Link>
+          <DropdownMenu>
+            <DropdownMenuTrigger type="button" className="major-shortcut" aria-label={current ? '我的专科，' + current : '我的专科'}>
+              <GraduationCap size={19} aria-hidden />
+              <span className="sm:hidden">我的专科</span>
+              <span className="hidden sm:inline">{current && current.length <= 8 ? current : '我的专科'}</span>
+              <ChevronDown size={15} aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 p-1.5" sideOffset={8}>
+              {current && <p className="px-3 py-2 text-xs font-medium text-muted-foreground">{current}</p>}
+              <DropdownMenuGroup>
+                {links.map(({ href, label, icon: Icon }) => (
+                  <DropdownMenuItem key={href} asChild><Link prefetch={false} href={href}><Icon size={18} />{label}</Link></DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
+      <AdaptiveDialog open={searchOpen} focusInput close={closeSearch} title="站内搜索" width={630}>
+        <AdmissionSearch onNavigate={closeSearch} />
+      </AdaptiveDialog>
     </header>
   );
 }

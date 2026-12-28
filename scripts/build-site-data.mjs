@@ -15,6 +15,8 @@ import { loadSchoolProfiles } from './build/profiles.mjs';
 import { buildEntitiesAndPlans } from './build/schools-majors.mjs';
 import { buildAnnualAndInsights } from './build/insights.mjs';
 import { buildSearchIndex } from './build/search-index.mjs';
+import { prepareMedia } from './build/responsive-media.mjs';
+import { packPlans } from '../lib/zsb/plan-archive.mjs';
 
 const badgeManifest = fs.existsSync(BADGE_MANIFEST_PATH)
   ? JSON.parse(fs.readFileSync(BADGE_MANIFEST_PATH, 'utf8'))
@@ -82,6 +84,7 @@ const { allPlans, schools, majors, transitions, scoresBySchoolId } = buildEntiti
 const { annual, insights } = buildAnnualAndInsights({
   meta,
   annualRaw,
+  schoolsRaw,
   policyByYear,
   allPlans,
   schools,
@@ -94,6 +97,7 @@ const searchIndex = buildSearchIndex({ schools, majors, vocationalCatalog });
 // 写入 public/data/（热索引 + 分年计划 + 53 份独立冷档案 + 统一搜索索引）
 fs.rmSync(OUT_DIR, { recursive: true, force: true });
 ensureDir(path.join(OUT_DIR, 'plans'));
+ensureDir(path.join(OUT_DIR, 'lookup'));
 ensureDir(path.join(OUT_DIR, 'school-profiles'));
 
 const write = (rel, obj) => {
@@ -110,11 +114,15 @@ hash.update(write('transitions.json', transitions));
 hash.update(write('insights.json', insights));
 hash.update(write('vocational.json', vocationalCatalog));
 hash.update(write('search-index.json', searchIndex));
+hash.update(write('contacts.json', schools.map(({ id, website, zsbWebsite, admissionsPhone, phoneHours, topWarnings }) => (
+  { id, website, zsbWebsite, admissionsPhone, phoneHours, topWarnings }
+))));
 if (methodology) hash.update(write('methodology.json', methodology));
 
 for (const y of meta.majorYears) {
   const rows = allPlans.filter((p) => p.year === y);
   hash.update(write(`plans/${y}.json`, rows));
+  hash.update(write(`lookup/${y}.json`, packPlans(rows)));
 }
 
 for (const [schoolId, detail] of profileDetailById.entries()) {
@@ -122,8 +130,11 @@ for (const [schoolId, detail] of profileDetailById.entries()) {
 }
 
 const version = hash.digest('hex').slice(0, 10);
+const mediaVersion = await prepareMedia(schools, OUT_DIR);
 write('manifest.json', {
   version,
+  mediaVersion,
+  generatedAt: meta.generatedAt,
   years: meta.majorYears,
   counts: {
     schools: schools.length,

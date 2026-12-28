@@ -1,248 +1,146 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { Card, Table, Tag } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
-import { ChevronRight } from 'lucide-react';
-import type { SchoolCategory } from '@/lib/zsb/data';
-import { getRateTextClass } from '@/lib/zsb/metrics';
+import { SectionTabs } from '@/components/ui/section-tabs';
+import { Button } from '@/components/ui/button';
+import { DataTable, pixel, proportional, type DataColumn } from '@/components/ui/data-table';
+import { ChevronRight, ChevronDown, ChevronUp } from '@/components/ui/icons';
+import { formatAnnualFee, formatNumber, formatPercent, getRateTextClass } from '@/lib/zsb/metrics';
 import { SchoolEmblem } from '@/components/ui/domain-badges';
 import { RateLegend } from '@/components/ui/rate-legend';
 import { cn } from '@/components/ui/cn';
+import type { SchoolEntity } from '@/lib/zsb/data';
 
-export type HomeSchoolItem = {
-  id: string;
-  name: string;
-  badge: string | null;
-  type: string | null;
-  schoolCategory?: SchoolCategory;
-  location: string | null;
-  isActive2026: boolean;
-  latestMajorCount: number;
-  latestPlan: number | null;
-  latestApplicants: number | null;
-  latestPlanRate: number | null;
-  tuitionRange: [number, number] | null;
-  scoreMinRange2026?: [number, number] | null;
-};
+export type HomeSchoolItem = Pick<SchoolEntity,
+  'id' | 'name' | 'badge' | 'type' | 'location' | 'isActive2026' | 'latestMajorCount' | 'latestPlan' |
+  'latestPlanRegular' | 'latestApplicantsRegular' | 'latestPlanRate' | 'tuitionRange'
+>;
 
-type BoardTab = 'public' | 'private' | 'competitive' | 'largest';
+const PREVIEW_SIZE = 6;
+type BoardTab = 'public' | 'private' | 'competitive' | 'largest' | 'applicants';
 
-const fmt = (n: number | null | undefined) =>
-  typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—';
+function SchoolName({ school }: { school: HomeSchoolItem }) {
+  const fees = formatAnnualFee(school.tuitionRange);
+  return (
+    <span className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+      <SchoolEmblem schoolId={school.id} badge={school.badge} name={school.name} size="md" className="sm:size-10" />
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold text-foreground group-hover:text-primary sm:text-base">{school.name}</span>
+        <span className="mt-0.5 block text-xs text-muted-foreground sm:text-caption">
+          {school.location ?? '湖北'} · {school.latestMajorCount} 个专业
+          {fees && <span className="hidden min-[1200px]:inline"> · {fees}</span>}
+        </span>
+      </span>
+    </span>
+  );
+}
 
-export function HomeSchoolBoard({
-  schools,
-  totalSchools,
-}: {
+function PlanRatio({ school }: { school: HomeSchoolItem }) {
+  return <strong className={cn('text-right font-semibold', getRateTextClass(school.latestPlanRate))}>{formatPercent(school.latestPlanRate)}</strong>;
+}
+
+const columns: DataColumn<HomeSchoolItem>[] = [
+  {
+    header: '招生院校', key: 'name', width: proportional(1, { minWidth: 194 }),
+    renderCell: (school) => (
+      <Link prefetch={false} href={'/schools/' + school.id + '/'} className="group block">
+        <SchoolName school={school} />
+      </Link>
+    ),
+  },
+  {
+    header: '总计划', key: 'latestPlan', align: 'end', width: pixel(76),
+    sortValue: (school) => school.latestPlan,
+    renderCell: (school) => <strong className="text-base font-semibold">{formatNumber(school.latestPlan)}</strong>,
+  },
+  {
+    header: '普通计划', key: 'latestPlanRegular', align: 'end', width: pixel(88),
+    sortValue: (school) => school.latestPlanRegular,
+    renderCell: (school) => formatNumber(school.latestPlanRegular),
+  },
+  {
+    header: '普通报名', key: 'latestApplicantsRegular', align: 'end', width: pixel(88),
+    sortValue: (school) => school.latestApplicantsRegular,
+    renderCell: (school) => formatNumber(school.latestApplicantsRegular),
+  },
+  {
+    header: '计划报名比', key: 'latestPlanRate', align: 'end', width: pixel(108),
+    sortValue: (school) => school.latestPlanRate,
+    renderCell: (school) => <PlanRatio school={school} />,
+  },
+];
+
+/** 按院校性质、竞争程度和规模预览在招院校。 */
+export function HomeSchoolBoard({ schools, board, expanded, onChange }: {
   schools: HomeSchoolItem[];
-  totalSchools?: number;
+  board: string;
+  expanded: boolean;
+  onChange: (tab: BoardTab, expanded: boolean) => void;
 }) {
-  const [tab, setTab] = useState<BoardTab>('public');
-
-  const active = useMemo(() => schools.filter((s) => s.isActive2026), [schools]);
-  const publicCount = useMemo(() => active.filter((s) => s.type === '公办').length, [active]);
-  const privateCount = active.length - publicCount;
-  const totalLabelCount = totalSchools ?? schools.length;
-
+  const section = useRef<HTMLElement>(null);
+  const tab = board === 'private' || board === 'competitive' || board === 'largest' || board === 'applicants' ? board : 'public';
+  const active = useMemo(() => schools.filter((school) => school.isActive2026), [schools]);
+  const publicCount = active.filter((school) => school.type === '公办').length;
   const list = useMemo(() => {
-    if (tab === 'public') {
-      return active.filter((s) => s.type === '公办').sort((a, b) => (b.latestPlan ?? 0) - (a.latestPlan ?? 0));
-    }
-    if (tab === 'private') {
-      return active.filter((s) => s.type !== '公办').sort((a, b) => (b.latestPlan ?? 0) - (a.latestPlan ?? 0)).slice(0, 12);
+    if (tab === 'applicants') {
+      return active.filter((s) => s.latestApplicantsRegular != null)
+        .sort((a, b) => (b.latestApplicantsRegular ?? 0) - (a.latestApplicantsRegular ?? 0));
     }
     if (tab === 'competitive') {
-      return active.filter((s) => s.latestPlanRate != null).sort((a, b) => (a.latestPlanRate ?? 999) - (b.latestPlanRate ?? 999)).slice(0, 12);
+      return active.filter((s) => s.latestPlanRate != null).sort((a, b) => (a.latestPlanRate ?? 0) - (b.latestPlanRate ?? 0));
     }
-    return [...active].sort((a, b) => (b.latestPlan ?? 0) - (a.latestPlan ?? 0)).slice(0, 12);
+    return active.filter((s) => tab === 'largest' || (s.type === '公办') === (tab === 'public'))
+      .sort((a, b) => (b.latestPlan ?? 0) - (a.latestPlan ?? 0));
   }, [active, tab]);
 
-  const columns: ColumnsType<HomeSchoolItem> = [
-    {
-      title: '院校名称 · 城市与学费',
-      dataIndex: 'name',
-      key: 'name',
-      render: (_, s) => {
-        const tuition = s.tuitionRange
-          ? `${s.tuitionRange[0].toLocaleString('zh-CN')}–${s.tuitionRange[1].toLocaleString('zh-CN')} 元/年`
-          : s.type === '公办' ? '约 4,000–5,850 元/年' : '约 1.5–2.8 万元/年';
-        return (
-          <Link href={`/schools/${s.id}`} className="group flex min-w-0 items-center gap-2.5 sm:gap-3">
-            <SchoolEmblem schoolId={s.id} badge={s.badge} name={s.name} type={s.type} size="sm" className="sm:h-9 sm:w-9" />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="truncate text-sm font-bold text-[var(--c-fg)] transition-colors group-hover:text-[var(--c-accent)]">
-                  {s.name}
-                </span>
-                {(() => {
-                  const cat = s.schoolCategory ?? (s.type === '公办' ? '公办' : '民办');
-                  return (
-                    <Tag color={cat === '公办' ? 'green' : cat === '独立学院' ? 'purple' : 'default'} className="m-0 text-xs">
-                      {cat}
-                    </Tag>
-                  );
-                })()}
-                {s.scoreMinRange2026 && (
-                  <Tag color="blue" className="m-0 hidden text-xs sm:inline-block">含分数线</Tag>
-                )}
-              </div>
-              <p className="tnum mt-0.5 truncate text-xs text-[var(--c-muted-fg)]">
-                {s.location ?? '湖北'} · {s.latestMajorCount} 专业
-                <span className="hidden sm:inline"> · {tuition}</span>
-              </p>
-            </div>
-          </Link>
-        );
-      },
-    },
-    {
-      title: <span className="whitespace-nowrap">2026计划</span>,
-      dataIndex: 'latestPlan',
-      key: 'latestPlan',
-      align: 'right',
-      width: 88,
-      sorter: (a, b) => (a.latestPlan ?? -1) - (b.latestPlan ?? -1),
-      render: (val: number | null) => <span className="tnum font-bold text-[var(--c-fg)]">{fmt(val)}</span>,
-    },
-    {
-      title: <span className="whitespace-nowrap">2026报名</span>,
-      dataIndex: 'latestApplicants',
-      key: 'latestApplicants',
-      align: 'right',
-      width: 104,
-      responsive: ['sm'],
-      sorter: (a, b) => (a.latestApplicants ?? -1) - (b.latestApplicants ?? -1),
-      render: (val: number | null) => <span className="tnum text-[var(--c-fg-sub)]">{fmt(val)}</span>,
-    },
-    {
-      title: <span className="whitespace-nowrap">计划/报名</span>,
-      dataIndex: 'latestPlanRate',
-      key: 'latestPlanRate',
-      align: 'right',
-      width: 96,
-      sorter: (a, b) => (a.latestPlanRate ?? 999) - (b.latestPlanRate ?? 999),
-      render: (val: number | null) => (
-        <span className={cn('tnum font-bold', getRateTextClass(val))}>
-          {val != null ? `${val}%` : '—'}
-        </span>
-      ),
-    },
-  ];
-
-  const tabs: { key: BoardTab; label: string; mobileLabel: string }[] = [
-    { key: 'public', label: `公办本科 (${publicCount})`, mobileLabel: `公办 ${publicCount}` },
-    { key: 'private', label: `热门民办 (${privateCount})`, mobileLabel: `民办 ${privateCount}` },
-    { key: 'competitive', label: '竞争最热', mobileLabel: '竞争热' },
-    { key: 'largest', label: '招生规模榜', mobileLabel: '规模榜' },
-  ];
+  const tabs = [
+    { key: 'public', label: '公办', count: publicCount },
+    { key: 'private', label: '民办', count: active.length - publicCount },
+    { key: 'applicants', label: '报名最多', mobileLabel: '报名多' },
+    { key: 'largest', label: '计划最多' },
+    { key: 'competitive', label: '竞争较高', mobileLabel: '竞争高' },
+  ] as const;
 
   return (
-    <Card styles={{ body: { padding: 0 } }}>
-      {/* 全站统一无横线胶囊切换栏：移动端 4 等分完整可见，桌面端浅灰轨道 + 纯白浮起胶囊 */}
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--c-border)] px-3 py-2.5 sm:px-5">
-        <div
-          role="tablist"
-          aria-label="在招高校分类"
-          className="grid w-full grid-cols-4 gap-1 rounded-lg bg-[var(--c-bg)] p-1 sm:inline-flex sm:w-auto sm:items-center"
-        >
-          {tabs.map((item) => {
-            const active = tab === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTab(item.key)}
-                className={cn(
-                  'tnum flex h-7 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-2 text-xs transition-all duration-150 sm:h-8 sm:px-3 sm:text-sm',
-                  active
-                    ? 'bg-[var(--c-card)] font-semibold text-[var(--c-accent)] shadow-xs'
-                    : 'font-medium text-[var(--c-fg-sub)] hover:text-[var(--c-fg)]',
-                )}
-              >
-                <span className="sm:hidden">{item.mobileLabel}</span>
-                <span className="hidden sm:inline">{item.label}</span>
-              </button>
-            );
-          })}
+    <section className="home-school-board" ref={section}>
+      <div className="home-heading">
+        <h2>在招院校<span>2026 年</span></h2>
+        <Link prefetch={false} href="/schools/" className="home-more">全部 {active.length} 所<ChevronRight /></Link>
+      </div>
+      <SectionTabs ariaLabel="在招高校分类" className="home-board-tabs"
+        items={tabs} activeKey={tab} onChange={(next) => onChange(next, false)}>
+        <div className="hidden sm:block" key={tab}>
+          <DataTable label="在招院校计划与普通报名人数" idKey="id" columns={columns} data={list}
+            limit={expanded ? undefined : PREVIEW_SIZE} />
         </div>
-
-        <Link
-          href="/schools"
-          className="group hidden shrink-0 items-center gap-0.5 text-xs font-medium text-[var(--c-accent)] transition-colors hover:text-[var(--c-accent-hover)] sm:inline-flex"
-        >
-          全部 {totalLabelCount} 所院校 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
-        </Link>
-      </div>
-
-      {/* 桌面端完整 4 列可排序表格 */}
-      <div key={`desktop-${tab}`} className="soft-reveal hidden sm:block">
-        <Table<HomeSchoolItem>
-          rowKey="id"
-          size="small"
-          columns={columns}
-          dataSource={list}
-          pagination={false}
-          scroll={{ x: 'max-content' }}
-        />
-      </div>
-
-      {/* 移动端紧凑 3 列列表：零横向溢出、右侧百分比完整可读 */}
-      <div key={`mobile-${tab}`} className="soft-reveal sm:hidden">
-        <div className="grid grid-cols-[minmax(0,1fr)_60px_60px] items-center gap-2 border-b border-[var(--c-border)] bg-[var(--c-bg)] px-3 py-2 text-xs font-medium text-[var(--c-muted-fg)]">
-          <span>院校</span>
-          <span className="text-right">2026计划</span>
-          <span className="text-right">计划/报</span>
+        <div className="sm:hidden">
+          <div className="home-school-line text-xs font-medium text-muted-foreground">
+            <span>招生院校</span><span>{tab === 'applicants' ? '普通报名' : '总计划'}</span><span>计划报名比</span>
+          </div>
+          <ul className="divide-y divide-border">
+            {(expanded ? list : list.slice(0, PREVIEW_SIZE)).map((school) => (
+              <li key={school.id}>
+                <Link prefetch={false} href={'/schools/' + school.id + '/'} className="home-school-line tnum active:bg-accent">
+                  <SchoolName school={school} />
+                  <strong className="font-semibold">{formatNumber(tab === 'applicants' ? school.latestApplicantsRegular : school.latestPlan)}</strong>
+                  <PlanRatio school={school} />
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className="divide-y divide-[var(--c-border)]">
-          {list.map((s) => (
-            <li key={s.id}>
-              <Link
-                href={`/schools/${s.id}`}
-                className="grid grid-cols-[minmax(0,1fr)_60px_60px] items-center gap-2 px-3 py-2.5 transition-colors active:bg-[var(--c-accent-soft)]/40"
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <SchoolEmblem schoolId={s.id} badge={s.badge} name={s.name} type={s.type} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1">
-                      <span className="truncate text-sm font-bold text-[var(--c-fg)]">{s.name}</span>
-                      {s.type && (
-                        <Tag color={s.type === '公办' ? 'green' : 'default'} className="m-0 shrink-0 px-1.5 text-xs leading-5">
-                          {s.type}
-                        </Tag>
-                      )}
-                    </div>
-                    <p className="tnum mt-0.5 truncate text-xs text-[var(--c-muted-fg)]">
-                      {s.location ?? '湖北'} · {s.latestMajorCount} 专业
-                    </p>
-                  </div>
-                </div>
-                <span className="tnum whitespace-nowrap text-right text-sm font-bold text-[var(--c-fg)]">
-                  {fmt(s.latestPlan)}
-                </span>
-                <span className={cn('tnum whitespace-nowrap text-right text-sm font-bold', getRateTextClass(s.latestPlanRate))}>
-                  {s.latestPlanRate != null ? `${s.latestPlanRate}%` : '—'}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="border-t border-[var(--c-border)] px-3 py-2.5 sm:px-4">
-        <RateLegend />
-      </div>
-      <div className="flex border-t border-[var(--c-border)] sm:hidden">
-        <Link
-          href="/schools"
-          className="group flex min-h-[42px] w-full items-center justify-center gap-1 text-xs font-medium text-[var(--c-accent)] transition-colors hover:bg-[var(--c-bg)]"
-        >
-          查看全部 {totalLabelCount} 所招生院校 <ChevronRight size={14} strokeWidth={1.9} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
-        </Link>
-      </div>
-    </Card>
+      </SectionTabs>
+      {list.length > PREVIEW_SIZE && (
+        <Button aria-expanded={expanded} className="mt-2 w-full text-primary" variant="ghost"
+          onClick={() => {
+            if (expanded) section.current?.scrollIntoView({ block: 'start' });
+            onChange(tab, !expanded);
+          }}>
+          {expanded ? '收起院校' : '展开全部 ' + list.length + ' 所'}{expanded ? <ChevronUp /> : <ChevronDown />}
+        </Button>
+      )}
+      <RateLegend className="mt-2" />
+    </section>
   );
 }

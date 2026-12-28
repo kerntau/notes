@@ -1,7 +1,6 @@
 'use client';
 
-// 轻量检索命中字符高亮组件（使用 span 避免浏览器默认 mark 亮黄底色干扰）。
-
+/** 保留原有字距，按检索命中的字符位置强调名称。 */
 export function HighlightText({
   text,
   indices,
@@ -19,14 +18,9 @@ export function HighlightText({
     <span className={className}>
       {[...text].map((ch, idx) =>
         hitSet.has(idx) ? (
-          <span
-            key={idx}
-            className="rounded-sm bg-[var(--c-accent-soft)] px-0.5 font-semibold text-[var(--c-accent)]"
-          >
-            {ch}
-          </span>
+          <span key={idx} className="font-semibold text-primary">{ch}</span>
         ) : (
-          <span key={idx}>{ch}</span>
+          ch
         ),
       )}
     </span>

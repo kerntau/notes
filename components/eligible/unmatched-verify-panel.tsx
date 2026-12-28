@@ -1,130 +1,95 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
-import { Collapse, Tag } from 'antd';
-import { Check, Copy, ExternalLink, Phone } from 'lucide-react';
-import type { SchoolEntity } from '@/lib/zsb/data';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { FilterOptions } from '@/components/ui/filter-options';
+import { SchoolEmblem } from '@/components/ui/domain-badges';
+import { ArrowRight, ExternalLink } from '@/components/ui/icons';
+import { AdmissionsPhone } from '@/components/zsb/admissions-phone';
+import type { SchoolContact } from '@/lib/zsb/data';
+import { formatNumber, formatPercent } from '@/lib/zsb/metrics';
 import { schoolCategoryOf, type QueryItem } from '@/lib/zsb/query';
 
-const fmt = (n?: number | null) => (typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—');
-
-export function UnmatchedVerifyPanel({
-  vague,
-  unavailable,
-  schoolById,
-}: {
+/** 附带条件和待核实的计划另列，保留当年简章和招办联系方式。 */
+export function UnmatchedVerifyPanel({ vague, unavailable, conditional, schoolById, context }: {
+  context: Record<string, string>;
   vague: QueryItem[];
   unavailable: QueryItem[];
-  schoolById: Map<string, SchoolEntity>;
+  conditional: QueryItem[];
+  schoolById: Map<string, SchoolContact>;
 }) {
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-
-  if (vague.length === 0 && unavailable.length === 0) return null;
-
-  const copyPhone = (key: string, phone: string) => {
-    navigator.clipboard?.writeText(phone).then(() => {
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 1600);
-    }).catch(() => {});
-  };
-
-  const list = [
-    ...vague.map((item) => ({ item, tag: '模糊/前置条件' as const })),
-    ...unavailable.map((item) => ({ item, tag: '范围未公布' as const })),
-  ];
+  const [visibleCount, setVisibleCount] = useState(12);
+  const groups = [
+    { value: 'conditional', label: '附加条件', items: conditional },
+    { value: 'vague', label: '范围待核', items: vague },
+    { value: 'unavailable', label: '未公布', items: unavailable },
+  ].filter((group) => group.items.length);
+  const [tab, setTab] = useState('');
+  const group = groups.find((option) => option.value === tab) ?? groups[0];
+  if (!group) return null;
+  const list = group.items;
+  const restricted = group.value === 'conditional';
+  const ordinary = context.track === 'all' || context.track === 'regular';
+  const search = new URLSearchParams(context);
 
   return (
-    <Collapse
-      items={[
-        {
-          key: 'unmatched-verify',
-          label: (
-            <span className="tnum text-xs font-semibold text-[var(--c-amber)]">
-              待致电招办核实清单：模糊「相同或相近专业」({vague.length} 条) · 报考范围未公布 ({unavailable.length} 条)
-            </span>
-          ),
-          children: (
-            <div className="space-y-3 text-xs">
-              <p className="text-[var(--c-fg-sub)]">
-                为避免误导报考，以下简章使用「相同或相近专业」、附带前置条件或暂未公布范围的计划未计入上方确定可报列表；下方已直接附带各校招生办电话与官网入口，可直接联系核实资格。
-              </p>
-              <ul className="divide-y divide-[var(--c-border)] rounded-md border border-[var(--c-border)] bg-[var(--c-card)]">
-                {list.map(({ item, tag }) => {
-                  const school = schoolById.get(item.row.schoolId);
-                  const cat = schoolCategoryOf(item.row);
-                  const phone = school?.admissionsPhone ?? null;
-                  const key = `${tag}-${item.id}`;
-                  return (
-                    <li key={key} className="space-y-1.5 px-3.5 py-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Link href={`/schools/${item.row.schoolId}`} className="font-bold text-[var(--c-fg)] hover:text-[var(--c-accent)]">
-                            {item.row.school}
-                          </Link>
-                          <span className="text-[var(--c-muted-fg)]">/</span>
-                          <Link href={`/majors/${item.row.majorId}`} className="text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]">
-                            {item.row.major}
-                          </Link>
-                          <Tag color={cat === '公办' ? 'green' : cat === '独立学院' ? 'purple' : 'default'} className="m-0 text-xs">
-                            {cat}
-                          </Tag>
-                          <Tag color={tag === '模糊/前置条件' ? 'orange' : 'default'} className="m-0 text-xs">
-                            {tag}
-                          </Tag>
-                        </div>
-                        <span className="tnum font-mono font-semibold text-[var(--c-fg)]">
-                          {fmt(item.plan)} 人
-                        </span>
-                      </div>
-
-                      {item.row.scope && (
-                        <p className="text-[var(--c-muted-fg)]">简章原文：{item.row.scope}</p>
-                      )}
-
-                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                        {phone && (
-                          <button
-                            type="button"
-                            onClick={() => copyPhone(key, phone)}
-                            className="tnum inline-flex cursor-pointer items-center gap-1 rounded-sm border border-[var(--c-border)] bg-[var(--c-bg)] px-2 py-0.5 font-medium text-[var(--c-fg)] transition-colors hover:border-[var(--c-accent)] hover:text-[var(--c-accent)]"
-                          >
-                            <Phone size={11} aria-hidden />
-                            <span>招办：{phone}</span>
-                            {school?.phoneHours && <span className="text-[var(--c-muted-fg)]">({school.phoneHours})</span>}
-                            {copiedKey === key ? (
-                              <Check size={11} className="text-[var(--c-emerald)]" aria-hidden />
-                            ) : (
-                              <Copy size={10} className="text-[var(--c-muted-fg)]" aria-hidden />
-                            )}
-                          </button>
-                        )}
-                        {(school?.zsbWebsite || school?.website) && (
-                          <a
-                            href={school.zsbWebsite || school.website || '#'}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 font-medium text-[var(--c-accent)] hover:text-[var(--c-accent-hover)]"
-                          >
-                            {school.zsbWebsite ? '专升本工作网' : '学校官网'}
-                            <ExternalLink size={11} aria-hidden />
-                          </a>
-                        )}
-                        <Link
-                          href={`/schools/${item.row.schoolId}?tab=overview`}
-                          className="font-medium text-[var(--c-fg-sub)] hover:text-[var(--c-accent)]"
-                        >
-                          查看报考提示 →
-                        </Link>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ),
-        },
-      ]}
-    />
+    <div className="space-y-3">
+      <p className="text-sm leading-6 text-secondary-foreground">
+        下列计划未计入匹配结果。请核对当年简章中的专业范围与资格要求，必要时致电招办。
+      </p>
+      {groups.length > 1 && (
+        <FilterOptions label="核实原因" value={group.value} size="sm"
+          options={groups.map(({ value, label, items }) => ({ value, label: `${label} ${items.length}` }))}
+          onChange={(value) => { setTab(value); setVisibleCount(12); }} />
+      )}
+      <ul className="divide-y divide-border text-sm">
+          {list.slice(0, visibleCount).map((item) => {
+            const tag = restricted && /除外|除.+外|非艺术|不含/.test(item.row.scope ?? '') ? '排除部分专业' : group.label;
+            const { row, plan } = item;
+            const school = schoolById.get(row.schoolId);
+            const { year } = row;
+            const official = row.sourceType === '官方' && row.sourceUrl;
+            const website = official || school?.zsbWebsite || school?.website;
+            return (
+              <li key={item.id} className="space-y-2 py-3">
+                <div className="flex items-center gap-2.5">
+                  <SchoolEmblem schoolId={row.schoolId} name={row.school} badge={row.schoolBadge} type={row.type} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <Link prefetch={false} href={`/schools/${row.schoolId}/?year=${year}&${search}`}
+                      className="inline-flex min-h-11 items-center text-pretty text-base font-semibold hover:text-primary">{row.school}</Link>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      <Link prefetch={false} href={`/majors/${row.majorId}/?year=${year}&${search}`} className="inline-flex min-h-11 items-center hover:text-primary">{row.major}</Link>
+                      {' · '}{schoolCategoryOf(row)} · {tag}
+                    </p>
+                  </div>
+                  <span className="tnum shrink-0 font-semibold">{plan == null ? '未公布' : `${formatNumber(plan)} 人`}</span>
+                </div>
+                {row.scope && <p className="break-words leading-6 text-secondary-foreground">{year} 年报考范围　{row.scope}</p>}
+                {restricted && ordinary && row.planRatePct != null && <p className="tnum text-secondary-foreground">普通计划报名比　{formatPercent(row.planRatePct)}</p>}
+                <div className="flex flex-wrap items-center gap-x-4">
+                  {school?.admissionsPhone && <AdmissionsPhone phone={school.admissionsPhone} hours={school.phoneHours} />}
+                  {school?.phoneHours && <span className="text-xs text-muted-foreground">{school.phoneHours}</span>}
+                  {website && (
+                    <a href={website} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 font-medium text-primary">
+                      {official ? `${year} 年官方来源` : school?.zsbWebsite ? '专升本工作网' : '学校官网'}
+                      <ExternalLink size={14} aria-hidden />
+                    </a>
+                  )}
+                  <Link prefetch={false} href={`/schools/${row.schoolId}/?tab=overview&year=${year}&${search}`}
+                    className="inline-flex min-h-11 items-center gap-1 font-medium text-secondary-foreground hover:text-primary">
+                    报考提示<ArrowRight size={14} aria-hidden />
+                  </Link>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        {list.length > visibleCount && (
+          <Button variant="ghost" className="mt-2 w-full" onClick={() => setVisibleCount((count) => count + 12)}>
+            查看更多（剩余 {list.length - visibleCount} 条）
+          </Button>
+        )}
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 // 构建全站轻量模糊搜索索引（public/data/search-index.json），预计算拼音、首字母、简称与别名。
 import { MAJOR_SHORT_ALIASES, buildPinyinFields } from './helpers.mjs';
+import { VOCATIONAL_SEARCH_NAMES, withVocationalAliases } from '../../lib/zsb/vocational-aliases.mjs';
 
 function buildAliasPinyins(list) {
   const pyList = [];
@@ -26,7 +27,7 @@ export function buildSearchIndex({ schools, majors, vocationalCatalog }) {
       id: s.id,
       kind: 'school',
       name: s.name,
-      sub: [s.schoolCategory ?? s.type, s.location, s.latestPlan ? `${s.lastYear}年 ${s.latestPlan}人` : null]
+      sub: [s.type === '公办' ? '公办' : '民办', s.location, s.latestPlan != null ? `${s.lastYear}年 ${s.latestPlan.toLocaleString('zh-CN')}人` : null]
         .filter(Boolean)
         .join(' · '),
       badge: s.badge,
@@ -53,10 +54,12 @@ export function buildSearchIndex({ schools, majors, vocationalCatalog }) {
       kind: 'major',
       name: m.name,
       code: m.code,
+      codes: m.codes,
+      courses: m.examCourses,
       category: m.majorCategory,
       sub:
         m.latestSchoolCount > 0
-          ? `2026年 ${m.latestSchoolCount} 校 · ${m.latestPlan?.toLocaleString('zh-CN') ?? '—'} 人`
+          ? `${m.lastYear}年 ${m.latestSchoolCount} 校 · ${m.latestPlan?.toLocaleString('zh-CN') ?? '—'} 人`
           : `${m.schoolCount} 所院校`,
       isActive: m.isActive2026,
       shortAliases,
@@ -65,14 +68,14 @@ export function buildSearchIndex({ schools, majors, vocationalCatalog }) {
       pyInit,
       aliasPy,
       aliasPyInit,
-      extraTokens: [m.code, m.majorCategory, ...(m.topCourses ?? [])].filter(Boolean),
+      extraTokens: [m.majorCategory].filter(Boolean),
     };
   });
 
-  const juniorItems = (vocationalCatalog?.items ?? []).map((it) => {
+  const juniorItems = withVocationalAliases(vocationalCatalog?.items ?? []).map((it) => {
     const { py, pyInit } = buildPinyinFields(it.name);
-    const shortAliases = MAJOR_SHORT_ALIASES[it.name] ?? [];
-    const oldAliases = it.aliases ?? [];
+    const shortAliases = [...new Set([...(MAJOR_SHORT_ALIASES[it.name] ?? []), ...(VOCATIONAL_SEARCH_NAMES[it.code] ?? [])])];
+    const oldAliases = it.aliases;
     const { aliasPy, aliasPyInit } = buildAliasPinyins([...shortAliases, ...oldAliases]);
     return {
       id: it.code,

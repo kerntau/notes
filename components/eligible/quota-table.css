@@ -1,0 +1,62 @@
+.quota-page { display: grid; gap: var(--section-gap, 20px); align-content: start; }
+.quota-page > header { min-width: 0; }
+.quota-navigation { position: sticky; top: var(--header-h); z-index: 20; background: var(--c-card); }
+.quota-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 24px 10px; }
+.quota-summary > div + div { border-left: 1px solid var(--c-border); padding-left: clamp(10px, 4vw, 50px); }
+.quota-summary dt, .quota-caption { font-size: var(--text-sm); color: var(--c-muted-fg); }
+.quota-summary dd { font-size: var(--text-figure); font-weight: 650; margin-top: 5px; letter-spacing: var(--tracking-figure); }
+.quota-summary > :first-child dd, .quota-table [data-selected=true] { color: var(--c-accent); }
+.quota-caption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; line-height: 1.7; gap: 0 12px; }
+.quota-caption a { display: inline-flex; align-items: center; gap: 6px; color: var(--c-accent); min-height: var(--tap); font-weight: 500; }
+.quota-filters { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--c-border); padding-block: 20px 16px; }
+.quota-filters > div:first-child { width: min(100%, 450px); min-width: 0; }
+.quota-filters > :last-child { flex: none; }
+.quota-table { width: 100%; table-layout: fixed; text-align: right; font-size: var(--text-base); }
+.quota-table thead { position: sticky; top: calc(var(--header-h) + 45px); z-index: 10; }
+.quota-table thead th { color: var(--c-fg-sub); font-size: var(--text-caption); background: var(--c-surface); font-weight: 500; }
+.quota-table thead button { display: inline-flex; min-height: 44px; align-items: center; justify-content: end; gap: 3px; }
+.quota-table thead button:hover { color: var(--c-accent); }
+.quota-table th:first-child { width: 33%; text-align: left; }
+.quota-table thead th:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); padding-left: 8px; }
+.quota-table :is(th,td):last-child { width: 4%; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.quota-table tbody tr { position: relative; border-bottom: 1px solid var(--c-border); }
+.quota-table tbody tr:last-child { border-bottom: 0; }
+.quota-table tbody a { display: flex; align-items: center; gap: 12px; padding-block: 15px; font-weight: 600; text-wrap: balance; }
+.quota-table tbody a::after { content: ''; position: absolute; inset: 0; }
+.quota-table tbody small { display: block; color: var(--c-muted-fg); font-size: var(--text-caption); font-weight: 400; margin-top: 3px; }
+.quota-table tbody td { font-weight: 500; }
+.quota-table td[data-selected=true] { font-weight: 650; font-size: var(--text-md); }
+.quota-table tbody td svg { margin-left: auto; color: var(--c-muted-fg); }
+.quota-table tbody tr:active { background: var(--c-accent-soft); }
+@media (hover: hover) {
+  .quota-table tbody tr:hover { background: var(--c-surface); }
+}
+@media (max-width: 1023px) {
+  .quota-table th:first-child { width: 36%; }
+  .quota-table :is(td,th):last-child { width: 3.5%; }
+  .quota-table thead th { font-size: var(--text-xs); }
+  .quota-table tbody a { gap: 8px; font-size: var(--text-sm); }
+  .quota-table thead button { gap: 0; }
+}
+@media (max-width: 767px) {
+  .quota-table th:first-child { width: 54%; }
+  .quota-table :is(td,th):last-child { width: 6%; }
+  .quota-table [data-selected=false] { display: none; }
+  .quota-table tbody small { font-size: var(--text-xs); }
+  .quota-table tbody a > :first-child { width: 32px; height: 32px; }
+  .quota-summary dt, .quota-caption { font-size: var(--text-caption); }
+  .quota-summary dt span { display: none; }
+  .quota-summary { padding-top: 16px; }
+  .quota-summary dd { font-size: var(--text-title); }
+  .quota-filters { padding-block: 11px; gap: 7px; }
+  .quota-filters [data-slot=segment] { padding-inline: 8px; }
+  .quota-filters input { min-width: 0; font-size: 16px; }
+  .quota-page { gap: 12px; padding-top: 6px; }
+}
+@media (max-width: 389px) {
+  .quota-table th:first-child { width: 51%; }
+  .quota-table tbody a > :first-child { display: none; }
+  .quota-table th:nth-last-child(2), .quota-table td:nth-last-child(2) { width: 19%; }
+  .quota-filters { flex-wrap: wrap; }
+  .quota-page .quota-navigation button { padding-inline: 4px; }
+}

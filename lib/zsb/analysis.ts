@@ -1,38 +1,12 @@
-// 择校分析与专业格局诊断聚合引擎：报录比四梯队、同考科目最大公约数、考试结构杠杆、学费×竞争度分层与避坑预警。
-
 import type { AnnualRow } from './data';
-import { RATE_LEGEND_ITEMS, type RateLevel } from './metrics';
-import { cleanCourse, type QueryItem } from './query';
+import { RATE_BANDS, getRateVisual, type RateLevel } from './metrics';
+import {
+  calcWeightedRate, confirmedNoMath, englishWeightTier, historyPlanOf, inTuitionTier, isMathCourse, schoolCategoryOf,
+  type QueryItem, type SchoolTypeFilter, type Track,
+} from './query';
 import { classifyUnmatchedScope, parseScope } from './scope';
 
-export type WeightedRateSummary = {
-  ratePct: number | null;
-  sampleRows: number;
-  planSum: number;
-  applicantsSum: number;
-};
-
-/** 计算一组计划条目的加权计划/报名比（统一采用普通计划 ÷ 普通网报口径）。 */
-export function calcWeightedRate(items: QueryItem[]): WeightedRateSummary {
-  let planSum = 0;
-  let applicantsSum = 0;
-  let sampleRows = 0;
-  for (const item of items) {
-    const basePlan = item.row.planRegularNum ?? item.row.planTotalNum;
-    const app = item.row.applicantsNum;
-    if (basePlan != null && basePlan > 0 && app != null && app > 0) {
-      planSum += basePlan;
-      applicantsSum += app;
-      sampleRows += 1;
-    }
-  }
-  return {
-    ratePct: applicantsSum > 0 ? Math.round((planSum / applicantsSum) * 1000) / 10 : null,
-    sampleRows,
-    planSum,
-    applicantsSum,
-  };
-}
+export { calcWeightedRate, type WeightedRateSummary } from './query';
 
 export type RateTierStat = {
   level: RateLevel;
@@ -44,26 +18,15 @@ export type RateTierStat = {
   privateCount: number;
 };
 
-const TIER_DEFS: { level: RateLevel; label: string; dotClass: string }[] = [
-  { level: 'tight', label: RATE_LEGEND_ITEMS[0].label, dotClass: RATE_LEGEND_ITEMS[0].dotClass },
-  { level: 'moderate', label: RATE_LEGEND_ITEMS[1].label, dotClass: RATE_LEGEND_ITEMS[1].dotClass },
-  { level: 'relaxed', label: RATE_LEGEND_ITEMS[2].label, dotClass: RATE_LEGEND_ITEMS[2].dotClass },
-  { level: 'surplus', label: RATE_LEGEND_ITEMS[3].label, dotClass: RATE_LEGEND_ITEMS[3].dotClass },
-  { level: 'none', label: '未公布报名', dotClass: 'bg-[var(--c-border-strong)]' },
-];
-
+/** 按全站普通计划报名比色阶归类。 */
 export function classifyRateTier(ratePct: number | null | undefined): RateLevel {
-  if (typeof ratePct !== 'number' || !Number.isFinite(ratePct)) return 'none';
-  if (ratePct >= 100) return 'surplus';
-  if (ratePct >= 65) return 'relaxed';
-  if (ratePct >= 30) return 'moderate';
-  return 'tight';
+  return getRateVisual(ratePct).level;
 }
 
-/** 统计计划条目在全站统一四梯队报录比（及未公布）中的分布。 */
+/** 统计招生记录在各个计划报名比分组中的分布，缺项单列。 */
 export function buildRateTiers(items: QueryItem[]): RateTierStat[] {
   const buckets = new Map<RateLevel, RateTierStat>(
-    TIER_DEFS.map((d) => [
+    RATE_BANDS.map((d) => [
       d.level,
       { ...d, count: 0, seats: 0, publicCount: 0, privateCount: 0 },
     ]),
@@ -73,10 +36,10 @@ export function buildRateTiers(items: QueryItem[]): RateTierStat[] {
     const b = buckets.get(level)!;
     b.count += 1;
     if (item.plan && item.plan > 0) b.seats += item.plan;
-    if (item.row.type === '公办') b.publicCount += 1;
+    if (schoolCategoryOf(item.row) === '公办') b.publicCount += 1;
     else b.privateCount += 1;
   }
-  return TIER_DEFS.map((d) => buckets.get(d.level)!);
+  return RATE_BANDS.map((d) => buckets.get(d.level)!);
 }
 
 export type CourseCluster = {
@@ -92,8 +55,6 @@ export type CourseCluster = {
   hasMath: boolean;
   items: QueryItem[];
 };
-
-const MATH_COURSE_RE = /(高等数学|高数|微积分|线性代数|概率论|经济数学|工程数学|大学数学)/;
 
 /**
  * 按清洗后的专业课科目聚类（同考科目“最大公约数”）：
@@ -114,12 +75,7 @@ export function buildCourseClusters(items: QueryItem[]): CourseCluster[] {
   >();
 
   for (const item of items) {
-    const courses = item.courses.length
-      ? [...new Set(item.courses)]
-      : [cleanCourse(item.row.examCourse1), cleanCourse(item.row.examCourse2)].filter(
-          (c): c is string => Boolean(c),
-        );
-    const unique = [...new Set(courses)];
+    const unique = new Set(item.courses);
     for (const c of unique) {
       let bucket = map.get(c);
       if (!bucket) {
@@ -135,7 +91,7 @@ export function buildCourseClusters(items: QueryItem[]): CourseCluster[] {
         map.set(c, bucket);
       }
       bucket.schoolIds.add(item.row.schoolId);
-      if (item.row.type === '公办') bucket.pubSchools.add(item.row.schoolId);
+      if (schoolCategoryOf(item.row) === '公办') bucket.pubSchools.add(item.row.schoolId);
       else bucket.priSchools.add(item.row.schoolId);
       bucket.items.push(item);
       if (item.plan && item.plan > 0) bucket.seats += item.plan;
@@ -149,8 +105,8 @@ export function buildCourseClusters(items: QueryItem[]): CourseCluster[] {
   return [...map.entries()]
     .map(([course, b]) => {
       const sortedItems = [...b.items].sort((a, c) => {
-        const aPub = a.row.type === '公办' ? 0 : 1;
-        const cPub = c.row.type === '公办' ? 0 : 1;
+        const aPub = schoolCategoryOf(a.row) === '公办' ? 0 : 1;
+        const cPub = schoolCategoryOf(c.row) === '公办' ? 0 : 1;
         if (aPub !== cPub) return aPub - cPub;
         return (c.row.planRatePct ?? -1) - (a.row.planRatePct ?? -1) || (c.plan ?? 0) - (a.plan ?? 0);
       });
@@ -164,7 +120,7 @@ export function buildCourseClusters(items: QueryItem[]): CourseCluster[] {
         weightedRatePct: calcWeightedRate(b.items).ratePct,
         stableCount: b.stableCount,
         changedCount: b.changedCount,
-        hasMath: MATH_COURSE_RE.test(course),
+        hasMath: isMathCourse(course),
         items: sortedItems,
       };
     })
@@ -199,8 +155,8 @@ function summarizeBucket(
     count: pool.length,
     schools: new Set(pool.map((i) => i.row.schoolId)).size,
     seats,
-    publicCount: pool.filter((i) => i.row.type === '公办').length,
-    privateCount: pool.filter((i) => i.row.type !== '公办').length,
+    publicCount: pool.filter((i) => schoolCategoryOf(i.row) === '公办').length,
+    privateCount: pool.filter((i) => schoolCategoryOf(i.row) !== '公办').length,
     weightedRatePct: calcWeightedRate(pool).ratePct,
     eligibleParams,
   };
@@ -208,39 +164,37 @@ function summarizeBucket(
 
 /** 考试结构杠杆分析：卷面总分与英语权重、专业课门数、是否考高数。 */
 export function buildExamStructureStats(items: QueryItem[]) {
-  const score200 = items.filter((i) => i.row.examTotalScoreNum === 200);
-  const score220to250 = items.filter(
-    (i) => i.row.examTotalScoreNum != null && i.row.examTotalScoreNum >= 220 && i.row.examTotalScoreNum <= 250,
-  );
-  const score300plus = items.filter((i) => i.row.examTotalScoreNum != null && i.row.examTotalScoreNum >= 300);
+  const high = items.filter((i) => englishWeightTier(i.englishWeightPct) === 'high');
+  const mid = items.filter((i) => englishWeightTier(i.englishWeightPct) === 'mid');
+  const low = items.filter((i) => englishWeightTier(i.englishWeightPct) === 'low');
 
   const oneCourse = items.filter((i) => i.courseCount === 1);
   const twoCourses = items.filter((i) => i.courseCount >= 2);
 
-  const noMath = items.filter((i) => !i.hasMath);
+  const noMath = items.filter(confirmedNoMath);
   const withMath = items.filter((i) => i.hasMath);
 
   return {
     scoreTiers: [
       summarizeBucket(
         'score200',
-        '200 分 · 高英语权重',
-        '英语 100 分占 50%，英语优势考生显著占优',
-        score200,
+        '英语占比 ≥ 45%',
+        '总分 200 分时英语占 50%，220 分时约占 45%',
+        high,
         { englishWeight: 'high' },
       ),
       summarizeBucket(
         'score250',
-        '220–250 分 · 均衡型',
-        '英语占 40%–45%，英语与专业课双科均衡发力',
-        score220to250,
+        '英语占比 36%–44%',
+        '总分 250 分时英语占 40%，英语与专业课均需兼顾',
+        mid,
         { englishWeight: 'mid' },
       ),
       summarizeBucket(
         'score300',
-        '300–400 分 · 专业课主导',
-        '英语仅占 25%–33%，适合专业课强、英语一般考生',
-        score300plus,
+        '英语占比 ≤ 35%',
+        '总分 300–400 分时英语占 25%–33%，专业课分值较高',
+        low,
         { englishWeight: 'low' },
       ),
     ],
@@ -248,14 +202,14 @@ export function buildExamStructureStats(items: QueryItem[]) {
       summarizeBucket(
         'course1',
         '1 门专业课',
-        '备考战线短，集中突破单科核心教材与大题',
+        '按学校列出的专业课门数统计，不含公共英语',
         oneCourse,
         { courseCount: '1' },
       ),
       summarizeBucket(
         'course2',
         '2 门专业课',
-        '通常总分更高，专业课分值权重更大',
+        '两门合计分值因学校和专业而异',
         twoCourses,
         { courseCount: '2' },
       ),
@@ -263,17 +217,17 @@ export function buildExamStructureStats(items: QueryItem[]) {
     mathTiers: [
       summarizeBucket(
         'noMath',
-        '不考高数',
-        '避开高等数学/工程数学，聚焦专业理论或编程实务',
+        '已公布科目不含高数',
+        '仅计入科目名称完整且未列数学类科目的计划',
         noMath,
         { excludeMath: '1' },
       ),
       summarizeBucket(
         'withMath',
-        '考高等数学',
-        '需重点夯实微积分/高数计算与解答题基础',
+        '含高数等数学科目',
+        '含高等数学、数学分析、线性代数等，具体范围请查考试大纲',
         withMath,
-        { course: '高等数学' },
+        { requireMath: '1' },
       ),
     ],
   };
@@ -294,7 +248,7 @@ export type TuitionTierSummary = {
   items: QueryItem[];
 };
 
-/** 竞争度 × 学费与住宿综合成本梯度画像（公办低学费冲刺 / 高性价比民办与独立学院 / 宽松保底）。 */
+/** 按学校性质、学费上限和普通计划报名比分组，各组允许重叠。 */
 export function buildTuitionCompetitionTiers(items: QueryItem[]): TuitionTierSummary[] {
   const summarize = (
     key: TuitionTierSummary['key'],
@@ -308,12 +262,10 @@ export function buildTuitionCompetitionTiers(items: QueryItem[]): TuitionTierSum
     const totalCosts: number[] = [];
     const dormSchools = new Set<string>();
     for (const i of sorted) {
-      if (i.row.schoolDormFeeRange) dormSchools.add(i.row.schoolId);
-      if (typeof i.row.tuitionNum === 'number' && i.row.tuitionNum > 0) {
-        const dormMin = i.row.schoolDormFeeRange?.[0] ?? 0;
-        const dormMax = i.row.schoolDormFeeRange?.[1] ?? dormMin;
-        totalCosts.push(i.row.tuitionNum + dormMin, i.row.tuitionNum + dormMax);
-      }
+      const { total } = annualCosts(i);
+      if (!total) continue;
+      dormSchools.add(i.row.schoolId);
+      totalCosts.push(...total);
     }
     return {
       key,
@@ -331,30 +283,28 @@ export function buildTuitionCompetitionTiers(items: QueryItem[]): TuitionTierSum
     };
   };
 
-  const publicPool = items.filter((i) => i.row.type === '公办');
-  const valuePrivatePool = items.filter(
-    (i) => i.row.type !== '公办' && i.row.tuitionNum != null && i.row.tuitionNum <= 20000,
-  );
-  const relaxedPool = items.filter((i) => i.row.planRatePct != null && i.row.planRatePct >= 65);
+  const publicPool = items.filter((i) => schoolCategoryOf(i.row) === '公办');
+  const valuePrivatePool = items.filter((i) => inTuitionTier(i, 'valuePrivate'));
+  const relaxedPool = items.filter((i) => inTuitionTier(i, 'relaxed'));
 
   return [
     summarize(
       'public',
-      '公办低学费冲刺',
-      '普通类学费多为 4,000–5,850 元/年，性价比最高但竞争最集中',
+      '公办院校',
+      '公办计划按院校性质汇总，部分专业学费较高，请核对院校简章。',
       publicPool,
       (a, b) => (b.row.planRatePct ?? -1) - (a.row.planRatePct ?? -1) || (b.plan ?? 0) - (a.plan ?? 0),
     ),
     summarize(
       'valuePrivate',
-      '高性价比民办 / 独立学院（≤ 2.0 万元/年）',
-      '已公布学费不超过 2 万元/年的民办及独立学院选项，兼顾预算与上岸确定性',
+      '民办（学费 ≤ 2 万元/年）',
+      '仅包含已公布学费金额且每年不超过 2 万元的民办计划。',
       valuePrivatePool,
       (a, b) => (b.row.planRatePct ?? -1) - (a.row.planRatePct ?? -1) || (a.row.tuitionNum ?? 99999) - (b.row.tuitionNum ?? 99999),
     ),
     summarize(
       'relaxed',
-      '相对宽松（计划/报名比 ≥ 65%）',
+      '普通计划报名比 ≥ 65%',
       '计划/报名比达到 100% 时，计划数与报名人数持平。实际录取取决于成绩和院校规则。',
       relaxedPool,
       (a, b) => (b.row.planRatePct ?? -1) - (a.row.planRatePct ?? -1) || (b.plan ?? 0) - (a.plan ?? 0),
@@ -370,7 +320,7 @@ export type PlanDeltaItem = {
   yoyPct: number | null;
 };
 
-/** 统计 2025 → 2026 扩招与缩招异动榜。 */
+/** 与紧邻的上一个招生年度比较扩招和缩招人数。 */
 export function buildPlanDeltaLists(items: QueryItem[], limit = 25): {
   expanded: PlanDeltaItem[];
   shrunk: PlanDeltaItem[];
@@ -398,7 +348,11 @@ export function buildPlanDeltaLists(items: QueryItem[], limit = 25): {
 }
 
 /** 筛选未命中确定可报、且属于模糊「相同或相近专业」或未公布口径的待核实条目。 */
-export function buildScopeVerificationList(allItems: QueryItem[], juniorMajor: string): {
+export function buildScopeVerificationList(
+  allItems: QueryItem[],
+  juniorMajor: string,
+  schoolType: SchoolTypeFilter = 'all',
+): {
   vague: QueryItem[];
   unavailable: QueryItem[];
 } {
@@ -407,13 +361,14 @@ export function buildScopeVerificationList(allItems: QueryItem[], juniorMajor: s
   const unavailable: QueryItem[] = [];
 
   for (const item of allItems) {
-    if (item.plan != null && item.plan <= 0) continue;
+    if (item.plan == null || item.plan <= 0) continue;
+    if (schoolType !== 'all' && schoolCategoryOf(item.row) !== schoolType) continue;
     if (hasJunior) {
       if (item.match !== 'no') continue;
       if (item.unmatchedKind === 'vague') vague.push(item);
       else if (item.unmatchedKind === 'unavailable') unavailable.push(item);
     } else {
-      const kind = classifyUnmatchedScope(parseScope(item.row.scope));
+      const kind = classifyUnmatchedScope(parseScope(item.row.scope, item.row.major));
       if (kind === 'vague') vague.push(item);
       else if (kind === 'unavailable') unavailable.push(item);
     }
@@ -427,63 +382,92 @@ export function buildScopeVerificationList(allItems: QueryItem[], juniorMajor: s
 
 export type TrackHistoryYearPoint = {
   year: number;
-  publicPlan: number;
-  privatePlan: number;
-  totalPlan: number;
+  publicPlan: number | null;
+  privatePlan: number | null;
+  totalPlan: number | null;
+  comparablePlan: number | null;
   applicants: number | null;
   ratePct: number | null;
   provinceSharePct: number | null;
 };
 
 /**
- * 基于当前赛道的 2026 在招「院校 × 专业」历史序列回溯 2016—2026 计划演变。
+ * 基于所选年份在招「院校 × 专业」历史序列回溯 2016—2026 计划演变。
  * 供「择校分析」与「政策与趋势」共享，不额外下载全量历史年份文件。
  */
 export function buildTrackHistorySeries(
   items: QueryItem[],
-  annual: Pick<AnnualRow, 'year' | 'planRegular' | 'planTotal'>[],
+  annual: (Pick<AnnualRow, 'year' | 'planRegular' | 'planTotal'> &
+    Partial<Pick<AnnualRow, 'planSpecial' | 'planVeteran' | 'planSkill'>>)[],
+  track: Track = 'regular',
 ): TrackHistoryYearPoint[] {
-  const years = annual.map((a) => a.year).sort((a, b) => a - b);
-  const annualByYear = new Map(annual.map((a) => [a.year, a]));
-  const acc = new Map<
-    number,
-    { pub: number; pri: number; app: number; hasApp: boolean; planWithApp: number }
-  >();
-  for (const y of years) {
-    acc.set(y, { pub: 0, pri: 0, app: 0, hasApp: false, planWithApp: 0 });
+  const years = [...annual].sort((a, b) => a.year - b.year);
+  const acc = new Map<number, { pub: number | null; pri: number | null; app: number; planWithApp: number }>();
+  for (const { year } of years) {
+    acc.set(year, { pub: null, pri: null, app: 0, planWithApp: 0 });
   }
 
   for (const item of items) {
-    const isPub = item.row.type === '公办';
+    const type = schoolCategoryOf(item.row) === '公办' ? 'pub' : 'pri';
     for (const pt of item.row.history ?? []) {
       const bucket = acc.get(pt.year);
-      if (!bucket) continue;
-      const val = pt.regular ?? pt.total ?? 0;
-      if (val > 0) {
-        if (isPub) bucket.pub += val;
-        else bucket.pri += val;
-      }
-      if (typeof pt.applicants === 'number' && pt.applicants > 0) {
+      const plan = historyPlanOf(pt, track);
+      if (!bucket || plan == null || !Number.isFinite(plan) || plan < 0) continue;
+      // 只汇总该类别的已知计划，区分已公布 0 人与从未公布。
+      bucket[type] = (bucket[type] ?? 0) + plan;
+      if (track === 'regular' && plan > 0 && pt.applicants != null && pt.applicants > 0) {
         bucket.app += pt.applicants;
-        bucket.hasApp = true;
-        if (val > 0) bucket.planWithApp += val;
+        bucket.planWithApp += plan;
       }
     }
   }
 
-  return years.map((year) => {
-    const b = acc.get(year)!;
-    const totalPlan = b.pub + b.pri;
-    const ann = annualByYear.get(year);
-    const provReg = ann?.planRegular ?? ann?.planTotal ?? null;
+  return years.map((ann) => {
+    const b = acc.get(ann.year)!;
+    const totalPlan = b.pub == null && b.pri == null ? null : (b.pub ?? 0) + (b.pri ?? 0);
+    const provincePlan = {
+      regular: ann.planRegular,
+      special: ann.planSpecial,
+      veteran: ann.planVeteran,
+      skill: ann.planSkill,
+      all: ann.planTotal,
+    }[track];
     return {
-      year,
+      year: ann.year,
       publicPlan: b.pub,
       privatePlan: b.pri,
       totalPlan,
-      applicants: b.hasApp ? b.app : null,
-      ratePct: b.hasApp && b.app > 0 && b.planWithApp > 0 ? Math.round((b.planWithApp / b.app) * 1000) / 10 : null,
-      provinceSharePct: provReg && provReg > 0 && totalPlan > 0 ? Math.round((totalPlan / provReg) * 1000) / 10 : null,
+      comparablePlan: b.app > 0 ? b.planWithApp : null,
+      applicants: b.app > 0 ? b.app : null,
+      ratePct: b.app > 0 ? Math.round((b.planWithApp / b.app) * 1000) / 10 : null,
+      provinceSharePct: provincePlan && provincePlan > 0 && totalPlan != null
+        ? Math.round((totalPlan / provincePlan) * 1000) / 10 : null,
     };
   });
+}
+
+/** 只计入同一年度内明确列出的学费与住宿费，不拿缺失的住宿费充当零元。 */
+export function annualCosts(item: QueryItem) {
+  const { tuitionNum, year, schoolDormFeeRange } = item.row;
+  const tuition = tuitionNum != null && tuitionNum >= 0 && Number.isFinite(tuitionNum) ? tuitionNum : null;
+  const dorm = year === 2026 && schoolDormFeeRange && schoolDormFeeRange[0] >= 0
+    && schoolDormFeeRange[1] >= schoolDormFeeRange[0] && Number.isFinite(schoolDormFeeRange[1]) ? schoolDormFeeRange : null;
+  const total: [number, number] | null = tuition != null && dorm ? [tuition + dorm[0], tuition + dorm[1]] : null;
+  return { tuition, dorm, total };
+}
+
+/** 学宿费预算按上限筛选，区间低端不能替考生保证全年费用。 */
+export function compareAnnualCosts(items: QueryItem[], combined: boolean, budget: number | null) {
+  const priced = items.map((item) => {
+    const costs = annualCosts(item);
+    return { item, ...costs, amount: combined ? costs.total?.[1] ?? null : costs.tuition };
+  });
+  const known = priced.filter(({ amount }) => amount != null);
+  const list = priced.filter(({ amount }) => budget == null || (amount != null && amount <= budget))
+    .sort((a, b) => {
+      if (a.amount == null && b.amount != null) return 1;
+      if (a.amount != null && b.amount == null) return -1;
+      return (a.amount ?? 0) - (b.amount ?? 0) || (b.item.plan ?? 0) - (a.item.plan ?? 0);
+    });
+  return { list, known: known.length, missing: items.length - known.length, complete: priced.filter(({ total }) => total).length };
 }

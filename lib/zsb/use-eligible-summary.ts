@@ -3,52 +3,44 @@
 // 根据全局专科偏好按需汇总 2026 可报院校与本科专业计数，供院校库与专业库复用。
 
 import { useEffect, useMemo, useState } from 'react';
-import { loadPlans, loadVocationalIndex } from './data';
-import { buildItems, type PlanRow, type Track } from './query';
-import { useZsbPrefs } from './store';
-import type { VocationalIndex } from './vocational';
+import { loadPlans } from './data';
+import { buildItems, isInScope, SCOPE_LABELS, type PlanRow } from './query';
+import { useUrlParams } from '@/lib/use-url-params';
+import { CANDIDATE_QUERY, useCandidate } from './use-candidate';
+import { useVocational } from './use-vocational';
 
 export type EligibleHitSummary = {
   count: number;
   seats: number;
 };
 
-export function useEligibleSummary() {
-  const { ready, prefs } = useZsbPrefs();
-  const juniorMajor = prefs.juniorMajor.trim();
-  const track: Track = prefs.track || 'regular';
-  const enabled = ready && juniorMajor.length >= 2;
+/** 按所选考生类别统计已有明确名额的院校和专业。 */
+export function useEligibleSummary(active = true, params?: typeof CANDIDATE_QUERY) {
+  const { ready, juniorMajor, scope, track, trackLabel, snapshot } = useCandidate(params);
+  const enabled = active && ready && juniorMajor.length >= 2;
 
   const [plans26, setPlans26] = useState<PlanRow[] | null>(null);
-  const [vocIndex, setVocIndex] = useState<VocationalIndex | null>(null);
+  const { vocIndex, error, retry } = useVocational(enabled);
+  const [planError, setPlanError] = useState(false);
 
   useEffect(() => {
-    if (!enabled || plans26 !== null) return;
-    let alive = true;
-    Promise.all([loadPlans([2026]), loadVocationalIndex()])
-      .then(([rows, idx]) => {
-        if (!alive) return;
-        setPlans26(rows);
-        setVocIndex(idx);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [enabled, plans26]);
+    if (!enabled || plans26 || planError) return;
+    let active = true;
+    loadPlans([2026])
+      .then((rows) => { if (active) setPlans26(rows); })
+      .catch(() => { if (active) setPlanError(true); });
+    return () => { active = false; };
+  }, [enabled, plans26, planError]);
 
-  const { bySchool, byMajor, readySummary } = useMemo(() => {
+  const summary = useMemo(() => {
     const sMap = new Map<string, EligibleHitSummary>();
     const mMap = new Map<string, EligibleHitSummary>();
-    if (!enabled || !plans26) {
-      return { bySchool: sMap, byMajor: mMap, readySummary: false };
-    }
-    const items = buildItems(plans26, 2026, track, juniorMajor, vocIndex);
+    const readySummary = Boolean(enabled && plans26 && vocIndex);
+    const items = enabled && plans26 && vocIndex
+      ? buildItems(plans26, 2026, track, juniorMajor, vocIndex).filter((item) => isInScope(item, scope))
+      : [];
     for (const item of items) {
-      if (!item.match || item.match === 'no') continue;
-      if (item.plan != null && item.plan <= 0) continue;
-      const seats = item.plan && item.plan > 0 ? item.plan : 0;
-
+      const seats = item.plan;
       const sh = sMap.get(item.row.schoolId) ?? { count: 0, seats: 0 };
       sh.count += 1;
       sh.seats += seats;
@@ -59,8 +51,35 @@ export function useEligibleSummary() {
       mh.seats += seats;
       mMap.set(item.row.majorId, mh);
     }
-    return { bySchool: sMap, byMajor: mMap, readySummary: true };
-  }, [enabled, plans26, track, juniorMajor, vocIndex]);
+    return { bySchool: sMap, byMajor: mMap, readySummary, items };
+  }, [enabled, plans26, track, juniorMajor, vocIndex, scope]);
 
-  return { juniorMajor, enabled, readySummary, bySchool, byMajor };
+  return {
+    ...summary, snapshot, juniorMajor, enabled, track, trackLabel,
+    matching: enabled && !summary.readySummary && !error && !planError, scopeLabel: SCOPE_LABELS[scope],
+    error: error ?? (enabled && planError ? '招生计划加载失败，暂时无法统计可报范围。' : null),
+    retry: () => {
+      if (error) retry();
+      setPlanError(false);
+    },
+  };
+}
+
+/** 两个目录共享有效招生状态和考生条件。进入仅看可报时把匹配条件写到链接中。 */
+export function useDirectoryQuery<T extends Record<string, string> & { status: string; eligible: string }>(defaults: T) {
+  const { params: raw, update } = useUrlParams({ ...defaults, ...CANDIDATE_QUERY });
+  const params = useMemo(() => {
+    const status = ['stopped', 'all'].includes(raw.status) ? raw.status : 'active';
+    return { ...raw, status, eligible: status !== 'stopped' && raw.eligible === '1' ? '1' : '' };
+  }, [raw]);
+  const summary = useEligibleSummary(params.status !== 'stopped', params);
+  const write = (patch: Partial<T>) => {
+    const status = patch.status ?? params.status;
+    const eligible = status !== 'stopped' && (patch.eligible ?? params.eligible) === '1' ? '1' : '';
+    const filters = eligible && summary.enabled ? summary.snapshot : CANDIDATE_QUERY;
+    update({ ...patch, status, eligible, ...filters } as Partial<typeof raw>);
+  };
+  const onlyEligible = params.eligible === '1';
+  const detailQuery = onlyEligible && summary.enabled ? { eligible: '1', ...summary.snapshot } : undefined;
+  return { params, write, onlyEligible, detailQuery, summary };
 }

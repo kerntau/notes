@@ -2,6 +2,45 @@
 
 import type { ExamStability } from './query';
 
+/** 图表使用同一套数据配色，名额和报名人数在各页保持一致。 */
+export const CHART_COLORS = {
+  plan: '#204f9e', applicants: '#b9581a', regular: '#008270', rate: '#934721',
+  public: '#087363', private: '#658fc9', privateLine: '#3268ab', admitted: '#07846f', muted: '#687c94',
+} as const;
+
+const numberFormat = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 3 });
+const percentageFormat = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** 计划、报名、费用和分数沿用原始精度，缺失值不补零。 */
+export function formatNumber(value?: number | null): string {
+  return typeof value === 'number' && Number.isFinite(value) ? numberFormat.format(value) : '—';
+}
+
+/** 区间的两端沿用数值精度与千分位，同价只显示一个数。 */
+export function formatRange(value?: number | readonly [number, number] | null): string | null {
+  if (value == null) return null;
+  const [min, max] = typeof value === 'number' ? [value, value] : value;
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
+  return min === max ? formatNumber(min) : `${formatNumber(min)}–${formatNumber(max)}`;
+}
+
+/** 学费、住宿费与合计费用按年显示。 */
+export function formatAnnualFee(value?: number | readonly [number, number] | null): string | null {
+  const amount = formatRange(value);
+  return amount == null ? null : `${amount} 元/年`;
+}
+
+/** 输入为已换算为百分数的数值。列表与图表均保留一位小数。 */
+export function formatPercent(value?: number | null): string {
+  return typeof value === 'number' && Number.isFinite(value) ? percentageFormat.format(value) + '%' : '—';
+}
+
+/** 仅在分子和同口径的分母均有记录时计算比例。 */
+export function percentOf(part: number | null | undefined, base: number | null | undefined): number | null {
+  return part != null && base != null && Number.isFinite(part) && Number.isFinite(base) && base > 0
+    ? part / base * 100 : null;
+}
+
 export type RateLevel = 'none' | 'tight' | 'moderate' | 'relaxed' | 'surplus';
 
 export type RateVisual = {
@@ -25,7 +64,7 @@ export function getRateVisual(ratePct: number | null | undefined): RateVisual {
     return {
       level: 'none',
       label: '未公布',
-      hint: '暂未采集到该条目的网报人数，无法计算计划/报名比',
+      hint: '缺少可比的普通计划或普通网报人数，无法计算计划/报名比',
       textClass: 'text-[var(--c-muted-fg)]',
       stroke: '#cbd5e4',
       tagColor: 'default',
@@ -39,7 +78,7 @@ export function getRateVisual(ratePct: number | null | undefined): RateVisual {
         ? '计划/报名比为 100%，计划数与报名人数持平。实际录取以院校公告为准。'
         : `计划/报名比为 ${ratePct}%，计划数多于报名人数。录取和补录以院校公告为准。`,
       textClass: 'text-[var(--c-emerald)]',
-      stroke: '#0f8564',
+      stroke: CHART_COLORS.regular,
       tagColor: 'green',
     };
   }
@@ -47,9 +86,9 @@ export function getRateVisual(ratePct: number | null | undefined): RateVisual {
     return {
       level: 'relaxed',
       label: '相对宽松',
-      hint: `计划/报名比 ${ratePct}%（≥65% 相对宽松，接近或高于全省 2026 整体水平 69.4%）`,
+      hint: `计划/报名比 ${ratePct}%（65% 至不足 100%，相对宽松）`,
       textClass: 'text-[var(--c-emerald)]',
-      stroke: '#0f8564',
+      stroke: CHART_COLORS.regular,
       tagColor: 'green',
     };
   }
@@ -57,22 +96,23 @@ export function getRateVisual(ratePct: number | null | undefined): RateVisual {
     return {
       level: 'moderate',
       label: '竞争适中',
-      hint: `计划/报名比 ${ratePct}%（30% 至不足 65%，接近 2026 公办平均水平 32.4%）`,
+      hint: `计划/报名比 ${ratePct}%（30% 至不足 65%，竞争适中）`,
       textClass: 'text-[var(--c-accent)]',
-      stroke: '#1c5bd6',
+      stroke: CHART_COLORS.plan,
       tagColor: 'blue',
     };
   }
   return {
     level: 'tight',
     label: '竞争激烈',
-    hint: `计划/报名比 ${ratePct}%（<30% 属高竞争赛道，报录比约 ${(100 / Math.max(0.1, ratePct)).toFixed(1)}:1）`,
+    hint: `计划/报名比 ${ratePct}%（不足 30%，竞争激烈）`,
     textClass: 'text-[var(--c-amber)]',
-    stroke: '#d46b17',
+    stroke: CHART_COLORS.applicants,
     tagColor: 'orange',
   };
 }
 
+/** 获取计划报名比的竞争程度颜色。 */
 export function getRateTextClass(ratePct: number | null | undefined): string {
   return getRateVisual(ratePct).textClass;
 }
@@ -86,7 +126,7 @@ export function getStabilityMeta(
     return {
       label: '科目稳定',
       color: 'cyan',
-      tip: note ?? '近 2—3 年考试科目与核心教材保持一致，可放心沿用往年复习规划',
+      tip: note ?? '已收录的最近两次科目名称相同，备考时请另行核对考试大纲与教材版本',
     };
   }
   if (stability === 'book_changed') {
@@ -104,9 +144,9 @@ export function getStabilityMeta(
     };
   }
   return {
-    label: '新开专业',
+    label: '首次收录',
     color: 'purple',
-    tip: note ?? '近期新增招生专业，暂无往年考情与报录比对照',
+    tip: note ?? '此前未收录同校同专业的考试科目，无法判断是否首次开设',
   };
 }
 
@@ -133,28 +173,25 @@ export function describeEnglishWeight(weightPct: number | null | undefined): {
   };
 }
 
-/** 全省 2026 基准线（用于个体格局诊断对照）。 */
-export const PROVINCE_BENCHMARK_2026 = {
-  publicSharePct: 19.3,
-  overallRatePct: 69.4,
-  publicRatePct: 32.4,
-  privateRatePct: 86.1,
-};
-
 /** 关键制度节点（供历年趋势图叠加因果标线）。 */
 export const POLICY_MARK_LINES = [
   { x: 2020, label: '2020 统考扩招', color: '#0f8564' },
-  { x: 2024, label: '2024 无选择题', color: '#1c5bd6' },
-  { x: 2026, label: '2026 双单科30%线', color: '#d46b17' },
+  { x: 2024, label: '2024 无选择题', color: CHART_COLORS.plan },
+  { x: 2026, label: '2026 单科控制线', color: CHART_COLORS.applicants },
 ];
 
-/** 报录比色阶图例（全站统一标准）。 */
+/** 普通计划报名比的分档与图例，供筛选、分析和图表复用。 */
 export const RATE_LEGEND_ITEMS = [
-  { label: '<30% 激烈', dotClass: 'bg-[var(--c-amber)]' },
-  { label: '30% 至不足 65% 适中', dotClass: 'bg-[var(--c-accent)]' },
-  { label: '65% 至不足 100% 宽松', dotClass: 'bg-[var(--c-emerald)]' },
-  { label: '≥100% 计划数不低于报名人数', dotClass: 'bg-[var(--c-emerald)] ring-2 ring-[var(--c-emerald)]/30' },
-];
+  { level: 'tight', range: '低于 30%', label: '<30% 激烈', dotClass: 'bg-[var(--c-amber)]' },
+  { level: 'moderate', range: '30% 至不足 65%', label: '30% 至不足 65% 适中', dotClass: 'bg-[var(--c-accent)]' },
+  { level: 'relaxed', range: '65% 至不足 100%', label: '65% 至不足 100% 宽松', dotClass: 'bg-[var(--c-emerald)]' },
+  { level: 'surplus', range: '100% 及以上', label: '≥100% 计划数不低于报名人数', dotClass: 'bg-[var(--c-emerald)] ring-2 ring-[var(--c-emerald)]/30' },
+] as const;
+
+export const RATE_BANDS = [
+  ...RATE_LEGEND_ITEMS,
+  { level: 'none', range: '缺少可比数据', label: '缺少可比数据', dotClass: 'bg-[var(--c-border-strong)]' },
+] as const;
 
 /** 基于最新年度数据动态生成 2027 备考判断核心数字卡片，消除页面硬编码。 */
 export function buildGuidanceMetrics(latest?: {
@@ -164,7 +201,7 @@ export function buildGuidanceMetrics(latest?: {
   suppPlan?: number | null;
 } | null): Record<string, { value: string; unit: string; compact: string }> {
   const yr = latest?.year ?? 2026;
-  const pubShare = latest?.publicSharePct != null ? `${latest.publicSharePct}%` : '—';
+  const pubShare = formatPercent(latest?.publicSharePct);
   const appWan =
     latest?.applicantsTotal != null && Number.isFinite(latest.applicantsTotal)
       ? `${(latest.applicantsTotal / 10000).toFixed(2)}万`
@@ -177,7 +214,7 @@ export function buildGuidanceMetrics(latest?: {
   return {
     公办格局: { value: pubShare, unit: '公办普通占比', compact: pubShare },
     总量走势: { value: appWan, unit: `${yr} 网报人数`, compact: appWan },
-    单科门槛: { value: '≥30%', unit: '双单科省控线', compact: '双科≥30%' },
+    单科门槛: { value: '≥30%', unit: '常见专业课控制线', compact: '双科≥30%' },
     志愿机制: { value: '1×1', unit: '限报 1 校 1 专业', compact: '1校1专业' },
     补录机会: { value: suppStr, unit: `${yr} 补录计划`, compact: suppStr === '—' ? '—' : `${suppStr}人` },
     免试专项: { value: '3 通道', unit: '专项 · 退役 · 技能', compact: '3类通道' },

@@ -1,4 +1,4 @@
-// 为全部 203 个本科专业与 14 个学科门类逐一生成简约现代渐变微立体 SVG 图标。
+// 按本科专业与学科门类生成独立的双色线性 SVG 图标。
 // 内置双门禁：100% 覆盖校验 + 203/203 图形内容零重复校验。
 // 用法：node scripts/build-major-icons.mjs
 import fs from 'node:fs';
@@ -48,8 +48,6 @@ function main() {
   const bodyHashMap = new Map();
   const duplicates = [];
 
-  fs.rmSync(OUT_MAJORS, { recursive: true, force: true });
-  fs.rmSync(OUT_CATS, { recursive: true, force: true });
   fs.mkdirSync(OUT_MAJORS, { recursive: true });
   fs.mkdirSync(OUT_CATS, { recursive: true });
 
@@ -80,11 +78,11 @@ function main() {
     throw new Error(`发现 ${duplicates.length} 组重复图形：\n${duplicates.join('\n')}`);
   }
 
-  // 生成 14 个学科门类专属微立体图标
+  // 门类图标用于筛选项，由按钮提供选中态底色。
   for (const [catName, slug] of Object.entries(CAT_SLUG)) {
     const spec = CATEGORY_ICONS[catName];
     if (!spec) throw new Error(`缺少学科门类图标：${catName}`);
-    const svg = renderIconSvg(spec.palette, spec.body);
+    const svg = renderIconSvg(spec.palette, spec.body, true);
     fs.writeFileSync(path.join(OUT_CATS, `${slug}.svg`), svg, 'utf8');
   }
 

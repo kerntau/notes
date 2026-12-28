@@ -1,6 +1,7 @@
 // 浏览器端轻量数据加载器（直接 fetch public/data/*.json + 内存缓存）。
 
 import { withBase } from './base-path';
+import { unpackPlans, type packPlans } from './plan-archive.mjs';
 import type { PlanRow } from './query';
 import { buildVocationalIndex, type VocationalCatalog, type VocationalIndex } from './vocational';
 
@@ -80,6 +81,8 @@ export type SearchIndexEntry = {
   name: string;
   sub: string;
   code?: string | null;
+  codes?: string[];
+  courses?: string[];
   badge?: string | null;
   type?: string | null;
   schoolCategory?: SchoolCategory | null;
@@ -100,6 +103,23 @@ export type SearchIndexData = {
   schools: SearchIndexEntry[];
   majors: SearchIndexEntry[];
   juniors: SearchIndexEntry[];
+};
+
+/** 校表原始计划与跨年可比较的普通计划、报名和总计划分开保存。 */
+export type SchoolAdmissionYear = {
+  total: number | null;
+  listed: number | null;
+  regular: number | null;
+  special?: number;
+  veteran?: number;
+  skill?: number;
+  veteranApplicants?: number;
+  applicants: number | null;
+  ratePct: number | null;
+  sample: number | null;
+  regularOnly?: boolean;
+  schoolRegular?: number;
+  otherSource?: string;
 };
 
 export type SchoolEntity = {
@@ -152,6 +172,7 @@ export type SchoolEntity = {
   scoreNote2026?: string | null;
   latestChanges?: SchoolChangesSummary | null;
   latestNote: string | null;
+  admissionsByYear: Record<string, SchoolAdmissionYear>;
   planByYear: Record<string, number>;
   applicantsByYear: Record<string, number>;
   admitRateByYear: Record<string, number>;
@@ -182,6 +203,9 @@ export type MajorEntity = {
   latestPlanRate: number | null;
   tuitionRange: [number, number] | null;
   topCourses: string[];
+  examCourses: string[];
+  courseCounts: number[];
+  codes: string[];
   planByYear: Record<string, number>;
   publicPlanByYear: Record<string, number>;
   privatePlanByYear: Record<string, number>;
@@ -201,6 +225,7 @@ export type PolicyDetails = {
 };
 
 export type AnnualRow = {
+  dataNote?: string | null;
   year: number;
   schoolsTotal: number | null;
   publicSchools: number | null;
@@ -282,7 +307,7 @@ export type SiteInsights = {
   timeline2027: { step: string; window: string; title: string; detail: string }[];
   policyNodes: { year: number; direction: string; title: string; detail: string }[];
   guidance2027: { tag: string; title: string; body: string }[];
-  csTrend: { year: number; rows: number; schools: number; planRegular: number; sharePct: number | null }[];
+  csTrend: { year: number; rows: number; schools: number; planRegular: number | null; sharePct: number | null }[];
   topMajors2026: {
     id: string;
     name: string;
@@ -295,6 +320,7 @@ export type SiteInsights = {
     privatePlan: number;
   }[];
   scores2026?: {
+    majorChoices: { label: string; value: string }[];
     publishedMinScores: PublishedMinScoreRow[];
     schoolLines: SchoolLineRow[];
   };
@@ -306,13 +332,23 @@ const BASE = withBase('/data');
 const cache = new Map<string, Promise<unknown>>();
 let manifestP: Promise<Manifest> | null = null;
 
-async function getJson<T>(url: string, mode: RequestCache = 'force-cache', retries = 1): Promise<T> {
+type Decoder<T> = (source: unknown) => T;
+
+async function getJson<T>(url: string, mode: RequestCache, decode?: Decoder<T>): Promise<T> {
+  const retries = 1;
   let lastErr: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const res = await fetch(url, { cache: mode });
+      const res = await fetch(url, { cache: attempt > 0 ? 'reload' : mode, signal: AbortSignal.timeout?.(12000) });
       if (!res.ok) throw new Error(`加载失败 (${res.status}): ${url}`);
-      return (await res.json()) as T;
+      const data = await res.json();
+      if (url.startsWith(`${BASE}/vocational.json?`) && (!Array.isArray(data?.items) || !data.items.length)) {
+        throw new Error('专科专业目录为空或格式错误');
+      }
+      if (url.startsWith(`${BASE}/contacts.json?`) && !Array.isArray(data)) {
+        throw new Error('院校联系方式格式错误');
+      }
+      return decode ? decode(data) : data as T;
     } catch (err) {
       lastErr = err;
       if (attempt < retries) {
@@ -324,6 +360,7 @@ async function getJson<T>(url: string, mode: RequestCache = 'force-cache', retri
 }
 
 async function getVersion(): Promise<string> {
+  if (process.env.NEXT_PUBLIC_DATA_VERSION) return process.env.NEXT_PUBLIC_DATA_VERSION;
   if (!manifestP) {
     manifestP = getJson<Manifest>(`${BASE}/manifest.json`, 'no-cache').catch((e) => {
       manifestP = null;
@@ -333,12 +370,12 @@ async function getVersion(): Promise<string> {
   return (await manifestP).version;
 }
 
-async function cached<T>(rel: string): Promise<T> {
+async function cached<T>(rel: string, decode?: Decoder<T>): Promise<T> {
   const v = await getVersion();
   const key = `${v}:${rel}`;
   let p = cache.get(key);
   if (!p) {
-    p = getJson<T>(`${BASE}/${rel}?v=${v}`).catch((e) => {
+    p = getJson<T>(`${BASE}/${rel}?v=${v}`, 'force-cache', decode).catch((e) => {
       cache.delete(key);
       throw e;
     });
@@ -348,6 +385,9 @@ async function cached<T>(rel: string): Promise<T> {
 }
 
 export const loadSchools = () => cached<SchoolEntity[]>('schools.json');
+export type SchoolContact = Pick<SchoolEntity, 'id' | 'website' | 'zsbWebsite' | 'admissionsPhone' | 'phoneHours' | 'topWarnings'>;
+/** 查询清单只需要招办信息和报考提醒。 */
+export const loadContacts = () => cached<SchoolContact[]>('contacts.json');
 export const loadMajors = () => cached<MajorEntity[]>('majors.json');
 export const loadAnnual = () => cached<AnnualRow[]>('annual.json');
 export const loadTransitions = () => cached<TransitionRow[]>('transitions.json');
@@ -370,7 +410,19 @@ export function loadVocationalIndex(): Promise<VocationalIndex> {
   return vocationalIndexP;
 }
 
+/** 仅缓存解包成功的当年数据。旧版本或损坏的响应与网络异常共用重试机制。 */
+export function loadPlanYear(year: number): Promise<PlanRow[]> {
+  return cached<PlanRow[]>(`lookup/${year}.json`, (source) => {
+    const rows = unpackPlans(source as ReturnType<typeof packPlans>);
+    if (!rows.length || rows.some((row) => row.year !== year || !row.schoolId || !row.majorId)) {
+      throw new Error(`${year} 年招生索引年份或标识不符`);
+    }
+    return rows;
+  });
+}
+
+/** 查询或对照所选年份，相同年份不重复累计。 */
 export async function loadPlans(years: number[]): Promise<PlanRow[]> {
-  const chunks = await Promise.all(years.map((y) => cached<PlanRow[]>(`plans/${y}.json`)));
+  const chunks = await Promise.all([...new Set(years)].map(loadPlanYear));
   return chunks.flat();
 }

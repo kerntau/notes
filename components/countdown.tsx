@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Progress } from '@/components/ui/progress';
 import examDates from '@/content/data/exam-dates.json';
 
 type Upcoming = { year: number; label: string; date: string; status: string };
@@ -14,59 +15,54 @@ const TARGET_2027 = (examDates.upcoming as Upcoming[]).find((i) => i.year === 20
 };
 const HISTORY = (examDates.history as History[]).slice(-3);
 const PREV_EXAM_DATE = HISTORY[HISTORY.length - 1]?.date ?? '2026-04-17';
-const START_MS = new Date(`${PREV_EXAM_DATE}T09:00:00+08:00`).getTime();
-const TARGET_MS = new Date(`${TARGET_2027.date}T09:00:00+08:00`).getTime();
-const pad = (n: number) => String(n).padStart(2, '0');
+const START_MS = new Date(`${PREV_EXAM_DATE}T00:00:00+08:00`).getTime();
+const TARGET_MS = new Date(`${TARGET_2027.date}T00:00:00+08:00`).getTime();
 
-/** 紧凑实时考期横条：自然融入门户实景横幅，不抢占大块版面。 */
+/** 只将推算日期用作备考参考，过期后停止计时。 */
 export function Countdown() {
   const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
+    // 预计考试只精确到日期。按北京时间跨日时更新，避免秒级计时造成错误的确定感。
+    let timer: number;
+    const update = () => {
+      window.clearTimeout(timer);
+      const time = Date.now();
+      setNow(time);
+      if (time < TARGET_MS) {
+        timer = window.setTimeout(update, 86400000 - (time + 28800000) % 86400000);
+      }
+    };
+    update();
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
   }, []);
 
   const diff = now === null ? null : Math.max(0, TARGET_MS - now);
-  const days = diff === null ? '--' : String(Math.floor(diff / 86400000));
-  const hours = diff === null ? '--' : pad(Math.floor((diff % 86400000) / 3600000));
-  const minutes = diff === null ? '--' : pad(Math.floor((diff % 3600000) / 60000));
-  const seconds = diff === null ? '--' : pad(Math.floor((diff % 60000) / 1000));
-
+  const days = diff === null ? '—' : String(Math.ceil(diff / 86400000));
   const elapsedPct =
     now === null || TARGET_MS <= START_MS
       ? null
       : Math.min(100, Math.max(0, Math.round(((now - START_MS) / (TARGET_MS - START_MS)) * 100)));
 
   return (
-    <div
-      role="timer"
-      aria-label="距离 2027 年湖北专升本预计考试日倒计时"
-      className="tnum inline-flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-white/80 sm:gap-x-3"
-    >
-      <span className="inline-flex items-center gap-2 font-medium text-white/85">
-        <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--c-banner-gold)]" />
-        <span>
-          距 2027 统考
-          <span className="hidden text-white/65 sm:inline"> · 预计 {TARGET_2027.date}</span>
-        </span>
-      </span>
-      <span className="inline-flex items-baseline gap-0.5 whitespace-nowrap font-mono sm:gap-1">
-        <strong className="text-base font-bold leading-none text-[var(--c-banner-gold)] sm:text-lg">{days}</strong>
-        <span className="text-white/70">天</span>
-        <strong className="ml-1 text-xs font-semibold text-white/95 sm:text-sm">{hours}</strong>
-        <span className="text-white/55">时</span>
-        <strong className="ml-0.5 text-xs font-semibold text-white/95 sm:text-sm">{minutes}</strong>
-        <span className="text-white/55">分</span>
-        <strong className="ml-0.5 text-xs font-semibold text-white/85 sm:text-sm">{seconds}</strong>
-        <span className="text-white/55">秒</span>
-      </span>
-      {elapsedPct !== null && (
-        <span className="hidden border-l border-white/15 pl-3 text-white/60 sm:inline">
-          备考周期已过 {elapsedPct}%
-        </span>
+    <div className="exam-countdown tnum">
+      <div className="flex flex-wrap items-baseline justify-between gap-1.5">
+        <span className="text-sm">{TARGET_2027.year} 年统考</span>
+        <time className="text-xs" dateTime={TARGET_2027.date}>{TARGET_2027.status} {Number(TARGET_2027.date.slice(5, 7))} 月 {Number(TARGET_2027.date.slice(8))} 日</time>
+      </div>
+      {diff === 0 ? (
+        <p className="mt-2 font-semibold">预计考试日已到，请查阅最新公告。</p>
+      ) : (
+        <div role="timer" aria-label="距离预计考试时间">
+          <span>约剩 <strong>{days}</strong>天</span>
+          {elapsedPct != null && <span className="text-caption">两次考试间隔已过 {elapsedPct}%</span>}
+        </div>
       )}
+      {elapsedPct != null && <Progress value={elapsedPct} aria-label="从上次考试到预计考试日的进度" />}
     </div>
   );
 }

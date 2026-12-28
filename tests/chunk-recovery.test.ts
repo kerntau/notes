@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   CHUNK_RECOVERY_BOOT_SCRIPT,
   isNextStaticAssetElement,
@@ -62,6 +62,27 @@ describe('chunk 加载失败与发版导出错配的自愈识别', () => {
     expect(isRecoverableChunkError(new TypeError('callback is not a function'))).toBe(false);
     expect(isRecoverableChunkError(null)).toBe(false);
     expect(isRecoverableChunkError('network down')).toBe(false);
+  });
+
+  it('恢复时仅清理本站缓存，并保留同域其他应用的注册', async () => {
+    const remove = vi.fn();
+    const unregister = vi.fn();
+    const replace = vi.fn();
+    const caches = { keys: async () => ['zsb-data-v3', 'zsb-media-v4', 'zsb-notes', 'other'], delete: remove };
+    const navigator = { serviceWorker: { getRegistration: async () => ({
+      scope: 'https://zsb.wiki/', active: { scriptURL: 'https://zsb.wiki/other.js' }, unregister,
+    }) } };
+    let fail: (event: { message: string }) => void;
+    const window = { caches, addEventListener(type: string, callback: typeof fail) {
+      if (type === 'error') fail = callback;
+    } };
+    const location = { origin: 'https://zsb.wiki', href: 'https://zsb.wiki/', replace };
+    const boot = new Function('window', 'caches', 'navigator', 'location', 'sessionStorage', 'fetch', 'setTimeout', CHUNK_RECOVERY_BOOT_SCRIPT);
+    boot(window, caches, navigator, location, { getItem: vi.fn(), setItem: vi.fn() }, vi.fn(), vi.fn());
+    fail!({ message: 'ChunkLoadError' });
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledOnce());
+    expect(remove.mock.calls.flat()).toEqual(['zsb-data-v3', 'zsb-media-v4']);
+    expect(unregister).not.toHaveBeenCalled();
   });
 
   it('首屏内联兜底脚本具备合法的原生 JS 语法与正则转义', () => {
